@@ -64,10 +64,17 @@
                         </Image>
                         <TextBlock x:Name="BrandTitle" Text="NexusTun" FontSize="18" FontWeight="Bold"
                                    Margin="9,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource GoldShimmerBrush}" />
-                        <Border CornerRadius="6" Padding="7,2" Margin="9,0,0,0" Background="#292043" VerticalAlignment="Center"
-                                Cursor="Hand" MouseLeftButtonUp="CheckUpdates_Click" ToolTip="کلیک برای بررسی نسخه جدید در گیت‌هاب">
+                        <Button Click="CheckUpdates_Click" Margin="9,0,0,0" Padding="7,2" VerticalAlignment="Center" Cursor="Hand"
+                                Background="#292043" BorderThickness="0" ToolTip="کلیک برای بررسی نسخه جدید در گیت‌هاب">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border CornerRadius="6" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                </ControlTemplate>
+                            </Button.Template>
                             <TextBlock x:Name="VersionLabel" FontSize="11" FontWeight="SemiBold" Foreground="#D3B9FF" />
-                        </Border>
+                        </Button>
                         <Button x:Name="UpdateAvailableBtn" Visibility="Collapsed" Click="OpenUpdateRelease_Click"
                                 Margin="8,0,0,0" Padding="9,3" VerticalAlignment="Center" Cursor="Hand"
                                 Background="#1F10B981" BorderBrush="#10B981" BorderThickness="1"

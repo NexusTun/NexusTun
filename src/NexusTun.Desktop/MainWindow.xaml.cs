@@ -1456,7 +1456,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private async void CheckUpdates_Click(object sender, MouseButtonEventArgs e)
+    private async void CheckUpdates_Click(object sender, RoutedEventArgs e)
     {
         await CheckForAppUpdateAsync(manual: true);
     }
