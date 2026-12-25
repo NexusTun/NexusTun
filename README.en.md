@@ -16,6 +16,8 @@
 
 Import your subscription, pick a server, and choose which apps use the tunnel. NexusTun checks whether the connection works, remembers settings that worked on your network, and helps restore Windows network settings when you disconnect.
 
+> ⭐ If you find **NexusTun** useful, consider giving the repository a **Star** at the top of the page to support future updates.
+
 ## Choose where your traffic goes
 
 | Mode | Use it for | What happens |
@@ -103,7 +105,3 @@ NexusTun builds on [v2rayN](https://github.com/2dust/v2rayN)'s `ServiceLib`. The
 [Report a bug](https://github.com/NexusTun/NexusTun/issues) with your Windows version, NexusTun version, connection mode, and steps to reproduce. Remove subscription links, credentials, and personal IP addresses from logs and screenshots.
 
 Licensed under [GPL-3.0](LICENSE).
-
----
-
-⭐ If you find **NexusTun** useful, consider giving the repository a **Star** to support future updates.
