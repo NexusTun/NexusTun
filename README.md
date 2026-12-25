@@ -14,6 +14,21 @@
   <a href="#فارسی">نسخه فارسی</a>
 </p>
 
+<p align="center">
+  <img src="docs/screenshots/home.png" alt="NexusTun Home" width="880" />
+</p>
+
+<details>
+  <summary><strong>More Screenshots (Live Dashboard &amp; Gaming Mode)</strong></summary>
+  <br />
+  <p align="center">
+    <img src="docs/screenshots/dashboard.png" alt="NexusTun Live Dashboard" width="880" />
+  </p>
+  <p align="center">
+    <img src="docs/screenshots/gaming.png" alt="NexusTun Gaming Mode" width="880" />
+  </p>
+</details>
+
 ---
 
 ## Why NexusTun?
