@@ -203,7 +203,7 @@ public sealed partial class NexusTunConnectionService
                 {
                     _killSwitch?.SetTunnel(null);
                     ct.ThrowIfCancellationRequested();
-                    onProgress?.Invoke($"راه‌اندازی TUN: {profile.DisplayName}...");
+                    onProgress?.Invoke($"راه‌اندازی TUN: \u2066{profile.DisplayName}\u2069…");
                     AppendLog($"[TunAutoPilot] Testing TUN profile: {profile.Id} (LegacyProtect={profile.EnableLegacyProtect}, Stack={profile.Stack}, MTU={profile.Mtu})");
 
                     TunAutoPilot.ApplyProfileToConfig(config, useTunKillSwitch ? profile with { AutoRoute = true, StrictRoute = true } : profile);
@@ -257,7 +257,7 @@ public sealed partial class NexusTunConnectionService
                         IsTunActive = true;
                         ActiveProfileId = node.IndexId;
                         AppendLog($"[TunAutoPilot] TUN connected & verified! ({profile.Id}, {tunPing}ms)");
-                        return new ConnectionAttemptResult(true, true, false, tunPing, cleanPort, $"متصل و ایمن (TUN • {profile.Stack.ToUpperInvariant()})");
+                        return new ConnectionAttemptResult(true, true, false, tunPing, cleanPort, $"متصل و ایمن — \u2066TUN • {profile.Stack.ToUpperInvariant()}\u2069");
                     }
 
                     AppendLog($"[TunAutoPilot] {profile.Id} tunnel health check failed. Trying next fallback...");

@@ -1442,7 +1442,7 @@ public partial class MainWindow : Window
         var open = NexusTunDialogWindow.ShowConfirm(
             this,
             "نسخه جدید منتشر شد",
-            $"نسخه جدید NexusTun (V{_latestVersionText}) روی گیت‌هاب منتشر شده است.\nنسخه فعلی شما: V{current}\n\nبرای آپدیت، برنامه را ببندید و فایل فشرده جدید را روی پوشه فعلی جایگزین کنید؛ اشتراک‌ها و تنظیمات شما حفظ می‌شوند.",
+            $"نسخه جدید \u2066NexusTun V{_latestVersionText}\u2069 روی گیت‌هاب منتشر شده است.\nنسخه فعلی شما: \u2066V{current}\u2069\n\nبرای آپدیت، برنامه را ببندید و فایل فشرده جدید را روی پوشه فعلی جایگزین کنید؛ اشتراک‌ها و تنظیمات شما حفظ می‌شوند.",
             isDanger: false,
             confirmText: "دریافت از گیت‌هاب",
             cancelText: "بعداً");
@@ -1486,7 +1486,7 @@ public partial class MainWindow : Window
             {
                 var msg = result is null
                     ? "بررسی نسخه جدید انجام نشد. اتصال اینترنت را بررسی کنید."
-                    : $"شما از آخرین نسخه NexusTun (V{result.CurrentVersion}) استفاده می‌کنید.";
+                    : $"شما از آخرین نسخه \u2066NexusTun V{result.CurrentVersion}\u2069 استفاده می‌کنید.";
                 NexusTunDialogWindow.ShowInfo(this, "بررسی به‌روزرسانی", msg);
             }
         }

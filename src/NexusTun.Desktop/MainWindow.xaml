@@ -1419,6 +1419,7 @@
                                            VerticalAlignment="Center"
                                            Margin="0,0,12,0" />
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button Style="{StaticResource DarkPillButton}" Padding="12,7" Margin="0,0,8,0" Click="CheckUpdates_Click"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconDown}" Width="15" Height="15" Stroke="#CBB2FF" /><TextBlock Text="بررسی آپدیت" VerticalAlignment="Center" Margin="8,0,8,0" /></StackPanel></Button>
                                     <Button Style="{StaticResource DarkPillButton}" Padding="12,7" Margin="0,0,8,0"  Click="RecoverNetwork_Click"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconReload}" Width="15" Height="15" Stroke="#CBB2FF" /><TextBlock Text="بازیابی اضطراری شبکه" VerticalAlignment="Center" Margin="8,0,8,0" /></StackPanel></Button>
                                     <Button Style="{StaticResource PurplePillButton}" Padding="18,8"  Click="SaveAllCoreSettings_Click"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconCheck}" Width="15" Height="15" Stroke="#CBB2FF" /><TextBlock Text="ذخیره و اعمال تنظیمات" VerticalAlignment="Center" Margin="8,0,8,0" /></StackPanel></Button>
                                 </StackPanel>
