@@ -3,6 +3,7 @@
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
 
     <FlowDirection x:Key="AppFlowDirection">RightToLeft</FlowDirection>
+    <FlowDirection x:Key="TextFlowDirection">RightToLeft</FlowDirection>
     <HorizontalAlignment x:Key="AppTextAlign">Left</HorizontalAlignment>
     <TextAlignment x:Key="ServerNameTextAlign">Right</TextAlignment>
 

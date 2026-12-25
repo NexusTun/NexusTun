@@ -270,7 +270,7 @@
                                                                 <Border Grid.Column="0" Width="3" Height="13" CornerRadius="1.5" Background="{StaticResource AccentPurpleBrush}" Margin="0,0,7,0" VerticalAlignment="Center" />
                                                                 <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="11" FontWeight="Bold" Foreground="#DDD6FE" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                                                                 <Border Grid.Column="2" Background="#248B5CF6" CornerRadius="6" Padding="6,1" Margin="6,0,0,0" VerticalAlignment="Center">
-                                                                    <TextBlock FontSize="9.8" Foreground="#C4B5FD">
+                                                                    <TextBlock FontSize="9.8" Foreground="#C4B5FD" FlowDirection="{DynamicResource TextFlowDirection}">
                                                                         <Run Text="{Binding ItemCount, Mode=OneWay}" />
                                                                         <Run Text="{DynamicResource Str_ServerSuffix}" />
                                                                     </TextBlock>

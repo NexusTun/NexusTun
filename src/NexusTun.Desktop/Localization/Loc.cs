@@ -67,7 +67,7 @@ public static class Loc
         }
     }
 
-    public static string T(string fa, string en) => IsEnglish ? $"\u2066{en}\u2069" : fa;
+    public static string T(string fa, string en) => IsEnglish ? $"\u200E{en}\u200E" : fa;
 
     public static string Get(string key, string fallback = "")
     {

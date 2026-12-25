@@ -12,7 +12,7 @@
   <a href="https://t.me/NexusTun">Telegram</a>
 </p>
 
-![NexusTun home screen showing connection controls, servers, and live traffic](docs/screenshots/home.png)
+![NexusTun home screen showing connection controls, servers, and live traffic](docs/screenshots/home.en.png)
 
 Import your subscription, pick a server, and choose which apps use the tunnel. NexusTun checks whether the connection works, remembers settings that worked on your network, and helps restore Windows network settings when you disconnect.
 
@@ -76,7 +76,7 @@ Toggle **Split Tunnel** right from the home screen (available in TUN and Gaming 
 
 ## Gaming Mode
 
-![Gaming profile and game routing controls](docs/screenshots/gaming.png)
+![Gaming profile and game routing controls](docs/screenshots/gaming.en.png)
 
 - **Game-only routing** lets you select game executables while downloads, voice chat, and other apps keep their usual route. Add launchers separately if they also need the tunnel.
 - **Profile comparison** evaluates core, stack, and MTU combinations on the current network and remembers the preferred profile.
@@ -88,7 +88,7 @@ Profile measurements use network probes. Actual in-game latency depends on the g
 
 ## See what the connection is doing
 
-![Live traffic and connection statistics](docs/screenshots/dashboard.png)
+![Live traffic and connection statistics](docs/screenshots/dashboard.en.png)
 
 Track download and upload rates over **30 seconds or 2 minutes**, test speed, and compare server response times with latency measured through the tunnel. Check the exit country and hide the IP address before sharing a screenshot.
 
