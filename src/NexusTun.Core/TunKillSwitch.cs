@@ -33,7 +33,9 @@ internal sealed unsafe class TunKillSwitch : IDisposable
             .Where(File.Exists)
             .ToArray();
         if (corePaths.Length == 0)
-            throw new FileNotFoundException("فایل‌های اجرایی هسته (xray.exe یا sing-box.exe) برای فعال‌سازی Kill Switch یافت نشدند.");
+            throw new FileNotFoundException(AppLanguage.T(
+                "فایل‌های اجرایی هسته (xray.exe یا sing-box.exe) برای فعال‌سازی Kill Switch یافت نشدند.",
+                "Core binaries (xray.exe or sing-box.exe) were not found for Kill Switch."));
 
         var session = new Session { Flags = 1, Timeout = 3000 };
         Check(FwpmEngineOpen0(null, 10, 0, ref session, out _engine));

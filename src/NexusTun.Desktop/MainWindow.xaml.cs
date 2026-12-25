@@ -11,6 +11,7 @@ using System.Windows.Threading;
 using NexusTun.Core;
 using NexusTun.Desktop.Controls;
 using NexusTun.Desktop.Helpers;
+using NexusTun.Desktop.Localization;
 using NexusTun.Desktop.Models;
 using NexusTun.Desktop.Windows;
 using ServiceLib.Common;
@@ -83,14 +84,10 @@ public partial class MainWindow : Window
         VersionLabel.Text = $"V{typeof(MainWindow).Assembly.GetName().Version?.ToString(3)}";
         WindowWorkAreaHelper.Attach(this);
         _envCheck = check;
-
-        CoreDiagnosticsText.Text =
-            $"موتور ServiceLib: {check.ServiceLibVersion}  |  " +
-            $"Xray: {(check.HasXrayBinary ? "آماده" : "ناقص")}  |  " +
-            $"sing-box: {(check.HasSingboxBinary ? "آماده" : "ناقص")}  |  " +
-            $"Wintun: {(check.HasWintunDll ? "آماده" : "ناقص")}  |  " +
-            $"Geo/SRS: {(check.HasGeoIpDat && check.HasSrsRulesets ? "آماده" : "ناقص")}  |  " +
-            $"Admin: {(check.IsAdministrator ? "بله (دسترسی کامل TUN)" : "خیر (نیاز به Admin برای TUN)")}";
+        RefreshCoreDiagnosticsText();
+        UpdateLanguageToggleButtons();
+        Loc.LanguageChanged += OnAppLanguageChanged;
+        Closed += (_, _) => Loc.LanguageChanged -= OnAppLanguageChanged;
 
         _connService.OnCoreLog += _ =>
         {
@@ -165,7 +162,7 @@ public partial class MainWindow : Window
     private async Task InitializeWorkspaceAsync()
     {
         if (!await _connService.InitializeAsync())
-            NexusTunDialogWindow.ShowInfo(this, "بازیابی شبکه", NexusTunConnectionService.RecoveryWarning);
+            NexusTunDialogWindow.ShowInfo(this, Loc.T("بازیابی شبکه", "Network Recovery"), NexusTunConnectionService.RecoveryWarning);
         await LoadCoreSettingsIntoUiAsync();
         await LoadFromDatabaseAsync();
         _ = RefreshIpIdentityAsync(useProxy: false, explicitPort: null, captureAsDirectBaseline: true);
@@ -202,14 +199,14 @@ public partial class MainWindow : Window
             if (_exitRequested || attempted == 0) return;
             if (updated > 0) await LoadFromDatabaseAsync();
             DashAutoUpdateStatus.Text = updated == attempted
-                ? $"به‌روزرسانی خودکار: {DateTime.Now:HH:mm}"
-                : $"به‌روزرسانی خودکار: {updated} از {attempted} موفق";
+                ? Loc.T($"به‌روزرسانی خودکار: {DateTime.Now:HH:mm}", $"Auto-updated: {DateTime.Now:HH:mm}")
+                : Loc.T($"به‌روزرسانی خودکار: {updated} از {attempted} موفق", $"Auto-update: {updated}/{attempted} succeeded");
         }
         catch (OperationCanceledException) when (_exitRequested) { }
         catch (Exception ex)
         {
             Logging.SaveLog("NexusTun.AutoUpdate", ex);
-            DashAutoUpdateStatus.Text = "به‌روزرسانی خودکار ناموفق بود";
+            DashAutoUpdateStatus.Text = Loc.T("به‌روزرسانی خودکار ناموفق بود", "Auto-update failed");
         }
         finally
         {
@@ -221,11 +218,13 @@ public partial class MainWindow : Window
     {
         var restart = NexusTunDialogWindow.ShowConfirm(
             this,
-            "دسترسی مدیر سیستم (Administrator)",
-            "برای اجرای حالت TUN یا Gaming، برنامه به دسترسی مدیر نیاز دارد.\n\nبا تأیید شما، برنامه بسته می‌شود و با دسترسی مدیر دوباره باز می‌شود.",
+            Loc.T("دسترسی مدیر سیستم (Administrator)", "Administrator Privileges"),
+            Loc.T(
+                "برای اجرای حالت TUN یا Gaming، برنامه به دسترسی مدیر نیاز دارد.\n\nبا تأیید شما، برنامه بسته می‌شود و با دسترسی مدیر دوباره باز می‌شود.",
+                "TUN and Gaming modes require Administrator privileges.\n\nConfirm to close and relaunch NexusTun as Administrator."),
             isDanger: false,
-            confirmText: "اجرا با دسترسی مدیر",
-            cancelText: "ادامه با حالت Proxy");
+            confirmText: Loc.T("اجرا با دسترسی مدیر", "Run as Administrator"),
+            cancelText: Loc.T("ادامه با حالت Proxy", "Continue in Proxy Mode"));
 
         if (restart)
         {
@@ -271,7 +270,8 @@ public partial class MainWindow : Window
             AutoDnsToggle.IsChecked = options.AutoDns;
             AutoTunFallbackToggle.IsChecked = options.AutoTunFallback;
             LoadGaming(options.Gaming ?? new());
-            TunKillSwitchToggle.IsChecked = options.TunKillSwitch;
+            LoadSplitTunnel(options.SplitTunnel);
+            TunKillSwitchToggle.IsChecked = options.TunKillSwitch && !_splitTunnel.IsActive;
         }
         catch (Exception ex) { Logging.SaveLog("NexusTun.LoadOptions", ex); }
         AutoStartToggle.IsChecked = cfg.GuiItem.AutoRun;
@@ -370,24 +370,24 @@ public partial class MainWindow : Window
 
         try
         {
-            new ConnectionOptions(AutoDnsToggle.IsChecked == true, AutoTunFallbackToggle.IsChecked == true, ReadGaming(), TunKillSwitchToggle.IsChecked == true).Save();
+            new ConnectionOptions(AutoDnsToggle.IsChecked == true, AutoTunFallbackToggle.IsChecked == true, ReadGaming(), TunKillSwitchToggle.IsChecked == true, _splitTunnel, Loc.CurrentLanguage).Save();
         }
         catch (Exception ex)
         {
             Logging.SaveLog("NexusTun.SaveOptions", ex);
-            ShowSettingsToast("ذخیرهٔ تنظیمات خودکار انجام نشد.", true);
+            ShowSettingsToast(Loc.T("ذخیرهٔ تنظیمات خودکار انجام نشد.", "Failed to save connection options."), true);
             return;
         }
         await ConfigTextHandler.SaveConfig();
 
         if (_isConnected && _selectedServer is not null)
         {
-            ShowSettingsToast("تنظیمات ذخیره شد — در حال اعمال روی اتصال فعال...", isError: false);
+            ShowSettingsToast(Loc.T("تنظیمات ذخیره شد — در حال اعمال روی اتصال فعال...", "Settings saved — reconnecting active session..."), isError: false);
             await ExecuteConnectToSelectedServerAsync();
         }
         else
         {
-            ShowSettingsToast("تمام تنظیمات هسته، TUN و مسیریابی با موفقیت ذخیره شدند.", isError: false);
+            ShowSettingsToast(Loc.T("تمام تنظیمات هسته، TUN و مسیریابی با موفقیت ذخیره شدند.", "All core, TUN, and routing settings saved."), isError: false);
         }
     }
 
@@ -433,7 +433,7 @@ public partial class MainWindow : Window
             _groupTabs.Add(new ServerGroupTabVm
             {
                 Id = NexusTunSubscriptionService.AllGroupId,
-                Name = "همه",
+                Name = Loc.T("همه", "All"),
                 IsAll = true,
                 ServerCount = totalServerCount
             });
@@ -481,7 +481,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             _isSyncingQuotaCombo = false;
-            ShowSubStatus($"خطا در خواندن دیتابیس: {ex.Message}", isError: true);
+            ShowSubStatus(Loc.T($"خطا در خواندن دیتابیس: {ex.Message}", $"Database error: {ex.Message}"), isError: true);
         }
     }
 
@@ -572,7 +572,9 @@ public partial class MainWindow : Window
 
         HomeQuotaSubCombo.Visibility = hasSubs && !isManualSelected ? Visibility.Visible : Visibility.Collapsed;
         HomeManualConfigLabel.Visibility = isManualSelected || !hasSubs ? Visibility.Visible : Visibility.Collapsed;
-        HomeManualConfigLabel.Text = isManualSelected ? "تک کانفیگ دستی" : "بدون اشتراک";
+        HomeManualConfigLabel.Text = isManualSelected
+            ? Loc.T("تک کانفیگ دستی", "Manual Config")
+            : Loc.T("بدون اشتراک", "No Subscription");
 
         DashQuotaSubCombo.Visibility = hasMultiSubs ? Visibility.Visible : Visibility.Collapsed;
         DashAccountName.Visibility = hasMultiSubs ? Visibility.Collapsed : Visibility.Visible;
@@ -589,8 +591,8 @@ public partial class MainWindow : Window
 
     private async Task RefreshIpIdentityAsync(bool useProxy, int? explicitPort, bool captureAsDirectBaseline = false)
     {
-        HomeIpText.Text = "در حال استعلام...";
-        DashIpAddressText.Text = "در حال استعلام...";
+        HomeIpText.Text = Loc.T("در حال استعلام...", "Checking...");
+        DashIpAddressText.Text = Loc.T("در حال استعلام...", "Checking...");
 
         var detected = await _telemetry.DetectIpIdentityAsync(useProxy, explicitPort);
         if (detected is not null)
@@ -615,10 +617,10 @@ public partial class MainWindow : Window
     {
         if (sub is null)
         {
-            DashAccountName.Text = isManualConfig ? "تک کانفیگ دستی" : "بدون اشتراک";
-            HomeRemainingGbText.Text = isManualConfig ? "دستی" : "—";
-            HomeRemainingDaysText.Text = isManualConfig ? "نامحدود" : "—";
-            HomeSubStatusBadgeText.Text = "دستی";
+            DashAccountName.Text = isManualConfig ? Loc.T("تک کانفیگ دستی", "Manual Config") : Loc.T("بدون اشتراک", "No Subscription");
+            HomeRemainingGbText.Text = isManualConfig ? Loc.T("دستی", "Manual") : "—";
+            HomeRemainingDaysText.Text = isManualConfig ? Loc.T("نامحدود", "Unlimited") : "—";
+            HomeSubStatusBadgeText.Text = Loc.T("دستی", "Manual");
             HomeSubStatusBadge.Visibility = isManualConfig ? Visibility.Visible : Visibility.Collapsed;
             DashSubStatusBadge.Visibility = HomeSubStatusBadge.Visibility;
             HomeQuotaTrack.Value = 0;
@@ -627,13 +629,20 @@ public partial class MainWindow : Window
             DashUsedGb.Text = "—";
             DashRemGb.Text = "—";
             DashTotalGb.Text = "—";
-            DashExpiryText.Text = isManualConfig ? "حالت اتصال: کانفیگ دستی مستقل" : "اعتبار باقی‌مانده: نامشخص";
+            DashExpiryText.Text = isManualConfig
+                ? Loc.T("حالت اتصال: کانفیگ دستی مستقل", "Mode: Standalone Manual Config")
+                : Loc.T("اعتبار باقی‌مانده: نامشخص", "Expiry: Unknown");
             return;
         }
 
         HomeSubStatusBadge.Visibility = Visibility.Visible;
         DashSubStatusBadge.Visibility = Visibility.Visible;
-        HomeSubStatusBadgeText.Text = sub.RemainingDays switch { 0 => "منقضی", null => "نامشخص", _ => "فعال" };
+        HomeSubStatusBadgeText.Text = sub.RemainingDays switch
+        {
+            0 => Loc.T("منقضی", "Expired"),
+            null => Loc.T("نامشخص", "Unknown"),
+            _ => Loc.T("فعال", "Active")
+        };
         var badgeColor = sub.RemainingDays is > 0 ? "#2210B981" : "#38BE8738";
         HomeSubStatusBadge.Background = BrushFromHex(badgeColor);
         DashSubStatusBadge.Background = BrushFromHex(badgeColor);
@@ -650,7 +659,7 @@ public partial class MainWindow : Window
         }
         else
         {
-            HomeRemainingGbText.Text = "نامحدود / نامشخص";
+            HomeRemainingGbText.Text = Loc.T("نامحدود / نامشخص", "Unlimited / Unknown");
             HomeQuotaTrack.Value = 0;
             DashDonut.Percentage = 0;
             DashDonutPct.Text = "—";
@@ -659,9 +668,14 @@ public partial class MainWindow : Window
             DashTotalGb.Text = "—";
         }
 
-        var daysStr = sub.RemainingDays switch { null => "نامحدود / نامشخص", 0 => "منقضی شده", var d => $"{d} روز" };
+        var daysStr = sub.RemainingDays switch
+        {
+            null => Loc.T("نامحدود / نامشخص", "Unlimited / Unknown"),
+            0 => Loc.T("منقضی شده", "Expired"),
+            var d => Loc.T($"{d} روز", d == 1 ? "1 day" : $"{d} days")
+        };
         HomeRemainingDaysText.Text = daysStr;
-        DashExpiryText.Text = $"اعتبار باقی‌مانده: {daysStr}";
+        DashExpiryText.Text = Loc.T($"اعتبار باقی‌مانده: {daysStr}", $"Expiry: {daysStr}");
     }
 
     private void UpdatePowerButtonVisualState()
@@ -714,6 +728,7 @@ public partial class MainWindow : Window
     {
         TunKillSwitchPanel.Visibility = _isTunMode && !_gamingMode ? Visibility.Visible : Visibility.Collapsed;
         TunKillSwitchToggle.IsEnabled = !_isConnecting;
+        RefreshSplitTunnelUi();
         UpdatePowerButtonVisualState();
 
         if (_selectedServer is not null)
@@ -726,15 +741,15 @@ public partial class MainWindow : Window
         else
         {
             HomeServerFlag.CountryCode = "UN";
-            HomeServerName.Text = "سروری انتخاب نشده";
+            HomeServerName.Text = Loc.T("سروری انتخاب نشده", "No server selected");
             HomeTunnelBadge.Visibility = Visibility.Collapsed;
             HomeServerProtocolText.Text = "—";
         }
 
-        var rawIp = _currentIpIdentity?.IpAddress ?? "در حال بررسی...";
+        var rawIp = _currentIpIdentity?.IpAddress ?? Loc.T("در حال بررسی...", "Checking...");
         var shownIp = _isIpMasked && _currentIpIdentity is not null ? MaskIp(rawIp) : rawIp;
         var flagCode = _currentIpIdentity?.CountryCode ?? "UN";
-        var countryOnly = _currentIpIdentity?.CountryNameFa ?? "نامشخص";
+        var countryOnly = _currentIpIdentity?.CountryNameFa ?? Loc.T("نامشخص", "Unknown");
 
         HomeIpFlag.CountryCode = flagCode;
         HomeIpText.Text = shownIp;
@@ -743,65 +758,87 @@ public partial class MainWindow : Window
         DashIpFlag.CountryCode = flagCode;
         DashCountryOnlyText.Text = countryOnly;
         DashIpAddressText.Text = shownIp;
-        DashProtectionText.Text = _connService.SplitGaming ? "فقط بازی‌های انتخابی" : _isConnected ? "محافظت‌شده (آی‌پی مخفی)" : "محافظت‌نشده";
+        DashProtectionText.Text = _connService.IsSplitTunnelActive
+            ? (_connService.IsSplitIncludeActive
+                ? Loc.T("تونل اختصاصی (فقط انتخابی‌ها)", "Split Tunnel (Selected Only)")
+                : Loc.T("تونل اختصاصی (به‌جز انتخابی‌ها)", "Split Tunnel (Exclude)"))
+            : _isConnected ? Loc.T("محافظت‌شده (آی‌پی مخفی)", "Protected (IP Hidden)") : Loc.T("محافظت‌نشده", "Unprotected");
         DashProtectionText.Foreground = _isConnected ? BrushFromHex("#10B981") : BrushFromHex("#FFC42E");
         DashProtectionBadge.Background = _isConnected ? BrushFromHex("#2210B981") : BrushFromHex("#22FFC42E");
 
         var activePing = _isConnected && _connectedPingMs > 0 ? _connectedPingMs : (_selectedServer?.PingMs ?? 0);
         RefreshGameStatus();
         var modeLabel = _gamingMode ? "Gaming" : _isConnected ? (_connService.IsTunActive ? "TUN" : "Proxy") : (_isTunMode ? "TUN" : "Proxy");
-        DashModeChipText.Text = $"حالت {modeLabel}";
+        DashModeChipText.Text = Loc.T($"حالت {modeLabel}", $"{modeLabel} Mode");
 
         if (activePing > 0)
         {
-            DashPingChipText.Text = $"پینگ: {activePing} ms";
+            DashPingChipText.Text = Loc.T($"پینگ: {activePing} ms", $"Ping: {activePing} ms");
 
             if (activePing <= 130)
             {
-                HomePerfText.Text = _isConnected ? "عملکرد عالی! اتصال پایدار" : "سرور آماده و پرسرعت";
+                HomePerfText.Text = _isConnected
+                    ? Loc.T("عملکرد عالی! اتصال پایدار", "Great performance! Stable connection")
+                    : Loc.T("سرور آماده و پرسرعت", "Server ready & fast");
                 HomePerfDot.Fill = BrushFromHex("#10B981");
             }
             else if (activePing <= 230)
             {
-                HomePerfText.Text = _isConnected ? "اتصال پایدار و مناسب" : "سرور آماده اتصال";
+                HomePerfText.Text = _isConnected
+                    ? Loc.T("اتصال پایدار و مناسب", "Stable connection")
+                    : Loc.T("سرور آماده اتصال", "Server ready");
                 HomePerfDot.Fill = BrushFromHex("#FFC42E");
             }
             else
             {
-                HomePerfText.Text = "پینگ بالا — پیشنهاد تغییر سرور";
+                HomePerfText.Text = Loc.T("پینگ بالا — پیشنهاد تغییر سرور", "High ping — try another server");
                 HomePerfDot.Fill = BrushFromHex("#F43F5E");
             }
         }
         else
         {
-            HomePerfText.Text = _isConnected ? "متصل و ایمن" : "آماده اتصال پایدار";
+            HomePerfText.Text = _isConnected
+                ? Loc.T("متصل و ایمن", "Connected & secure")
+                : Loc.T("آماده اتصال پایدار", "Ready for stable connection");
             HomePerfDot.Fill = _isConnected ? BrushFromHex("#10B981") : BrushFromHex("#FFC42E");
-            DashPingChipText.Text = "پینگ: —";
+            DashPingChipText.Text = Loc.T("پینگ: —", "Ping: —");
         }
 
         var activeModeTag = _gamingMode ? "Gaming" : _isConnected ? (_connService.IsTunActive ? "TUN" : "Proxy") : (_isTunMode ? "TUN" : "Proxy");
-        HeaderStatusText.Text = _isConnecting ? "در حال اتصال..." : _isConnected ? $"متصل • {activeModeTag}" : $"آماده اتصال • {activeModeTag}";
+        HeaderStatusText.Text = _isConnecting
+            ? Loc.T("در حال اتصال...", "Connecting...")
+            : _isConnected ? Loc.T($"متصل • {activeModeTag}", $"Connected • {activeModeTag}") : Loc.T($"آماده اتصال • {activeModeTag}", $"Ready • {activeModeTag}");
         HeaderStatusDot.Fill = _isConnecting ? BrushFromHex("#FFC42E") : _isConnected ? BrushFromHex("#10B981") : BrushFromHex("#8E88A8");
 
         if (!_isConnecting)
         {
             HeroStatusLabel.Text = _isConnected
-                ? (_gamingMode ? (_connService.SplitGaming ? "متصل • فقط بازی‌ها" : "متصل • حالت بازی") : _connService.IsTunActive ? "متصل و ایمن (TUN)" : $"متصل (حالت Proxy:{_connService.ActiveLocalPort})")
-                : "آماده اتصال";
+                ? (_gamingMode
+                    ? (_connService.IsSplitTunnelActive
+                        ? Loc.T("متصل • بازی (تونل اختصاصی)", "Connected • Gaming (Split Tunnel)")
+                        : Loc.T("متصل • حالت بازی", "Connected • Gaming Mode"))
+                    : _connService.IsTunActive
+                        ? (_connService.IsSplitTunnelActive
+                            ? (_connService.IsSplitIncludeActive
+                                ? Loc.T("متصل • تونل برنامه‌های انتخابی", "Connected • Split Tunnel (Selected)")
+                                : Loc.T("متصل • تونل (به‌جز انتخابی‌ها)", "Connected • Split Tunnel (Exclude)"))
+                            : Loc.T("متصل و ایمن (TUN)", "Connected & Secure (TUN)"))
+                        : Loc.T($"متصل (حالت Proxy:{_connService.ActiveLocalPort})", $"Connected (Proxy:{_connService.ActiveLocalPort})"))
+                : Loc.T("آماده اتصال", "Ready to Connect");
             HeroStatusDot.Fill = _isConnected ? BrushFromHex("#10B981") : BrushFromHex("#8E88A8");
-            ConnectButton.Content = _isConnected ? "قطع اتصال" : "اتصال";
+            ConnectButton.Content = _isConnected ? Loc.T("قطع اتصال", "Disconnect") : Loc.T("اتصال", "Connect");
         }
 
         if (_connService.TunTrafficBlocked && !_isConnecting)
         {
-            HeaderStatusText.Text = "اینترنت مسدود است";
-            HeroStatusLabel.Text = "تونل قطع است • اینترنت مسدود است";
+            HeaderStatusText.Text = Loc.T("اینترنت مسدود است", "Internet Blocked");
+            HeroStatusLabel.Text = Loc.T("تونل قطع است • اینترنت مسدود است", "Tunnel down • Internet blocked");
         }
 
         TrayIcon.ToolTipText = _isConnected && _selectedServer is not null
-            ? $"NexusTun — متصل ({_selectedServer.DisplayName})"
-            : "NexusTun — آماده اتصال";
-        TrayToggleMenu.Header = _isConnected ? "قطع اتصال" : "اتصال سریع";
+            ? Loc.T($"NexusTun — متصل ({_selectedServer.DisplayName})", $"NexusTun — Connected ({_selectedServer.DisplayName})")
+            : Loc.T("NexusTun — آماده اتصال", "NexusTun — Ready");
+        TrayToggleMenu.Header = _isConnected ? Loc.T("قطع اتصال", "Disconnect") : Loc.T("اتصال سریع", "Quick Connect");
     }
 
     private void UiTimer_Tick(object? sender, EventArgs e)
@@ -864,7 +901,7 @@ public partial class MainWindow : Window
         HomeUlText.Text = ulFormatted;
         DashDlText.Text = dlFormatted;
         DashUlText.Text = ulFormatted;
-        DashSessionUsage.Text = $"مصرف این نشست: {sample.TotalSessionMb:0.0} MB";
+        DashSessionUsage.Text = Loc.T($"مصرف این نشست: {sample.TotalSessionMb:0.0} MB", $"Session usage: {sample.TotalSessionMb:0.0} MB");
     }
 
     private async Task RefreshLivePingAsync()
@@ -896,7 +933,7 @@ public partial class MainWindow : Window
         {
             if (_connectCts != null)
             {
-                HeroStatusLabel.Text = "در حال لغو اتصال...";
+                HeroStatusLabel.Text = Loc.T("در حال لغو اتصال...", "Canceling...");
                 _connectCts.Cancel();
             }
             return;
@@ -905,7 +942,7 @@ public partial class MainWindow : Window
         if (_isConnected)
         {
             _isConnecting = true;
-            ConnectButton.Content = "در حال قطع...";
+            ConnectButton.Content = Loc.T("در حال قطع...", "Disconnecting...");
             UpdatePowerButtonVisualState();
             await DisconnectWithFeedbackAsync();
             _isConnected = false;
@@ -930,7 +967,7 @@ public partial class MainWindow : Window
     private async Task DisconnectWithFeedbackAsync()
     {
         if (!await _connService.DisconnectAsync())
-            NexusTunDialogWindow.ShowInfo(this, "بازیابی شبکه", NexusTunConnectionService.RecoveryWarning);
+            NexusTunDialogWindow.ShowInfo(this, Loc.T("بازیابی شبکه", "Network Recovery"), NexusTunConnectionService.RecoveryWarning);
     }
 
     private async Task ExecuteConnectToSelectedServerAsync()
@@ -940,7 +977,9 @@ public partial class MainWindow : Window
         {
             SubscriptionsTab.IsChecked = true;
             NavSettings.IsChecked = true;
-            ShowSubStatus("ابتدا یک لینک اشتراک اضافه کنید تا لیست سرورها بارگذاری شود.", isError: false);
+            ShowSubStatus(Loc.T(
+                "ابتدا یک لینک اشتراک اضافه کنید تا لیست سرورها بارگذاری شود.",
+                "Add a subscription link first to load your servers."), isError: false);
             return;
         }
 
@@ -959,9 +998,9 @@ public partial class MainWindow : Window
 
         _isConnecting = true;
         TunFallbackBanner.Visibility = Visibility.Collapsed;
-        ConnectButton.Content = "لغو اتصال";
+        ConnectButton.Content = Loc.T("لغو اتصال", "Cancel");
         HeroStatusDot.Fill = BrushFromHex("#FFC42E");
-        HeroStatusLabel.Text = "در حال اتصال…";
+        HeroStatusLabel.Text = Loc.T("در حال اتصال…", "Connecting…");
         RefreshBoundUi();
 
         ConnectionAttemptResult result;
@@ -986,15 +1025,16 @@ public partial class MainWindow : Window
                     if (_connectCts?.Token == ct && !ct.IsCancellationRequested) HeroStatusLabel.Text = msg;
                 }),
                 ct: ct, gaming: _gamingMode ? ReadGaming() with { Calibrate = _recalibrate } : null,
-                useTunKillSwitch: TunKillSwitchToggle.IsChecked == true);
+                useTunKillSwitch: TunKillSwitchToggle.IsChecked == true,
+                splitTunnel: _splitTunnel);
         }
         catch (OperationCanceledException)
         {
-            result = new(false, false, false, -1, 0, "اتصال لغو شد.");
+            result = new(false, false, false, -1, 0, Loc.T("اتصال لغو شد.", "Connection canceled."));
         }
         catch (Exception ex)
         {
-            result = new(false, false, false, -1, 0, $"خطای غیرمنتظره: {ex.Message}");
+            result = new(false, false, false, -1, 0, Loc.T($"خطای غیرمنتظره: {ex.Message}", $"Unexpected error: {ex.Message}"));
         }
         finally
         {
@@ -1033,9 +1073,9 @@ public partial class MainWindow : Window
         }
         else
         {
-            ConnectButton.Content = "اتصال";
+            ConnectButton.Content = Loc.T("اتصال", "Connect");
             RefreshBoundUi();
-            HeroStatusLabel.Text = "اتصال برقرار نشد";
+            HeroStatusLabel.Text = Loc.T("اتصال برقرار نشد", "Connection Failed");
             TunFallbackBannerText.Text = string.IsNullOrWhiteSpace(result.WarningBanner)
                 ? result.StatusMessage : $"{result.StatusMessage}\n{result.WarningBanner}";
             TunFallbackBanner.Visibility = Visibility.Visible;
@@ -1172,7 +1212,7 @@ public partial class MainWindow : Window
         var ct = _pingCts.Token;
 
         PingAllBtn.IsEnabled = false;
-        PingAllBtnText.Text = "در حال تست…";
+        PingAllBtnText.Text = Loc.T("در حال تست…", "Testing…");
         foreach (var s in targets)
         {
             s.PingMs = 0;
@@ -1207,7 +1247,7 @@ public partial class MainWindow : Window
         finally
         {
             foreach (var s in _allServers) s.IsTestingPing = false;
-            PingAllBtnText.Text = "تست پینگ";
+            PingAllBtnText.Text = Loc.T("تست پینگ", "Ping Test");
             PingAllBtn.IsEnabled = true;
             RefreshBoundUi();
         }
@@ -1265,10 +1305,10 @@ public partial class MainWindow : Window
         {
             var confirm = NexusTunDialogWindow.ShowConfirm(
                 this,
-                "حذف سرور",
-                $"آیا از حذف سرور «{vm.DisplayName}» مطمئن هستید؟",
+                Loc.T("حذف سرور", "Delete Server"),
+                Loc.T($"آیا از حذف سرور «{vm.DisplayName}» مطمئن هستید؟", $"Are you sure you want to delete \"{vm.DisplayName}\"?"),
                 isDanger: true,
-                confirmText: "بله، حذف شود");
+                confirmText: Loc.T("بله، حذف شود", "Yes, Delete"));
 
             if (!confirm) return;
 
@@ -1292,7 +1332,7 @@ public partial class MainWindow : Window
         if (_selectedGroupFilterId != NexusTunSubscriptionService.AllGroupId &&
             _selectedGroupFilterId != NexusTunSubscriptionService.ManualGroupId)
         {
-            ShowSubStatus("در حال بروزرسانی اشتراک انتخاب‌شده...", isError: false);
+            ShowSubStatus(Loc.T("در حال بروزرسانی اشتراک انتخاب‌شده...", "Refreshing selected subscription..."), isError: false);
             var res = await _subService.RefreshSubscriptionAsync(_selectedGroupFilterId, fallbackProxyPort: proxyPort);
             ShowSubStatus(res.Message, isError: !res.Success);
             if (!res.Success)
@@ -1302,21 +1342,21 @@ public partial class MainWindow : Window
             }
             else
             {
-                DashAutoUpdateStatus.Text = $"بروزرسانی: {DateTime.Now:HH:mm}";
+                DashAutoUpdateStatus.Text = Loc.T($"بروزرسانی: {DateTime.Now:HH:mm}", $"Updated: {DateTime.Now:HH:mm}");
             }
         }
         else
         {
-            ShowSubStatus("در حال بروزرسانی تمام اشتراک‌ها...", isError: false);
+            ShowSubStatus(Loc.T("در حال بروزرسانی تمام اشتراک‌ها...", "Refreshing all subscriptions..."), isError: false);
             var updated = await _subService.RefreshAllEnabledSubscriptionsAsync(fallbackProxyPort: proxyPort);
             if (updated > 0)
             {
-                ShowSubStatus($"{updated} اشتراک با موفقیت بروزرسانی شد.", isError: false);
-                DashAutoUpdateStatus.Text = $"بروزرسانی: {DateTime.Now:HH:mm}";
+                ShowSubStatus(Loc.T($"{updated} اشتراک با موفقیت بروزرسانی شد.", $"{updated} subscription(s) refreshed."), isError: false);
+                DashAutoUpdateStatus.Text = Loc.T($"بروزرسانی: {DateTime.Now:HH:mm}", $"Updated: {DateTime.Now:HH:mm}");
             }
             else
             {
-                ShowSubStatus("بروزرسانی اشتراک‌ها ناموفق بود.", isError: true);
+                ShowSubStatus(Loc.T("بروزرسانی اشتراک‌ها ناموفق بود.", "Failed to refresh subscriptions."), isError: true);
             }
         }
 
@@ -1330,7 +1370,7 @@ public partial class MainWindow : Window
 
         if (dialog.IsSubscriptionUrl)
         {
-            ShowSubStatus("در حال دریافت و پردازش لینک اشتراک...", isError: false);
+            ShowSubStatus(Loc.T("در حال دریافت و پردازش لینک اشتراک...", "Fetching subscription..."), isError: false);
             try
             {
                 int? proxyPort = (_isConnected && !_connService.IsTunActive) ? _connService.ActiveLocalPort : null;
@@ -1341,20 +1381,22 @@ public partial class MainWindow : Window
 
                 _activeSubId = sub.Id;
                 _selectedGroupFilterId = NexusTunSubscriptionService.AllGroupId;
-                var filteredNote = refresh.FilteredDummyCount > 0 ? $" ({refresh.FilteredDummyCount} نود نمایشی فیلتر شد)" : "";
+                var filteredNote = refresh.FilteredDummyCount > 0
+                    ? Loc.T($" ({refresh.FilteredDummyCount} نود نمایشی فیلتر شد)", $" ({refresh.FilteredDummyCount} info nodes filtered)")
+                    : "";
                 ShowSubStatus(refresh.Message + filteredNote, isError: !refresh.Success);
                 await LoadFromDatabaseAsync();
                 SyncQuotaToActiveContext(explicitSubId: sub.Id);
 
                 if (!refresh.Success)
                 {
-                    NexusTunDialogWindow.ShowInfo(this, "وضعیت افزودن اشتراک", refresh.Message);
+                    NexusTunDialogWindow.ShowInfo(this, Loc.T("وضعیت افزودن اشتراک", "Subscription Status"), refresh.Message);
                 }
             }
             catch (Exception ex)
             {
                 ShowSubStatus(ex.Message, isError: true);
-                NexusTunDialogWindow.ShowInfo(this, "خطا در افزودن اشتراک", ex.Message);
+                NexusTunDialogWindow.ShowInfo(this, Loc.T("خطا در افزودن اشتراک", "Add Subscription Error"), ex.Message);
             }
             return;
         }
@@ -1367,7 +1409,7 @@ public partial class MainWindow : Window
         }
         else
         {
-            NexusTunDialogWindow.ShowInfo(this, "خطا در افزودن تک کانفیگ", res.Message);
+            NexusTunDialogWindow.ShowInfo(this, Loc.T("خطا در افزودن تک کانفیگ", "Add Config Error"), res.Message);
         }
     }
 
@@ -1389,7 +1431,9 @@ public partial class MainWindow : Window
         var customName = SingleConfigNameBox.Text.Trim();
         if (string.IsNullOrWhiteSpace(raw))
         {
-            ShowSingleConfigStatus("لطفاً لینک کانفیگ (vless://، vmess://، trojan:// و...) را وارد کنید.", isError: true);
+            ShowSingleConfigStatus(Loc.T(
+                "لطفاً لینک کانفیگ (vless://، vmess://، trojan:// و...) را وارد کنید.",
+                "Please enter a config link (vless://, vmess://, trojan://, etc.)."), isError: true);
             return;
         }
 
@@ -1438,14 +1482,16 @@ public partial class MainWindow : Window
 
     private void OpenUpdateRelease_Click(object sender, RoutedEventArgs e)
     {
-        var current = typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "0.3.0";
+        var current = typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "0.4.0";
         var open = NexusTunDialogWindow.ShowConfirm(
             this,
-            "نسخه جدید منتشر شد",
-            $"نسخه جدید \u2066NexusTun V{_latestVersionText}\u2069 روی گیت‌هاب منتشر شده است.\nنسخه فعلی شما: \u2066V{current}\u2069\n\nبرای آپدیت، برنامه را ببندید و فایل فشرده جدید را روی پوشه فعلی جایگزین کنید؛ اشتراک‌ها و تنظیمات شما حفظ می‌شوند.",
+            Loc.T("نسخه جدید منتشر شد", "New Version Available"),
+            Loc.T(
+                $"نسخه جدید \u2066NexusTun V{_latestVersionText}\u2069 روی گیت‌هاب منتشر شده است.\nنسخه فعلی شما: \u2066V{current}\u2069\n\nبرای آپدیت، برنامه را ببندید و فایل فشرده جدید را روی پوشه فعلی جایگزین کنید؛ اشتراک‌ها و تنظیمات شما حفظ می‌شوند.",
+                $"NexusTun V{_latestVersionText} is available on GitHub.\nYour current version: V{current}\n\nTo update, close the app and extract the new archive over your current folder. Your subscriptions and settings are preserved."),
             isDanger: false,
-            confirmText: "دریافت از گیت‌هاب",
-            cancelText: "بعداً");
+            confirmText: Loc.T("دریافت از گیت‌هاب", "Download from GitHub"),
+            cancelText: Loc.T("بعداً", "Later"));
         if (open)
         {
             try
@@ -1475,7 +1521,7 @@ public partial class MainWindow : Window
             {
                 _latestReleaseUrl = result.ReleaseUrl;
                 _latestVersionText = result.LatestVersion;
-                UpdateAvailableText.Text = $"آپدیت جدید V{result.LatestVersion}";
+                UpdateAvailableText.Text = Loc.T($"آپدیت جدید V{result.LatestVersion}", $"Update V{result.LatestVersion}");
                 UpdateAvailableBtn.Visibility = Visibility.Visible;
                 if (manual)
                 {
@@ -1485,9 +1531,9 @@ public partial class MainWindow : Window
             else if (manual)
             {
                 var msg = result is null
-                    ? "بررسی نسخه جدید انجام نشد. اتصال اینترنت را بررسی کنید."
-                    : $"شما از آخرین نسخه \u2066NexusTun V{result.CurrentVersion}\u2069 استفاده می‌کنید.";
-                NexusTunDialogWindow.ShowInfo(this, "بررسی به‌روزرسانی", msg);
+                    ? Loc.T("بررسی نسخه جدید انجام نشد. اتصال اینترنت را بررسی کنید.", "Could not check for updates. Please check your internet connection.")
+                    : Loc.T($"شما از آخرین نسخه \u2066NexusTun V{result.CurrentVersion}\u2069 استفاده می‌کنید.", $"You are running the latest version (NexusTun V{result.CurrentVersion}).");
+                NexusTunDialogWindow.ShowInfo(this, Loc.T("بررسی به‌روزرسانی", "Check for Updates"), msg);
             }
         }
         catch (OperationCanceledException) when (_exitRequested) { }
@@ -1507,12 +1553,12 @@ public partial class MainWindow : Window
         var name = NewSubNameBox.Text.Trim();
         if (string.IsNullOrWhiteSpace(url))
         {
-            ShowSubStatus("لطفاً آدرس اشتراک (https://...) را وارد کنید.", isError: true);
+            ShowSubStatus(Loc.T("لطفاً آدرس اشتراک (https://...) را وارد کنید.", "Please enter a subscription URL (https://...)."), isError: true);
             return;
         }
 
         AddSubBtn.IsEnabled = false;
-        ShowSubStatus("در حال دریافت و پردازش لینک اشتراک...", isError: false);
+        ShowSubStatus(Loc.T("در حال دریافت و پردازش لینک اشتراک...", "Fetching subscription..."), isError: false);
         try
         {
             int? proxyPort = (_isConnected && !_connService.IsTunActive) ? _connService.ActiveLocalPort : null;
@@ -1521,7 +1567,9 @@ public partial class MainWindow : Window
             _selectedGroupFilterId = NexusTunSubscriptionService.AllGroupId;
             NewSubNameBox.Clear();
             NewSubUrlBox.Clear();
-            var filteredNote = refresh.FilteredDummyCount > 0 ? $" ({refresh.FilteredDummyCount} نود نمایشی فیلتر شد)" : "";
+            var filteredNote = refresh.FilteredDummyCount > 0
+                ? Loc.T($" ({refresh.FilteredDummyCount} نود نمایشی فیلتر شد)", $" ({refresh.FilteredDummyCount} info nodes filtered)")
+                : "";
             ShowSubStatus(refresh.Message + filteredNote, isError: !refresh.Success);
             await LoadFromDatabaseAsync();
             SyncQuotaToActiveContext(explicitSubId: sub.Id);
@@ -1569,18 +1617,18 @@ public partial class MainWindow : Window
     {
         if (sender is Button btn && btn.Tag is string id)
         {
-            var subName = _subscriptions.FirstOrDefault(x => x.Id == id)?.Name ?? "این اشتراک";
+            var subName = _subscriptions.FirstOrDefault(x => x.Id == id)?.Name ?? Loc.T("این اشتراک", "this subscription");
             await DeleteSubscriptionByIdAsync(id, subName);
         }
     }
 
     private async Task RefreshSubscriptionByIdAsync(string id)
     {
-        ShowSubStatus("در حال بروزرسانی اشتراک...", isError: false);
+        ShowSubStatus(Loc.T("در حال بروزرسانی اشتراک...", "Refreshing subscription..."), isError: false);
         int? proxyPort = (_isConnected && !_connService.IsTunActive) ? _connService.ActiveLocalPort : null;
         var res = await _subService.RefreshSubscriptionAsync(id, fallbackProxyPort: proxyPort);
         ShowSubStatus(res.Message, isError: !res.Success);
-        if (res.Success) DashAutoUpdateStatus.Text = $"بروزرسانی: {DateTime.Now:HH:mm}";
+        if (res.Success) DashAutoUpdateStatus.Text = Loc.T($"بروزرسانی: {DateTime.Now:HH:mm}", $"Updated: {DateTime.Now:HH:mm}");
         await LoadFromDatabaseAsync();
     }
 
@@ -1592,7 +1640,7 @@ public partial class MainWindow : Window
         var dialog = new EditSubscriptionWindow(sub.Remarks ?? string.Empty, sub.Url ?? string.Empty) { Owner = this };
         if (dialog.ShowDialog() != true) return;
 
-        ShowSubStatus("در حال ذخیره تغییرات اشتراک...", isError: false);
+        ShowSubStatus(Loc.T("در حال ذخیره تغییرات اشتراک...", "Saving subscription changes..."), isError: false);
         int? proxyPort = (_isConnected && !_connService.IsTunActive) ? _connService.ActiveLocalPort : null;
         var (ok, msg) = await _subService.UpdateSubscriptionAsync(id, dialog.SubName, dialog.SubUrl, fallbackProxyPort: proxyPort);
         ShowSubStatus(msg, isError: !ok);
@@ -1604,10 +1652,12 @@ public partial class MainWindow : Window
     {
         var confirm = NexusTunDialogWindow.ShowConfirm(
             this,
-            "حذف اشتراک",
-            $"آیا از حذف اشتراک «{displayName}» و تمام سرورهای آن مطمئن هستید؟",
+            Loc.T("حذف اشتراک", "Delete Subscription"),
+            Loc.T(
+                $"آیا از حذف اشتراک «{displayName}» و تمام سرورهای آن مطمئن هستید؟",
+                $"Are you sure you want to delete \"{displayName}\" and all its servers?"),
             isDanger: true,
-            confirmText: "بله، حذف شود");
+            confirmText: Loc.T("بله، حذف شود", "Yes, Delete"));
 
         if (!confirm) return;
 
@@ -1621,7 +1671,7 @@ public partial class MainWindow : Window
         await _subService.DeleteSubscriptionAsync(id);
         if (_activeSubId == id) _activeSubId = null;
         if (_selectedGroupFilterId == id) _selectedGroupFilterId = NexusTunSubscriptionService.AllGroupId;
-        ShowSubStatus($"اشتراک «{displayName}» حذف شد.", isError: false);
+        ShowSubStatus(Loc.T($"اشتراک «{displayName}» حذف شد.", $"Subscription \"{displayName}\" deleted."), isError: false);
         await LoadFromDatabaseAsync();
     }
 
@@ -1638,7 +1688,7 @@ public partial class MainWindow : Window
         _isConnected = false;
         ResetChartBars();
         RefreshBoundUi();
-        NexusTunDialogWindow.ShowInfo(this, "بازیابی شبکه", msg);
+        NexusTunDialogWindow.ShowInfo(this, Loc.T("بازیابی شبکه", "Network Recovery"), msg);
     }
 
     private async void SpeedTest_Click(object sender, RoutedEventArgs e)
@@ -1647,7 +1697,7 @@ public partial class MainWindow : Window
         _speedTestInFlight = true;
         try
         {
-            PeakSpeedText.Text = "در حال تست...";
+            PeakSpeedText.Text = Loc.T("در حال تست...", "Testing...");
             var useProxy = _isConnected && (!_connService.IsTunActive || _connService.SplitGaming);
             int? port = useProxy ? _connService.ActiveLocalPort : null;
             var speed = await _telemetry.RunDownloadSpeedTestAsync(useProxy, port);
@@ -1659,7 +1709,7 @@ public partial class MainWindow : Window
             }
             else
             {
-                PeakSpeedText.Text = _peakMbps > 0 ? $"{_peakMbps:0.0} Mbps" : "ناموفق";
+                PeakSpeedText.Text = _peakMbps > 0 ? $"{_peakMbps:0.0} Mbps" : Loc.T("ناموفق", "Failed");
             }
         }
         finally
@@ -1715,7 +1765,9 @@ public partial class MainWindow : Window
         MotionIcon.Data = Geometry.Parse(_motionEnabled
             ? "M6,4 H9 V20 H6 Z M15,4 H18 V20 H15 Z"
             : "M6,3 L21,12 L6,21 Z");
-        var motionLabel = _motionEnabled ? "توقف جلوه‌های متحرک" : "پخش جلوه‌های متحرک";
+        var motionLabel = _motionEnabled
+            ? Loc.T("توقف جلوه‌های متحرک", "Pause background animations")
+            : Loc.T("پخش جلوه‌های متحرک", "Resume background animations");
         MotionButton.ToolTip = motionLabel;
         System.Windows.Automation.AutomationProperties.SetName(MotionButton, motionLabel);
 
@@ -1877,7 +1929,7 @@ public partial class MainWindow : Window
         _subAutoUpdateTimer.Stop();
         _lifetime.Cancel();
         IsEnabled = false;
-        HeroStatusLabel.Text = "در حال خروج…";
+        HeroStatusLabel.Text = Loc.T("در حال خروج…", "Exiting…");
         try
         {
             try { _connectCts?.Cancel(); }

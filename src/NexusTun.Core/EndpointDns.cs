@@ -66,10 +66,10 @@ internal static class EndpointDns
                 if (node.GetNetwork() == "grpc" && string.IsNullOrWhiteSpace(transport.GrpcAuthority))
                     node.SetTransportExtra(transport with { GrpcAuthority = authority });
                 node.Address = ip.ToString();
-                return group == Foreign ? "خارجی" : "داخلی";
+                return group == Foreign ? AppLanguage.T("خارجی", "Foreign") : AppLanguage.T("داخلی", "Domestic");
             }
         }
-        return "هسته";
+        return AppLanguage.T("هسته", "Core");
     }
 
     private static bool IsUsable(IPAddress ip)

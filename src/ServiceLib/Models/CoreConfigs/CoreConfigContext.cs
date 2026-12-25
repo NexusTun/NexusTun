@@ -1,8 +1,17 @@
 namespace ServiceLib.Models.CoreConfigs;
 
+public sealed record SplitTunnelSpec(
+    bool IsExclude,
+    string[] ProcessNames,
+    string[] ProcessPaths,
+    string[] ProcessPathRegexes)
+{
+    public bool HasEntries => ProcessNames.Length > 0 || ProcessPaths.Length > 0 || ProcessPathRegexes.Length > 0;
+}
+
 public record CoreConfigContext
 {
-    public string[] GamingPaths { get; set; } = [];
+    public SplitTunnelSpec? SplitTunnel { get; set; }
     public required ProfileItem Node { get; init; }
     public required ECoreType RunCoreType { get; init; }
     public RoutingItem? RoutingItem { get; init; }

@@ -295,6 +295,38 @@ public partial class CoreConfigSingboxService
             });
         }
 
+        if (context.IsTunEnabled && context.SplitTunnel is { HasEntries: true } split)
+        {
+            if (split.IsExclude)
+            {
+                foreach (var rule in BuildSplitTunnelProcessRules(split, inboundTun: false))
+                {
+                    rule.server = Global.SingboxDirectDNSTag;
+                    _coreConfig.dns.rules.Add(rule);
+                }
+            }
+            else
+            {
+                var irDnsRule = new Rule4Sbox
+                {
+                    server = Global.SingboxDirectDNSTag,
+                    domain_suffix = ["ir"]
+                };
+                var srssDir = Utils.GetBinPath("srss");
+                if (File.Exists(Path.Combine(srssDir, "geosite-private.srs")))
+                    ParseV2Domain("geosite:private", irDnsRule);
+                if (File.Exists(Path.Combine(srssDir, "geosite-ir.srs")))
+                    ParseV2Domain("geosite:ir", irDnsRule);
+                _coreConfig.dns.rules.Add(irDnsRule);
+
+                foreach (var rule in BuildSplitTunnelProcessRules(split, inboundTun: false))
+                {
+                    rule.server = Global.SingboxRemoteDNSTag;
+                    _coreConfig.dns.rules.Add(rule);
+                }
+            }
+        }
+
         var routing = context.RoutingItem;
         if (routing == null)
         {

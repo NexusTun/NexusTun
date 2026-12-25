@@ -22,7 +22,9 @@ public sealed record GamingOptions(
     {
         if (GamesOnly && (Paths.Length == 0 || Paths.Any(path =>
             !Path.IsPathFullyQualified(path) || !path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || !File.Exists(path))))
-            throw new InvalidOperationException("برای تونل اختصاصی، فایل اجرایی معتبر بازی را انتخاب کنید.");
+            throw new InvalidOperationException(AppLanguage.T(
+                "برای تونل اختصاصی، فایل اجرایی معتبر بازی را انتخاب کنید.",
+                "Select a valid game executable for dedicated tunneling."));
     }
 }
 

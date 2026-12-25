@@ -29,7 +29,7 @@ public sealed class NexusTunTelemetryService
     private bool _warmPingWarmedUp;
     private string _warmPingKey = string.Empty;
     private static readonly string AppUserAgent =
-        $"NexusTun/{System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "0.3.0"}";
+        $"NexusTun/{System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "0.4.0"}";
 
     private static readonly Dictionary<string, string> CountryNamesFa = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -274,8 +274,8 @@ public sealed class NexusTunTelemetryService
 
                 var code = string.IsNullOrWhiteSpace(cc) ? "UN" : cc.Trim().ToUpperInvariant();
                 if (code == "UK") code = "GB";
-                var fa = CountryNamesFa.TryGetValue(code, out var name) ? name : code;
-                return new IpIdentityResult(ip.Trim(), code, fa);
+                var localizedCountry = ServerRemarkParser.GetLocalizedCountryName(code);
+                return new IpIdentityResult(ip.Trim(), code, localizedCountry);
             }
             catch { }
         }

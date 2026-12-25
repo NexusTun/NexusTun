@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Media;
+using NexusTun.Desktop.Localization;
 
 namespace NexusTun.Desktop.Windows;
 
@@ -10,7 +11,7 @@ public partial class NexusTunDialogWindow : Window
         InitializeComponent();
         TitleText.Text = title;
         MessageText.Text = message;
-        ConfirmBtn.Content = confirmText ?? (isConfirm ? "بله، مطمئنم" : "متوجه شدم");
+        ConfirmBtn.Content = confirmText ?? (isConfirm ? Loc.T("بله، مطمئنم", "Confirm") : Loc.T("متوجه شدم", "Got it"));
         if (!string.IsNullOrWhiteSpace(cancelText))
         {
             CancelBtn.Content = cancelText;
@@ -32,9 +33,10 @@ public partial class NexusTunDialogWindow : Window
         }
     }
 
-    public static bool ShowConfirm(Window? owner, string title, string message, bool isDanger = false, string confirmText = "بله، حذف شود", string? cancelText = null)
+    public static bool ShowConfirm(Window? owner, string title, string message, bool isDanger = false, string? confirmText = null, string? cancelText = null)
     {
-        var dlg = new NexusTunDialogWindow(title, message, isConfirm: true, isDanger: isDanger, confirmText: confirmText, cancelText: cancelText);
+        var effectiveConfirm = confirmText ?? Loc.T("بله، حذف شود", "Yes, Delete");
+        var dlg = new NexusTunDialogWindow(title, message, isConfirm: true, isDanger: isDanger, confirmText: effectiveConfirm, cancelText: cancelText);
         if (owner is not null && owner.IsLoaded) dlg.Owner = owner;
         else dlg.WindowStartupLocation = WindowStartupLocation.CenterScreen;
         return dlg.ShowDialog() == true;

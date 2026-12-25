@@ -1,0 +1,100 @@
+<Window UseLayoutRounding="True" SnapsToDevicePixels="True"
+        x:Class="NexusTun.Desktop.Windows.LanguagePickerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="NexusTun — Language"
+        Icon="pack://application:,,,/Assets/nexustun_logo.ico"
+        Width="470"
+        SizeToContent="Height"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen"
+        FlowDirection="LeftToRight"
+        FontFamily="{StaticResource VazirmatnFont}"
+        Foreground="{StaticResource TextPrimaryBrush}">
+
+    <Border Background="{StaticResource VioletCardBrush}" BorderBrush="#634791" BorderThickness="1" CornerRadius="20" Margin="12">
+        <Border.Effect>
+            <DropShadowEffect Color="#000000" BlurRadius="26" ShadowDepth="6" Opacity="0.72" />
+        </Border.Effect>
+        <StackPanel>
+            <!-- Header -->
+            <Border Background="#1D1430" BorderBrush="#3B2B57" BorderThickness="0,0,0,1" CornerRadius="20,20,0,0"
+                    Padding="22,18" MouseLeftButtonDown="Header_MouseLeftButtonDown">
+                <StackPanel HorizontalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,10">
+                        <Image Source="pack://application:,,,/Assets/nexustun_logo.png" Width="38" Height="38"
+                               RenderOptions.BitmapScalingMode="HighQuality" />
+                        <TextBlock Text="NexusTun" FontSize="20" FontWeight="Bold"
+                                   Foreground="{StaticResource GoldShimmerBrush}" Margin="10,0,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <TextBlock Text="Choose Your Language  •  زبان برنامه را انتخاب کنید"
+                               FontSize="13" FontWeight="SemiBold" Foreground="#E2D8F5" HorizontalAlignment="Center" />
+                    <TextBlock Text="You can change this anytime in Settings  •  هر زمان از تنظیمات قابل تغییر است"
+                               FontSize="11" Foreground="#9B8EC0" HorizontalAlignment="Center" Margin="0,4,0,0" />
+                </StackPanel>
+            </Border>
+
+            <!-- Language Cards -->
+            <Grid Margin="22,20,22,22">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Button Grid.Column="0" Click="SelectPersian_Click" Cursor="Hand" Padding="0" Background="Transparent" BorderThickness="0">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Card" Background="#17112B" BorderBrush="#46337A" BorderThickness="1.2"
+                                    CornerRadius="14" Padding="16,18">
+                                <StackPanel HorizontalAlignment="Center">
+                                    <Border Width="44" Height="44" CornerRadius="12" Background="#281C4C" BorderBrush="#6D4AFF" BorderThickness="1"
+                                            HorizontalAlignment="Center" Margin="0,0,0,10">
+                                        <TextBlock Text="FA" FontSize="15" FontWeight="Bold" Foreground="#DDD6FE"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                    <TextBlock Text="فارسی" FontSize="17" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" />
+                                    <TextBlock Text="Persian" FontSize="11.5" Foreground="#A79BC4" HorizontalAlignment="Center" Margin="0,3,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Card" Property="Background" Value="#251A48" />
+                                    <Setter TargetName="Card" Property="BorderBrush" Value="#8B5CF6" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
+
+                <Button Grid.Column="2" Click="SelectEnglish_Click" Cursor="Hand" Padding="0" Background="Transparent" BorderThickness="0">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Card" Background="#17112B" BorderBrush="#46337A" BorderThickness="1.2"
+                                    CornerRadius="14" Padding="16,18">
+                                <StackPanel HorizontalAlignment="Center">
+                                    <Border Width="44" Height="44" CornerRadius="12" Background="#281C4C" BorderBrush="#6D4AFF" BorderThickness="1"
+                                            HorizontalAlignment="Center" Margin="0,0,0,10">
+                                        <TextBlock Text="EN" FontSize="15" FontWeight="Bold" Foreground="#DDD6FE"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                    <TextBlock Text="English" FontSize="17" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" />
+                                    <TextBlock Text="انگلیسی" FontSize="11.5" Foreground="#A79BC4" HorizontalAlignment="Center" Margin="0,3,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Card" Property="Background" Value="#251A48" />
+                                    <Setter TargetName="Card" Property="BorderBrush" Value="#8B5CF6" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
+            </Grid>
+        </StackPanel>
+    </Border>
+</Window>

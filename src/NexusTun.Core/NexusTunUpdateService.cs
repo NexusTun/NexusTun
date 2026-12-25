@@ -22,7 +22,7 @@ public static class NexusTunUpdateService
         CancellationToken ct = default)
     {
         var current = string.IsNullOrWhiteSpace(currentVersion)
-            ? (Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "0.3.0")
+            ? (Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "0.4.0")
             : currentVersion.Trim();
 
         string? json = null;

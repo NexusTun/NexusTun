@@ -9,7 +9,7 @@
         Background="Transparent"
         ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner"
-        FlowDirection="RightToLeft"
+        FlowDirection="{DynamicResource AppFlowDirection}"
         FontFamily="{StaticResource VazirmatnFont}"
         Foreground="{StaticResource TextPrimaryBrush}">
 
@@ -25,7 +25,7 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="افزودن اشتراک یا تک کانفیگ" FontSize="15" FontWeight="Bold" FlowDirection="RightToLeft" HorizontalAlignment="Left" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="0" Text="{DynamicResource Str_AddDlgTitle}" FontSize="15" FontWeight="Bold" FlowDirection="{DynamicResource AppFlowDirection}" HorizontalAlignment="Left" VerticalAlignment="Center" />
                     <Button Grid.Column="1" Style="{StaticResource CloseWindowButton}" Width="28" Height="26" Click="Cancel_Click">
                         <Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconClose}" Width="12" Height="12" />
                     </Button>
@@ -34,17 +34,17 @@
 
             <!-- Body -->
             <StackPanel Margin="24,20">
-                <TextBlock Text="لینک اشتراک (https://...) یا تک کانفیگ (vless:// ، vmess:// ، trojan:// ، ss:// ، hysteria2://) را وارد کنید — نوع آن به‌صورت خودکار تشخیص داده می‌شود."
+                <TextBlock Text="{DynamicResource Str_AddDlgDesc}"
                            FontSize="12"
                            Foreground="{StaticResource TextMutedBrush}"
                            TextWrapping="Wrap"
                            LineHeight="18"
                            Margin="0,0,0,12" />
 
-                <TextBlock Text="نام دلخواه (اختیاری — برای لینک اشتراک خالی بگذارید تا نام کاربری خودکار خوانده شود)" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" TextWrapping="Wrap" />
+                <TextBlock Text="{DynamicResource Str_AddDlgNameLabel}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" TextWrapping="Wrap" />
                 <TextBox x:Name="CustomNameBox"
                          Style="{StaticResource NexusTunInputBox}"
-                         Tag="خالی = خواندن خودکار نام کاربری از اشتراک"
+                         Tag="{DynamicResource Str_AddDlgNameHint}"
                          Height="36"
                          Margin="0,0,0,12" />
 
@@ -53,13 +53,13 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="لینک اشتراک یا کانفیگ (قابل ورود به‌صورت تک‌خط یا چندخط)" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
-                    <Button Grid.Column="1" Style="{StaticResource DarkPillButton}" Padding="10,3" Content="📋 چسباندن از کلیپ‌بورد" FontSize="12" Click="PasteClipboard_Click" />
+                    <TextBlock Grid.Column="0" Text="{DynamicResource Str_AddDlgLinkLabel}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" Style="{StaticResource DarkPillButton}" Padding="10,3" Content="{DynamicResource Str_PasteClipboard}" FontSize="12" Click="PasteClipboard_Click" />
                 </Grid>
 
                 <TextBox x:Name="ConfigUriBox"
                          Style="{StaticResource NexusTunInputBox}"
-                         Tag="https://... یا vless://... یا vmess://... یا trojan://..."
+                         Tag="{DynamicResource Str_AddDlgLinkHint}"
                          FlowDirection="LeftToRight"
                          AcceptsReturn="True"
                          TextWrapping="Wrap"
@@ -79,8 +79,8 @@
             <!-- Footer -->
             <Border Background="#171126" BorderBrush="#382A50" BorderThickness="0,1,0,0" CornerRadius="0,0,19,19" Padding="20,15">
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
-                    <Button Style="{StaticResource PurplePillButton}" Padding="18,7" Content="+ افزودن" Click="Confirm_Click" />
-                    <Button Style="{StaticResource DarkPillButton}" Padding="16,7" Margin="8,0,0,0" Content="انصراف" Click="Cancel_Click" />
+                    <Button Style="{StaticResource PurplePillButton}" Padding="18,7" Content="{DynamicResource Str_Add}" Click="Confirm_Click" />
+                    <Button Style="{StaticResource DarkPillButton}" Padding="16,7" Margin="8,0,0,0" Content="{DynamicResource Str_Cancel}" Click="Cancel_Click" />
                 </StackPanel>
             </Border>
         </StackPanel>

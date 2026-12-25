@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using NexusTun.Core;
+using NexusTun.Desktop.Localization;
 using ServiceLib.Models.Entities;
 
 namespace NexusTun.Desktop.Windows;
@@ -36,13 +37,13 @@ public partial class ServerEditorWindow : Window
     {
         if (string.IsNullOrWhiteSpace(AddressBox.Text))
         {
-            NexusTunDialogWindow.ShowInfo(this, "خطا", "آدرس سرور نمی‌تواند خالی باشد.", isWarning: true);
+            NexusTunDialogWindow.ShowInfo(this, Loc.T("خطا", "Error"), Loc.T("آدرس سرور نمی‌تواند خالی باشد.", "Server address cannot be empty."), isWarning: true);
             return;
         }
 
         if (!int.TryParse(PortBox.Text.Trim(), out var port) || port is < 1 or > 65535)
         {
-            NexusTunDialogWindow.ShowInfo(this, "خطا", "پورت باید عددی بین 1 تا 65535 باشد.", isWarning: true);
+            NexusTunDialogWindow.ShowInfo(this, Loc.T("خطا", "Error"), Loc.T("پورت باید عددی بین 1 تا 65535 باشد.", "Port must be a number between 1 and 65535."), isWarning: true);
             return;
         }
 

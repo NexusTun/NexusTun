@@ -11,18 +11,27 @@ public sealed partial class NexusTunConnectionService
 {
     private readonly GamingBandwidth _bandwidth = new(Registry.LocalMachine, "SOFTWARE");
     public GamingProfile? ActiveGamingProfile { get; private set; }
-    public bool SplitGaming => ActiveGamingProfile != null && _gamesOnly;
-    private bool _gamesOnly;
+    public bool SplitGaming => IsSplitTunnelActive;
     private static bool GameCoresRunning(GamingProfile profile) =>
         CoreManager.Instance.IsMainProcessRunning &&
         (profile.Core != ECoreType.Xray || CoreManager.Instance.IsPreProcessRunning);
     public bool GamingCoreStopped => ActiveGamingProfile is { } active && !GameCoresRunning(active);
 
     private async Task<ConnectionAttemptResult> ConnectGamingAsync(Config config, ProfileItem node, int port,
-        GamingOptions options, Action<string>? progress, CancellationToken ct)
+        GamingOptions options, SplitTunnelOptions? splitTunnel, Action<string>? progress, CancellationToken ct)
     {
         if (!Utils.IsAdministrator() || !HasWintunDriver())
-            return new(false, false, false, -1, port, "Gaming به دسترسی مدیر و درایور Wintun نیاز دارد.");
+            return new(false, false, false, -1, port, AppLanguage.T(
+                "Gaming به دسترسی مدیر و درایور Wintun نیاز دارد.",
+                "Gaming mode requires Administrator privileges and the Wintun driver."));
+
+        var effectiveSplit = splitTunnel is { IsActive: true }
+            ? splitTunnel
+            : (options.GamesOnly && options.Paths.Length > 0
+                ? new SplitTunnelOptions(true, SplitTunnelMode.Include,
+                    options.Paths.Select(p => new SplitTunnelApp(SplitTunnelMatchKind.ExactPath, p, Path.GetFileNameWithoutExtension(p), p)).ToArray())
+                : null);
+        var isIncludeSplit = effectiveSplit is { IsActive: true, Mode: SplitTunnelMode.Include };
 
         var tun = config.TunModeItem;
         var profiles = GamingProfiles.Candidates(node, options, tun.Mtu > 0 ? tun.Mtu : 1408,
@@ -49,24 +58,26 @@ public sealed partial class NexusTunConnectionService
                 profile.Mtu, true, true, false));
             node.CoreType = profile.Core;
             // Include our probe only during calibration so it crosses the TUN with the candidate MTU.
-            var paths = options.GamesOnly && calibrating && Environment.ProcessPath is { } exe
-                ? options.Paths.Append(exe).Distinct(StringComparer.OrdinalIgnoreCase).ToArray() : options.Paths;
-            var result = await StartCoreInternalAsync(config, node, false, paths);
+            var spec = effectiveSplit?.ToCoreSpec(
+                isIncludeSplit && calibrating ? Environment.ProcessPath : null);
+            var result = await StartCoreInternalAsync(config, node, false, spec);
             if (!result.Ok) { AppendLog($"Gaming {profile.Label}: {result.Error}"); return -1; }
             if (!GameCoresRunning(profile)) return -1;
             var up = await WaitForTunInterfaceAndProcessesAsync(true, 3500, ct);
             if (!up.Ok) { AppendLog(up.Reason); return -1; }
             var ping = await MeasureConnectionAsync(port, ct);
-            if (ping > 0 && (!options.GamesOnly || calibrating)) ping = await MeasureConnectionAsync(null, ct);
+            if (ping > 0 && (!isIncludeSplit || calibrating)) ping = await MeasureConnectionAsync(null, ct);
             if (!GameCoresRunning(profile)) return -1;
-            if (ping > 0 && !(calibrating && options.GamesOnly)) running = profile;
+            if (ping > 0 && !(calibrating && isIncludeSplit)) running = profile;
             return ping;
         }
 
         foreach (var profile in profiles)
         {
             ct.ThrowIfCancellationRequested();
-            progress?.Invoke($"آزمایش بازی {profiles.IndexOf(profile)+1}/{profiles.Count} • {profile.Label}");
+            progress?.Invoke(AppLanguage.T(
+                $"آزمایش بازی {profiles.IndexOf(profile)+1}/{profiles.Count} • {profile.Label}",
+                $"Testing Gaming {profiles.IndexOf(profile)+1}/{profiles.Count} • {profile.Label}"));
             var ping = await Start(profile, cached?.Profile != profile);
             if (ping <= 0) continue;
             if (cached?.Profile == profile)
@@ -91,13 +102,17 @@ public sealed partial class NexusTunConnectionService
             if (options.Remember && cached?.Profile != best.Profile) GamingProfiles.Save(key, best.Profile, best.Cost);
             _telemetry.ResetSession();
             var warning = options.LimitWindows && !_bandwidth.Apply()
-                ? "بخشی از محدودیت دانلود ویندوز اعمال نشد. سیاست‌های قبلی حفظ شدند." : null;
+                ? AppLanguage.T(
+                    "بخشی از محدودیت دانلود ویندوز اعمال نشد. سیاست‌های قبلی حفظ شدند.",
+                    "Some Windows background download limits could not be applied. Previous policies were kept.") : null;
             ActiveGamingProfile = best.Profile;
-            _gamesOnly = options.GamesOnly;
+            ActiveSplitTunnel = effectiveSplit;
             IsConnected = IsTunActive = true;
             ActiveProfileId = node.IndexId;
-            return new(true, true, false, ping, port, "حالت بازی متصل شد", warning);
+            return new(true, true, false, ping, port, AppLanguage.T("حالت بازی متصل شد", "Gaming mode connected"), warning);
         }
-        return new(false, false, false, -1, port, "اتصال بازی تأیید نشد. تنظیمات هسته و دسترسی سرور را بررسی کنید.");
+        return new(false, false, false, -1, port, AppLanguage.T(
+            "اتصال بازی تأیید نشد. تنظیمات هسته و دسترسی سرور را بررسی کنید.",
+            "Gaming connection could not be verified. Check core settings and server reachability."));
     }
 }

@@ -15,7 +15,7 @@
         Background="Transparent"
         ResizeMode="CanResize"
         WindowStartupLocation="CenterScreen"
-        FlowDirection="RightToLeft"
+        FlowDirection="{DynamicResource AppFlowDirection}"
         FontFamily="{StaticResource VazirmatnFont}"
         Foreground="{StaticResource TextPrimaryBrush}"
         StateChanged="MainWindow_StateChanged"
@@ -38,14 +38,14 @@
             <!-- System Tray Icon -->
             <tb:TaskbarIcon x:Name="TrayIcon"
                             IconSource="pack://application:,,,/Assets/nexustun_logo.ico"
-                            ToolTipText="NexusTun — آماده اتصال"
+                            ToolTipText="{DynamicResource Str_TrayTooltipReady}"
                             TrayLeftMouseDown="TrayIcon_LeftClick">
                 <tb:TaskbarIcon.ContextMenu>
-                    <ContextMenu FlowDirection="RightToLeft" FontFamily="{StaticResource VazirmatnFont}">
-                        <MenuItem Header="نمایش NexusTun" Click="TrayShow_Click" />
-                        <MenuItem x:Name="TrayToggleMenu" Header="اتصال سریع" Click="ConnectButton_Click" />
+                    <ContextMenu FlowDirection="{DynamicResource AppFlowDirection}" FontFamily="{StaticResource VazirmatnFont}">
+                        <MenuItem Header="{DynamicResource Str_TrayShow}" Click="TrayShow_Click" />
+                        <MenuItem x:Name="TrayToggleMenu" Header="{DynamicResource Str_TrayQuickConnect}" Click="ConnectButton_Click" />
                         <Separator />
-                        <MenuItem Header="خروج کامل" Click="Exit_Click" />
+                        <MenuItem Header="{DynamicResource Str_TrayExit}" Click="Exit_Click" />
                     </ContextMenu>
                 </tb:TaskbarIcon.ContextMenu>
             </tb:TaskbarIcon>
@@ -65,7 +65,7 @@
                         <TextBlock x:Name="BrandTitle" Text="NexusTun" FontSize="18" FontWeight="Bold"
                                    Margin="9,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource GoldShimmerBrush}" />
                         <Button Click="CheckUpdates_Click" Margin="9,0,0,0" Padding="7,2" VerticalAlignment="Center" Cursor="Hand"
-                                Background="#292043" BorderThickness="0" ToolTip="کلیک برای بررسی نسخه جدید در گیت‌هاب">
+                                Background="#292043" BorderThickness="0" ToolTip="{DynamicResource Str_VersionTooltip}">
                             <Button.Template>
                                 <ControlTemplate TargetType="Button">
                                     <Border CornerRadius="6" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}">
@@ -79,27 +79,27 @@
                                 Margin="8,0,0,0" Padding="9,3" VerticalAlignment="Center" Cursor="Hand"
                                 Background="#1F10B981" BorderBrush="#10B981" BorderThickness="1"
                                 Foreground="#6EE7B7" FontSize="11" FontWeight="SemiBold"
-                                Style="{StaticResource DarkPillButton}" ToolTip="دریافت نسخه جدید از گیت‌هاب">
-                            <TextBlock x:Name="UpdateAvailableText" Text="نسخه جدید" VerticalAlignment="Center" />
+                                Style="{StaticResource DarkPillButton}" ToolTip="{DynamicResource Str_UpdateAvailableTooltip}">
+                            <TextBlock x:Name="UpdateAvailableText" Text="{DynamicResource Str_UpdateAvailable}" VerticalAlignment="Center" />
                         </Button>
                     </StackPanel>
-                    <StackPanel Grid.Column="1" FlowDirection="RightToLeft" Orientation="Horizontal">
-                        <RadioButton x:Name="NavHome" Style="{StaticResource VioletNavButton}" IsChecked="True" Checked="Nav_Checked" ToolTip="خانه">
+                    <StackPanel Grid.Column="1" FlowDirection="{DynamicResource AppFlowDirection}" Orientation="Horizontal">
+                        <RadioButton x:Name="NavHome" Style="{StaticResource VioletNavButton}" IsChecked="True" Checked="Nav_Checked" ToolTip="{DynamicResource Str_NavHome}">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <Path Data="M12,3 L2,12 H5 V20 H10 V14 H14 V20 H19 V12 H22 Z" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" Width="17" Height="17" Margin="0,0,7,0" Stretch="Uniform" HorizontalAlignment="Center" />
-                                <TextBlock Text="خانه" FontSize="13" FontWeight="SemiBold" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" HorizontalAlignment="Center" />
+                                <TextBlock Text="{DynamicResource Str_NavHome}" FontSize="13" FontWeight="SemiBold" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" HorizontalAlignment="Center" />
                             </StackPanel>
                         </RadioButton>
-                        <RadioButton x:Name="NavDashboard" Style="{StaticResource VioletNavButton}" Checked="Nav_Checked" ToolTip="داشبورد زنده اتصال">
+                        <RadioButton x:Name="NavDashboard" Style="{StaticResource VioletNavButton}" Checked="Nav_Checked" ToolTip="{DynamicResource Str_NavDashboardTooltip}">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <Path FlowDirection="LeftToRight" Data="M3 3V21H22M7 16V11M13 16V5M19 16V8" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="2" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="17" Height="17" Margin="0,0,7,0" Stretch="Uniform" HorizontalAlignment="Center" />
-                                <TextBlock Text="داشبورد" FontSize="13" FontWeight="SemiBold" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" HorizontalAlignment="Center" />
+                                <TextBlock Text="{DynamicResource Str_NavDashboard}" FontSize="13" FontWeight="SemiBold" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" HorizontalAlignment="Center" />
                             </StackPanel>
                         </RadioButton>
-                        <RadioButton x:Name="NavSettings" Style="{StaticResource VioletNavButton}" Checked="Nav_Checked" ToolTip="تنظیمات و هسته">
+                        <RadioButton x:Name="NavSettings" Style="{StaticResource VioletNavButton}" Checked="Nav_Checked" ToolTip="{DynamicResource Str_NavSettingsTooltip}">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <Path Data="M12,8 A4,4 0 1,0 12,16 A4,4 0 1,0 12,8 M19.4,15 A1.65,1.65 0 0,0 19.73,16.82 L19.79,16.88 A2,2 0 1,1 16.96,19.71 L16.9,19.65 A1.65,1.65 0 0,0 15.08,19.98 A1.65,1.65 0 0,0 14.08,21.5 V21.6 A2,2 0 1,1 10.08,21.6 V21.5 A1.65,1.65 0 0,0 9,19.98 A1.65,1.65 0 0,0 7.18,19.65 L7.12,19.71 A2,2 0 1,1 4.29,16.88 L4.35,16.82 A1.65,1.65 0 0,0 4.68,15 A1.65,1.65 0 0,0 3.16,14 H3 A2,2 0 1,1 3,10 H3.1 A1.65,1.65 0 0,0 4.62,8.92 A1.65,1.65 0 0,0 4.29,7.1 L4.23,7.04 A2,2 0 1,1 7.06,4.21 L7.12,4.27 A1.65,1.65 0 0,0 8.94,3.94 H9 A1.65,1.65 0 0,0 10,2.42 V2.3 A2,2 0 1,1 14,2.3 V2.4 A1.65,1.65 0 0,0 15,3.92 A1.65,1.65 0 0,0 16.82,3.59 L16.88,3.53 A2,2 0 1,1 19.71,6.36 L19.65,6.42 A1.65,1.65 0 0,0 19.98,8.24 V8.3 A1.65,1.65 0 0,0 21.5,9.3 H21.6 A2,2 0 1,1 21.6,13.3 H21.5 A1.65,1.65 0 0,0 19.4,15 Z" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.7" Width="17" Height="17" Margin="0,0,7,0" Stretch="Uniform" HorizontalAlignment="Center" />
-                                <TextBlock Text="تنظیمات" FontSize="13" FontWeight="SemiBold" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" HorizontalAlignment="Center" />
+                                <TextBlock Text="{DynamicResource Str_NavSettings}" FontSize="13" FontWeight="SemiBold" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" HorizontalAlignment="Center" />
                             </StackPanel>
                         </RadioButton>
                     </StackPanel>
@@ -112,27 +112,27 @@
                                         BorderBrush="#2E2652"
                                         BorderThickness="1"
                                         VerticalAlignment="Center"
-                                        FlowDirection="RightToLeft">
+                                        FlowDirection="{DynamicResource AppFlowDirection}">
                                     <StackPanel Orientation="Horizontal">
                                         <Ellipse x:Name="HeaderStatusDot" Width="7" Height="7" Fill="{StaticResource TextMutedBrush}" Margin="0,0,6,0" VerticalAlignment="Center" />
-                                        <TextBlock x:Name="HeaderStatusText" Text="آماده اتصال • TUN" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="HeaderStatusText" Text="{DynamicResource Str_HeaderReadyTun}" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Border>
                     <Button x:Name="MotionButton" Style="{StaticResource GhostIconButton}" Width="34" Height="32"
-                                Click="ToggleMotion_Click" ToolTip="توقف جلوه‌های متحرک"
-                                AutomationProperties.Name="توقف جلوه‌های متحرک">
+                                Click="ToggleMotion_Click" ToolTip="{DynamicResource Str_MotionPauseTooltip}"
+                                AutomationProperties.Name="{DynamicResource Str_MotionPauseTooltip}">
                             <Path x:Name="MotionIcon" Data="M6,4 H9 V20 H6 Z M15,4 H18 V20 H15 Z"
                                   Fill="{StaticResource TextSecondaryBrush}" Width="14" Height="14" Stretch="Uniform" />
                         </Button>
                         <Border Background="#41335F" Width="1" Height="20" Margin="7,0" />
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Button Style="{StaticResource GhostIconButton}" Width="40" Height="34" Click="Minimize_Click" ToolTip="کوچک‌سازی">
+                            <Button Style="{StaticResource GhostIconButton}" Width="40" Height="34" Click="Minimize_Click" ToolTip="{DynamicResource Str_Minimize}">
                                 <Path Data="M1 7 H13" Stroke="#E1D8F3" StrokeThickness="1.2" />
                             </Button>
-                            <Button Style="{StaticResource GhostIconButton}" Width="40" Height="34" Click="Maximize_Click" ToolTip="بزرگ‌نمایی">
+                            <Button Style="{StaticResource GhostIconButton}" Width="40" Height="34" Click="Maximize_Click" ToolTip="{DynamicResource Str_Maximize}">
                                 <Path x:Name="MaxBtnGlyph" Data="M1 1 H12 V12 H1 Z" Stroke="#E1D8F3" StrokeThickness="1.15" />
                             </Button>
-                            <Button Style="{StaticResource CloseWindowButton}" Width="40" Height="34" x:Name="ExitButton" Click="Exit_Click" ToolTip="خروج از برنامه">
+                            <Button Style="{StaticResource CloseWindowButton}" Width="40" Height="34" x:Name="ExitButton" Click="Exit_Click" ToolTip="{DynamicResource Str_ExitApp}">
                                 <Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconClose}" Width="13" Height="13" Stroke="#CBB2FF" />
                             </Button>
                         </StackPanel>
@@ -158,15 +158,15 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="سرورها" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="0" Text="{DynamicResource Str_Servers}" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" />
                                 <StackPanel Grid.Column="1" Orientation="Horizontal">
-                                    <Button x:Name="PingAllBtn" Style="{StaticResource DarkPillButton}" Padding="8,4" Margin="0,0,5,0" Click="PingAll_Click" ToolTip="تست پینگ واقعی همه سرورهای نمایش‌داده‌شده">
-                                        <StackPanel Orientation="Horizontal"><Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconPulse}" Width="14" Height="14" Stroke="#CBB2FF" /><TextBlock x:Name="PingAllBtnText" Text="تست پینگ" FontSize="12" Margin="7,0,7,0" /></StackPanel>
+                                    <Button x:Name="PingAllBtn" Style="{StaticResource DarkPillButton}" Padding="8,4" Margin="0,0,5,0" Click="PingAll_Click" ToolTip="{DynamicResource Str_PingAllTooltip}">
+                                        <StackPanel Orientation="Horizontal"><Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconPulse}" Width="14" Height="14" Stroke="#CBB2FF" /><TextBlock x:Name="PingAllBtnText" Text="{DynamicResource Str_PingTest}" FontSize="12" Margin="7,0,7,0" /></StackPanel>
                                     </Button>
-                                    <Button Style="{StaticResource DarkPillButton}" Padding="8,4" Margin="0,0,5,0" Click="OpenAddSingleConfig_Click" ToolTip="افزودن اشتراک یا تک کانفیگ">
+                                    <Button Style="{StaticResource DarkPillButton}" Padding="8,4" Margin="0,0,5,0" Click="OpenAddSingleConfig_Click" ToolTip="{DynamicResource Str_AddSubOrConfigTooltip}">
                                         <Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconAdd}" Width="13" Height="13" Stroke="#CBB2FF" />
                                     </Button>
-                                    <Button Style="{StaticResource DarkPillButton}" Padding="8,4" Click="RefreshServers_Click" ToolTip="بروزرسانی اشتراک‌ها">
+                                    <Button Style="{StaticResource DarkPillButton}" Padding="8,4" Click="RefreshServers_Click" ToolTip="{DynamicResource Str_RefreshSubsTooltip}">
                                         <Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconReload}" Width="13" Height="13" Stroke="#CBB2FF" />
                                     </Button>
                                 </StackPanel>
@@ -194,16 +194,16 @@
                                                     BorderBrush="#2A224A"
                                                     BorderThickness="1"
                                                     Cursor="Hand"
-                                                    ToolTip="کلیک برای فیلتر • راست‌کلیک روی اشتراک برای ویرایش یا حذف"
+                                                    ToolTip="{DynamicResource Str_SubTabTooltip}"
                                                     MouseLeftButtonUp="ServerGroupTab_Click"
                                                     ContextMenuOpening="ServerGroupTab_ContextMenuOpening">
                                                 <Border.ContextMenu>
-                                                    <ContextMenu FlowDirection="RightToLeft" FontFamily="{StaticResource VazirmatnFont}">
-                                                        <MenuItem Header="بروزرسانی اشتراک" Click="SubTabCtxRefresh_Click" CommandParameter="{Binding}" />
-                                                        <MenuItem Header="ویرایش نام و لینک اشتراک" Click="SubTabCtxEdit_Click" CommandParameter="{Binding}" />
-                                                        <MenuItem Header="کپی لینک اشتراک" Click="SubTabCtxCopyUrl_Click" CommandParameter="{Binding}" />
+                                                    <ContextMenu FlowDirection="{DynamicResource AppFlowDirection}" FontFamily="{StaticResource VazirmatnFont}">
+                                                        <MenuItem Header="{DynamicResource Str_SubCtxRefresh}" Click="SubTabCtxRefresh_Click" CommandParameter="{Binding}" />
+                                                        <MenuItem Header="{DynamicResource Str_SubCtxEdit}" Click="SubTabCtxEdit_Click" CommandParameter="{Binding}" />
+                                                        <MenuItem Header="{DynamicResource Str_SubCtxCopyUrl}" Click="SubTabCtxCopyUrl_Click" CommandParameter="{Binding}" />
                                                         <Separator />
-                                                        <MenuItem Header="حذف اشتراک" Foreground="#F43F5E" Click="SubTabCtxDelete_Click" CommandParameter="{Binding}" />
+                                                        <MenuItem Header="{DynamicResource Str_SubCtxDelete}" Foreground="#F43F5E" Click="SubTabCtxDelete_Click" CommandParameter="{Binding}" />
                                                     </ContextMenu>
                                                 </Border.ContextMenu>
                                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -243,7 +243,7 @@
                             </ScrollViewer>
                             <Grid Grid.Row="1" Margin="0,0,0,10">
                                 <TextBox x:Name="ServerSearchBox" Style="{StaticResource NexusTunInputBox}"
-                                         Tag="جستجوی سرور، کشور یا اشتراک" Padding="35,6,10,6"
+                                         Tag="{DynamicResource Str_SearchServersHint}" Padding="35,6,10,6"
                                          TextChanged="ServerSearchBox_TextChanged" />
                                 <Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconSearch}"
                                       HorizontalAlignment="Left" Margin="11,0" IsHitTestVisible="False" />
@@ -272,7 +272,7 @@
                                                                 <Border Grid.Column="2" Background="#248B5CF6" CornerRadius="6" Padding="6,1" Margin="6,0,0,0" VerticalAlignment="Center">
                                                                     <TextBlock FontSize="9.8" Foreground="#C4B5FD">
                                                                         <Run Text="{Binding ItemCount, Mode=OneWay}" />
-                                                                        <Run Text=" سرور" />
+                                                                        <Run Text="{DynamicResource Str_ServerSuffix}" />
                                                                     </TextBlock>
                                                                 </Border>
                                                             </Grid>
@@ -288,15 +288,15 @@
                                                         CornerRadius="12" Background="Transparent"
                                                         BorderBrush="Transparent" BorderThickness="1"
                                                         Cursor="Hand"
-                                                        ToolTip="راست‌کلیک برای ویرایش، کپی لینک یا حذف سرور"
+                                                        ToolTip="{DynamicResource Str_ServerRowTooltip}"
                                                         MouseLeftButtonUp="ServerItem_Click">
                                                     <Border.ContextMenu>
-                                                        <ContextMenu FlowDirection="RightToLeft" FontFamily="{StaticResource VazirmatnFont}">
-                                                            <MenuItem Header="اتصال به این سرور" Click="ServerCtxConnect_Click" CommandParameter="{Binding}" />
-                                                            <MenuItem Header="ویرایش کانفیگ سرور" Click="ServerCtxEdit_Click" CommandParameter="{Binding}" />
-                                                            <MenuItem Header="کپی لینک کانفیگ" Click="ServerCtxCopyUri_Click" CommandParameter="{Binding}" />
+                                                        <ContextMenu FlowDirection="{DynamicResource AppFlowDirection}" FontFamily="{StaticResource VazirmatnFont}">
+                                                            <MenuItem Header="{DynamicResource Str_ServerCtxConnect}" Click="ServerCtxConnect_Click" CommandParameter="{Binding}" />
+                                                            <MenuItem Header="{DynamicResource Str_ServerCtxEdit}" Click="ServerCtxEdit_Click" CommandParameter="{Binding}" />
+                                                            <MenuItem Header="{DynamicResource Str_ServerCtxCopyUri}" Click="ServerCtxCopyUri_Click" CommandParameter="{Binding}" />
                                                             <Separator />
-                                                            <MenuItem Header="حذف سرور" Foreground="#F43F5E" Click="ServerCtxDelete_Click" CommandParameter="{Binding}" />
+                                                            <MenuItem Header="{DynamicResource Str_ServerCtxDelete}" Foreground="#F43F5E" Click="ServerCtxDelete_Click" CommandParameter="{Binding}" />
                                                         </ContextMenu>
                                                     </Border.ContextMenu>
                                                     <Grid>
@@ -305,13 +305,13 @@
                                                             <ColumnDefinition Width="*" />
                                                             <ColumnDefinition Width="Auto" />
                                                         </Grid.ColumnDefinitions>
-                                                        <!-- Country SVG Flag (Right) -->
+                                                        <!-- Country SVG Flag -->
                                                         <controls:CountryFlagControl Grid.Column="0" CountryCode="{Binding CountryCode}" Width="30" Height="21" Margin="0,0,10,0" VerticalAlignment="Center" />
                                                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,7,0">
-                                                            <TextBlock x:Name="ServerName" TextAlignment="Right" FlowDirection="LeftToRight" Text="{Binding DisplayName}" FontSize="13" FontWeight="SemiBold" Foreground="White" TextTrimming="CharacterEllipsis" />
+                                                            <TextBlock x:Name="ServerName" TextAlignment="{DynamicResource ServerNameTextAlign}" FlowDirection="LeftToRight" Text="{Binding DisplayName}" FontSize="13" FontWeight="SemiBold" Foreground="White" TextTrimming="CharacterEllipsis" />
                                                             <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
-                                                                <TextBlock Text="{Binding CountryNameFa}" FontSize="12" Foreground="#B8A9D4" />
-                                                                <TextBlock Text="تانل" FontSize="11" Foreground="#BDA2FF" Margin="9,0,0,0" Visibility="{Binding IsIranTunnel, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                                                <TextBlock Text="{Binding LocalizedCountryName}" FontSize="12" Foreground="#B8A9D4" />
+                                                                <TextBlock Text="{DynamicResource Str_Tunnel}" FontSize="11" Foreground="#BDA2FF" Margin="9,0,0,0" Visibility="{Binding IsIranTunnel, Converter={StaticResource BooleanToVisibilityConverter}}" />
                                                             </StackPanel>
                                                         </StackPanel>
                                                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
@@ -344,11 +344,11 @@
                                     </ItemsControl>
                                 </ScrollViewer>
                                 <StackPanel x:Name="EmptyServersPanel" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed">
-                                    <TextBlock Text="هنوز اشتراک یا کانفیگی اضافه نشده است" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" Margin="0,0,0,6" />
-                                    <TextBlock Text="لینک اشتراک یا تک کانفیگ خود را وارد کنید." FontSize="11" Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,0,0,12" />
+                                    <TextBlock Text="{DynamicResource Str_EmptyServersTitle}" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" Margin="0,0,0,6" />
+                                    <TextBlock Text="{DynamicResource Str_EmptyServersSubtitle}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,0,0,12" />
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                        <Button Style="{StaticResource PurplePillButton}"  Click="GoToSettings_Click" Margin="0,0,6,0"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconCard}" Width="15" Height="15" Stroke="#CBB2FF" /><TextBlock Text="افزودن اشتراک" VerticalAlignment="Center" Margin="8,0,8,0" /></StackPanel></Button>
-                                        <Button Style="{StaticResource DarkPillButton}"  Click="OpenAddSingleConfig_Click"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconAdd}" Width="15" Height="15" Stroke="#CBB2FF" /><TextBlock Text="تک کانفیگ" VerticalAlignment="Center" Margin="8,0,8,0" /></StackPanel></Button>
+                                        <Button Style="{StaticResource PurplePillButton}"  Click="GoToSettings_Click" Margin="0,0,6,0"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconCard}" Width="15" Height="15" Stroke="#CBB2FF" /><TextBlock Text="{DynamicResource Str_AddSubscription}" VerticalAlignment="Center" Margin="8,0,8,0" /></StackPanel></Button>
+                                        <Button Style="{StaticResource DarkPillButton}"  Click="OpenAddSingleConfig_Click"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconAdd}" Width="15" Height="15" Stroke="#CBB2FF" /><TextBlock Text="{DynamicResource Str_SingleConfig}" VerticalAlignment="Center" Margin="8,0,8,0" /></StackPanel></Button>
                                     </StackPanel>
                                 </StackPanel>
                             </Grid>
@@ -359,18 +359,18 @@
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
                                 <Button Grid.Column="0" Style="{StaticResource DarkPillButton}" Click="OpenTelegramChannel_Click" Background="#291D47" BorderBrush="#52397A"
-                                        Padding="10,9" ToolTip="کانال تلگرام NexusTun">
+                                        Padding="10,9" ToolTip="{DynamicResource Str_TelegramTooltip}">
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
                                         <Image Source="pack://application:,,,/Assets/telegram_logo.png" Width="20" Height="20" Margin="0,0,7,0" />
-                                        <TextBlock Text="تلگرام" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                        <TextBlock Text="{DynamicResource Str_Telegram}" FontWeight="SemiBold" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>
                                 <Button Grid.Column="2" Style="{StaticResource DarkPillButton}" Click="OpenGitHubRepo_Click" Background="#291D47" BorderBrush="#52397A"
-                                        Padding="10,9" ToolTip="مخزن گیت‌هاب NexusTun">
+                                        Padding="10,9" ToolTip="{DynamicResource Str_GitHubTooltip}">
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
                                         <Path Data="M12,2 A10,10 0 0,0 8.84,21.49 C9.34,21.58 9.52,21.27 9.52,21.01 C9.52,20.77 9.51,20.14 9.51,19.31 C6.73,19.91 6.14,17.97 6.14,17.97 C5.68,16.81 5.03,16.5 5.03,16.5 C4.12,15.88 5.1,15.9 5.1,15.9 C6.1,15.97 6.63,16.93 6.63,16.93 C7.5,18.45 8.97,18 9.54,17.76 C9.63,17.11 9.89,16.67 10.17,16.42 C7.95,16.17 5.62,15.31 5.62,11.5 C5.62,10.39 6,9.5 6.65,8.79 C6.55,8.54 6.2,7.5 6.75,6.15 C6.75,6.15 7.59,5.88 9.5,7.17 C10.29,6.95 11.15,6.84 12,6.84 C12.85,6.84 13.71,6.95 14.5,7.17 C16.41,5.88 17.25,6.15 17.25,6.15 C17.8,7.5 17.45,8.54 17.35,8.79 C18,9.5 18.38,10.39 18.38,11.5 C18.38,15.32 16.04,16.16 13.81,16.41 C14.17,16.72 14.5,17.33 14.5,18.26 C14.5,19.6 14.49,20.68 14.49,21.01 C14.49,21.27 14.67,21.59 15.17,21.49 A10,10 0 0,0 12,2 Z"
                                               Fill="#E2D4FF" Width="19" Height="19" Stretch="Uniform" Margin="0,0,7,0" VerticalAlignment="Center" />
-                                        <TextBlock Text="گیت‌هاب" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                        <TextBlock Text="{DynamicResource Str_GitHub}" FontWeight="SemiBold" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>
                             </Grid>
@@ -444,7 +444,7 @@
                                                         <RotateTransform x:Name="PowerSweepRotate" Angle="0" />
                                                     </Ellipse.RenderTransform>
                                                 </Ellipse>
-                                                <Button x:Name="ConnectButton" Width="140" Height="140" Cursor="Hand" Click="ConnectButton_Click" BorderBrush="{StaticResource AccentGoldBrush}" Foreground="{StaticResource AccentGoldBrush}">
+                                                <Button x:Name="ConnectButton" Width="140" Height="140" Cursor="Hand" Click="ConnectButton_Click" BorderBrush="{StaticResource AccentGoldBrush}" Foreground="{StaticResource AccentGoldBrush}" Content="{DynamicResource Str_Connect}">
                                                     <Button.Template>
                                                         <ControlTemplate TargetType="Button">
                                                             <Border x:Name="BtnCircle" CornerRadius="70" Background="#161129" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="2.8">
@@ -475,13 +475,12 @@
                                                             </ControlTemplate.Triggers>
                                                         </ControlTemplate>
                                                     </Button.Template>
-                                                    اتصال
                                                 </Button>
                                             </Grid>
                                             <StackPanel HorizontalAlignment="Center" Margin="0,5,0,0">
                                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                                                     <Ellipse x:Name="HeroStatusDot" Width="7" Height="7" Fill="{StaticResource TextMutedBrush}" Margin="0,0,7,0" VerticalAlignment="Center" />
-                                                    <TextBlock x:Name="HeroStatusLabel" Text="آماده اتصال" FontSize="17" FontWeight="SemiBold" Foreground="#FFF1C8" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="350" />
+                                                    <TextBlock x:Name="HeroStatusLabel" Text="{DynamicResource Str_ReadyToConnect}" FontSize="17" FontWeight="SemiBold" Foreground="#FFF1C8" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="350" />
                                                 </StackPanel>
                                                 <Border Background="#141025" CornerRadius="7" Padding="9,3" HorizontalAlignment="Center" Margin="0,5,0,0">
                                                     <TextBlock x:Name="HeroTimerText" Text="00:00:00" FontSize="13" FontFamily="Consolas" Foreground="#D6C6EA" FlowDirection="LeftToRight" />
@@ -491,9 +490,9 @@
                                             <Border Background="#181230" BorderBrush="#332761" BorderThickness="1" CornerRadius="12" Padding="12,5" Margin="0,9,0,0" HorizontalAlignment="Center">
                                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                                     <controls:CountryFlagControl x:Name="HomeServerFlag" CountryCode="UN" Width="21" Height="14" Margin="0,0,8,0" />
-                                                    <TextBlock x:Name="HomeServerName" Text="سروری انتخاب نشده" FontSize="12" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center" FlowDirection="LeftToRight" MaxWidth="165" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock x:Name="HomeServerName" Text="{DynamicResource Str_NoServerSelected}" FontSize="12" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center" FlowDirection="LeftToRight" MaxWidth="165" TextTrimming="CharacterEllipsis" />
                                                     <Border x:Name="HomeTunnelBadge" Margin="8,0,0,0" Background="#268B5CF6" BorderBrush="#4C8B5CF6" BorderThickness="1" CornerRadius="6" Padding="6,1" Visibility="Collapsed">
-                                                        <TextBlock Text="تانل" FontSize="10" Foreground="#C4B5FD" />
+                                                        <TextBlock Text="{DynamicResource Str_Tunnel}" FontSize="10" Foreground="#C4B5FD" />
                                                     </Border>
                                                 </StackPanel>
                                             </Border>
@@ -503,16 +502,16 @@
                                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center">
                                                         <Ellipse x:Name="HomeIpDot" Width="7" Height="7" Fill="{StaticResource AccentGoldBrush}" Margin="0,0,7,0" VerticalAlignment="Center" />
                                                         <controls:CountryFlagControl x:Name="HomeIpFlag" CountryCode="IR" Width="21" Height="14" Margin="0,0,7,0" />
-                                                        <TextBlock x:Name="HomeIpText" Text="در حال بررسی..." FontSize="12.5" FontWeight="SemiBold" FontFamily="Consolas" VerticalAlignment="Center" FlowDirection="LeftToRight" />
+                                                        <TextBlock x:Name="HomeIpText" Text="{DynamicResource Str_Checking}" FontSize="12.5" FontWeight="SemiBold" FontFamily="Consolas" VerticalAlignment="Center" FlowDirection="LeftToRight" />
                                                     </StackPanel>
                                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
-                                                        <Button Style="{StaticResource GhostIconButton}" Padding="4" Click="RefreshIpManual_Click" ToolTip="استعلام مجدد آی‌پی خروجی">
+                                                        <Button Style="{StaticResource GhostIconButton}" Padding="4" Click="RefreshIpManual_Click" ToolTip="{DynamicResource Str_RefreshIpTooltip}">
                                                             <Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconReload}" Width="13" Height="13" Stroke="#CBB2FF" />
                                                         </Button>
-                                                        <Button Style="{StaticResource GhostIconButton}" Padding="4" Click="ToggleIpMask_Click" ToolTip="مخفی‌سازی آی‌پی">
+                                                        <Button Style="{StaticResource GhostIconButton}" Padding="4" Click="ToggleIpMask_Click" ToolTip="{DynamicResource Str_MaskIpTooltip}">
                                                             <Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconEye}" Width="13" Height="13" Stroke="#CBB2FF" />
                                                         </Button>
-                                                        <Button Style="{StaticResource GhostIconButton}" Padding="4" Click="CopyIp_Click" ToolTip="کپی آی‌پی">
+                                                        <Button Style="{StaticResource GhostIconButton}" Padding="4" Click="CopyIp_Click" ToolTip="{DynamicResource Str_CopyIpTooltip}">
                                                             <Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconCopy}" Width="13" Height="13" Stroke="#CBB2FF" />
                                                         </Button>
                                                     </StackPanel>
@@ -527,25 +526,60 @@
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="*" />
                                             </Grid.ColumnDefinitions>
-                                            <Button x:Name="ModeGamingBtn" Grid.Column="2" Content="Gaming" Style="{StaticResource GhostIconButton}" FontSize="12" ToolTip="حالت بازی با دسترسی مدیر" Click="ModeGaming_Click" />
-                                            <Button x:Name="ModeTunBtn" Grid.Column="0" Style="{StaticResource PurplePillButton}" Content="TUN" ToolTip="تونل سیستم" Click="ModeTun_Click" />
-                                            <Button x:Name="ModeProxyBtn" Grid.Column="1" Style="{StaticResource GhostIconButton}" Content="Proxy" ToolTip="پروکسی سیستم" FontFamily="{StaticResource VazirmatnFont}" FontSize="12" Click="ModeProxy_Click" />
+                                            <Button x:Name="ModeGamingBtn" Grid.Column="2" Content="Gaming" Style="{StaticResource GhostIconButton}" FontSize="12" ToolTip="{DynamicResource Str_ModeGamingTooltip}" Click="ModeGaming_Click" />
+                                            <Button x:Name="ModeTunBtn" Grid.Column="0" Style="{StaticResource PurplePillButton}" Content="TUN" ToolTip="{DynamicResource Str_ModeTunTooltip}" Click="ModeTun_Click" />
+                                            <Button x:Name="ModeProxyBtn" Grid.Column="1" Style="{StaticResource GhostIconButton}" Content="Proxy" ToolTip="{DynamicResource Str_ModeProxyTooltip}" FontFamily="{StaticResource VazirmatnFont}" FontSize="12" Click="ModeProxy_Click" />
                                         </Grid>
                                     </Border>
-                                    <Border x:Name="TunKillSwitchPanel" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="16,64,0,0"
-                                            Background="#100C20" BorderBrush="#261F42" BorderThickness="1" CornerRadius="10" Padding="9,5"
-                                            ToolTip="در صورت قطع ناگهانی هسته TUN، تمام ترافیک مستقیم (از جمله سایت‌های داخلی) تا قطع دستی مسدود می‌ماند.">
-                                        <StackPanel Orientation="Horizontal">
-                                            <CheckBox x:Name="TunKillSwitchToggle" Style="{StaticResource NexusTunToggleSwitch}"
-                                                      VerticalAlignment="Center" Click="TunKillSwitch_Click" AutomationProperties.Name="Kill Switch" />
-                                            <TextBlock Text="Kill Switch" Margin="7,0" VerticalAlignment="Center" FontSize="11" />
-                                        </StackPanel>
-                                    </Border>
+                                    <StackPanel HorizontalAlignment="Left" VerticalAlignment="Top" Width="232" Margin="16,64,0,0">
+                                        <Border x:Name="TunKillSwitchPanel" Margin="0,0,0,6"
+                                                Background="#100C20" BorderBrush="#261F42" BorderThickness="1" CornerRadius="10" Padding="10,5"
+                                                ToolTip="{DynamicResource Str_KillSwitchTooltip}">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <CheckBox x:Name="TunKillSwitchToggle" Grid.Column="0" Style="{StaticResource NexusTunToggleSwitch}"
+                                                          VerticalAlignment="Center" Click="TunKillSwitch_Click" AutomationProperties.Name="Kill Switch" />
+                                                <TextBlock Grid.Column="1" Text="Kill Switch" Margin="8,0,0,0" VerticalAlignment="Center" FontSize="11.2" />
+                                            </Grid>
+                                        </Border>
+                                        <Border x:Name="SplitTunnelPanel"
+                                                Background="#100C20" BorderBrush="#261F42" BorderThickness="1" CornerRadius="10" Padding="10,5"
+                                                ToolTip="{DynamicResource Str_SplitTunnelTooltip}">
+                                            <StackPanel>
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <CheckBox x:Name="SplitTunnelToggle" Grid.Column="0" Style="{StaticResource NexusTunToggleSwitch}"
+                                                              VerticalAlignment="Center" Click="SplitTunnelToggle_Click" AutomationProperties.Name="Split Tunneling" />
+                                                    <TextBlock Grid.Column="1" Text="{DynamicResource Str_SplitTunnelLabel}" Margin="8,0,6,0" VerticalAlignment="Center" FontSize="11.2" />
+                                                    <Button x:Name="SplitTunnelBadgeBtn" Grid.Column="2" Click="OpenSplitTunnelDialog_Click" Cursor="Hand"
+                                                            Padding="7,2" Background="#22193F" BorderBrush="#46337A" BorderThickness="1"
+                                                            Style="{StaticResource DarkPillButton}" ToolTip="{DynamicResource Str_SplitTunnelBadgeTooltip}">
+                                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                            <TextBlock x:Name="SplitTunnelBadgeText" Text="{DynamicResource Str_Select}" FontSize="10.2" Foreground="#D3B9FF" VerticalAlignment="Center" />
+                                                            <Path Data="{StaticResource IconTune}" Stroke="#C4A4FF" StrokeThickness="1.5" Width="10" Height="10" Stretch="Uniform" Margin="5,0,0,0" VerticalAlignment="Center" />
+                                                        </StackPanel>
+                                                    </Button>
+                                                </Grid>
+                                                <Border x:Name="SplitTunnelIconsBar" Visibility="Collapsed" Margin="0,6,0,1" Padding="0,5,0,0"
+                                                        BorderBrush="#241C3E" BorderThickness="0,1,0,0" Cursor="Hand"
+                                                        MouseLeftButtonUp="SplitTunnelIconsBar_Click" ToolTip="{DynamicResource Str_SplitTunnelIconsTooltip}">
+                                                    <StackPanel x:Name="SplitTunnelIconsStrip" Orientation="Horizontal" VerticalAlignment="Center" />
+                                                </Border>
+                                            </StackPanel>
+                                        </Border>
+                                    </StackPanel>
                                     <StackPanel HorizontalAlignment="Right" VerticalAlignment="Top" Margin="14" Orientation="Horizontal">
                                         <Border x:Name="HomePerfPill" Background="#1D1638" BorderBrush="#392B6E" BorderThickness="1" CornerRadius="11" Padding="9,4" Margin="0,0,10,0">
                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                                 <Ellipse x:Name="HomePerfDot" Width="7" Height="7" Fill="{StaticResource AccentGoldBrush}" Margin="0,0,7,0" VerticalAlignment="Center" />
-                                                <TextBlock x:Name="HomePerfText" Text="آماده اتصال پایدار" FontSize="10.2" FontWeight="SemiBold" Foreground="#E2E8F0" />
+                                                <TextBlock x:Name="HomePerfText" Text="{DynamicResource Str_HomePerfReady}" FontSize="10.2" FontWeight="SemiBold" Foreground="#E2E8F0" />
                                             </StackPanel>
                                         </Border>
                                         <Border Background="#C3100A23" BorderBrush="#548169B0" BorderThickness="1" CornerRadius="9" Padding="10,5">
@@ -553,22 +587,30 @@
                                                        Foreground="#E3D0FF" FlowDirection="LeftToRight" VerticalAlignment="Center" />
                                         </Border>
                                     </StackPanel>
+                                    <Border x:Name="HomeNoticeToast" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,12,0,0"
+                                            Background="#E61C1436" BorderBrush="#80FFC42E" BorderThickness="1" CornerRadius="10"
+                                            Padding="12,6" Visibility="Collapsed" IsHitTestVisible="False">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Ellipse Width="7" Height="7" Fill="{StaticResource AccentGoldBrush}" Margin="0,0,7,0" VerticalAlignment="Center" />
+                                            <TextBlock x:Name="HomeNoticeToastText" FontSize="11.2" FontWeight="Medium" Foreground="#FEF3C7" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Border>
                                 </Grid>
                             </Border>
                             <Border x:Name="HomeNetworkSummary" Grid.Row="2"
                                     Style="{StaticResource NexusTunCard}" Padding="16,12" Margin="0,13,0,0">
                                 <StackPanel>
                                     <DockPanel Margin="0,0,0,8">
-                                        <Button DockPanel.Dock="Right" Style="{StaticResource GhostIconButton}" Click="GoToDashboard_Click" Content="داشبورد کامل ←" Foreground="#D1B7FF" />
-                                        <Button x:Name="GameStatus" Visibility="Collapsed" DockPanel.Dock="Right" Style="{StaticResource GhostIconButton}" Click="OpenGaming_Click" ToolTip="تنظیمات بازی • نوسان و جهش زمان پاسخ وب در ۳۰ نمونهٔ اخیر" Foreground="#55DFEF" FontSize="12" />
-                                        <TextBlock Text="وضعیت شبکه" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" />
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource GhostIconButton}" Click="GoToDashboard_Click" Content="{DynamicResource Str_FullDashboard}" Foreground="#D1B7FF" />
+                                        <Button x:Name="GameStatus" Visibility="Collapsed" DockPanel.Dock="Right" Style="{StaticResource GhostIconButton}" Click="OpenGaming_Click" ToolTip="{DynamicResource Str_GameStatusTooltip}" Foreground="#55DFEF" FontSize="12" />
+                                        <TextBlock Text="{DynamicResource Str_NetworkStatus}" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" />
                                     </DockPanel>
                                     <UniformGrid Columns="3">
                                         <Border Padding="14,0" BorderBrush="#392E50" BorderThickness="0,0,1,0">
                                             <StackPanel>
                                                 <StackPanel Orientation="Horizontal">
                                                     <Path Style="{StaticResource VioletIcon}" Width="15" Height="15" Stroke="#C4A4FF" Data="M12 2V17 M5 10L12 17L19 10 M4 22H20" />
-                                                    <TextBlock Text="دانلود" Margin="8,0" Foreground="#CEC4E1" FontSize="13" />
+                                                    <TextBlock Text="{DynamicResource Str_Download}" Margin="8,0" Foreground="#CEC4E1" FontSize="13" />
                                                 </StackPanel>
                                                 <TextBlock x:Name="HomeDlText" Text="—" FlowDirection="LeftToRight" HorizontalAlignment="Left" Foreground="#C4A4FF" FontSize="20" FontWeight="Bold" Margin="0,3,0,0" />
                                                 <controls:GlowingWaveChart x:Name="HomeDlSpark" FlowDirection="LeftToRight" Height="32" PrimaryColor="#C4A4FF" />
@@ -578,7 +620,7 @@
                                             <StackPanel>
                                                 <StackPanel Orientation="Horizontal">
                                                     <Path Style="{StaticResource VioletIcon}" Width="15" Height="15" Stroke="#63D7FF" Data="M12 17V2 M5 9L12 2L19 9 M4 22H20" />
-                                                    <TextBlock Text="آپلود" Margin="8,0" Foreground="#CEC4E1" FontSize="13" />
+                                                    <TextBlock Text="{DynamicResource Str_Upload}" Margin="8,0" Foreground="#CEC4E1" FontSize="13" />
                                                 </StackPanel>
                                                 <TextBlock x:Name="HomeUlText" Text="—" FlowDirection="LeftToRight" HorizontalAlignment="Left" Foreground="#63D7FF" FontSize="20" FontWeight="Bold" Margin="0,3,0,0" />
                                                 <controls:GlowingWaveChart x:Name="HomeUlSpark" FlowDirection="LeftToRight" Height="32" PrimaryColor="#63D7FF" />
@@ -588,7 +630,7 @@
                                             <StackPanel>
                                                 <StackPanel Orientation="Horizontal">
                                                     <Path Style="{StaticResource VioletIcon}" Width="15" Height="15" Stroke="#FFBF67" Data="{StaticResource IconPulse}" />
-                                                    <TextBlock Text="پینگ زنده" Margin="8,0" Foreground="#CEC4E1" FontSize="13" />
+                                                    <TextBlock Text="{DynamicResource Str_LivePing}" Margin="8,0" Foreground="#CEC4E1" FontSize="13" />
                                                 </StackPanel>
                                                 <TextBlock x:Name="HomePingText" Text="—" FlowDirection="LeftToRight" HorizontalAlignment="Left" Foreground="#FFBF67" FontSize="20" FontWeight="Bold" Margin="0,3,0,0" />
                                                 <controls:GlowingWaveChart x:Name="HomePingSpark" FlowDirection="LeftToRight" Height="32" PrimaryColor="#FFBF67" />
@@ -614,7 +656,7 @@
                                                   Margin="0,3,0,0"
                                                   DisplayMemberPath="Name"
                                                   SelectionChanged="QuotaSubCombo_SelectionChanged" />
-                                        <TextBlock x:Name="HomeManualConfigLabel" Text="بدون اشتراک" FontSize="13" FontWeight="Bold" />
+                                        <TextBlock x:Name="HomeManualConfigLabel" Text="{DynamicResource Str_NoSubscription}" FontSize="13" FontWeight="Bold" />
                                         <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
                                             <TextBlock x:Name="HomeRemainingDaysText" FontSize="11.5" Foreground="#BEB1D6" />
                                             <Border x:Name="HomeSubStatusBadge" CornerRadius="6" Margin="6,0" Padding="6,0">
@@ -624,18 +666,18 @@
                                     </StackPanel>
                                     <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="20,0">
                                         <WrapPanel>
-                                            <TextBlock Text="حجم باقی‌مانده" Foreground="#BFB5D5" FontSize="12" />
+                                            <TextBlock Text="{DynamicResource Str_RemainingQuota}" Foreground="#BFB5D5" FontSize="12" />
                                             <TextBlock x:Name="HomeRemainingGbText" Margin="8,0" Foreground="#D9C4FF" FontWeight="Bold" FlowDirection="LeftToRight" />
                                         </WrapPanel>
                                         <ProgressBar x:Name="HomeQuotaTrack" Style="{StaticResource QuotaTrack}" Margin="0,9,0,0" />
                                     </StackPanel>
                                     <Button Grid.Column="3" Click="GoToSettings_Click" Style="{StaticResource DarkPillButton}" VerticalAlignment="Center">
-                                        <StackPanel Orientation="Horizontal"><Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconCard}" Width="15" Height="15" Stroke="#CBB2FF" /><TextBlock Text="مدیریت اشتراک" VerticalAlignment="Center" Margin="8,0,8,0" /></StackPanel>
+                                        <StackPanel Orientation="Horizontal"><Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconCard}" Width="15" Height="15" Stroke="#CBB2FF" /><TextBlock Text="{DynamicResource Str_ManageSubscription}" VerticalAlignment="Center" Margin="8,0,8,0" /></StackPanel>
                                     </Button>
                                 </Grid>
                             </Border>
                             <Expander x:Name="HomeTrafficExpander" Grid.Row="4"
-                                      Header="نمودار زنده" Style="{StaticResource VioletSection}" Margin="0,13,0,0"
+                                      Header="{DynamicResource Str_LiveChart}" Style="{StaticResource VioletSection}" Margin="0,13,0,0"
                                       Expanded="HomeTrafficExpansionChanged" Collapsed="HomeTrafficExpansionChanged">
                                 <Border Style="{StaticResource NexusTunCard}" Padding="14,10" MinHeight="192" Margin="0,8,0,0">
                                     <Grid>
@@ -646,15 +688,15 @@
                                         <DockPanel Margin="0,0,0,9">
                                             <ComboBox x:Name="HomeTrafficRange" DockPanel.Dock="Right" Width="105"
                                                       SelectedIndex="0" SelectionChanged="HomeTrafficRangeChanged"
-                                                      AutomationProperties.Name="بازهٔ نمودار زنده" ToolTip="بازهٔ نمودار زنده">
-                                                <ComboBoxItem Content="۳۰ ثانیه" />
-                                                <ComboBoxItem Content="۲ دقیقه" />
+                                                      AutomationProperties.Name="{DynamicResource Str_LiveChartRangeTooltip}" ToolTip="{DynamicResource Str_LiveChartRangeTooltip}">
+                                                <ComboBoxItem Content="{DynamicResource Str_Range30s}" />
+                                                <ComboBoxItem Content="{DynamicResource Str_Range2m}" />
                                             </ComboBox>
                                             <WrapPanel VerticalAlignment="Center">
-                                                <TextBlock Text="دانلود" Foreground="#C4A4FF" Margin="0,0,5,0" />
+                                                <TextBlock Text="{DynamicResource Str_Download}" Foreground="#C4A4FF" Margin="0,0,5,0" />
                                                 <TextBlock Text="{Binding Text, ElementName=HomeDlText}" FlowDirection="LeftToRight"
                                                            Foreground="#E8D9FF" FontWeight="SemiBold" Margin="0,0,16,0" />
-                                                <TextBlock Text="آپلود" Foreground="#63D7FF" Margin="0,0,5,0" />
+                                                <TextBlock Text="{DynamicResource Str_Upload}" Foreground="#63D7FF" Margin="0,0,5,0" />
                                                 <TextBlock Text="{Binding Text, ElementName=HomeUlText}" FlowDirection="LeftToRight"
                                                            Foreground="#BAEEFF" FontWeight="SemiBold" />
                                             </WrapPanel>
@@ -671,8 +713,8 @@
                     <ScrollViewer x:Name="DashboardPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Margin="0,0,0,3">
                         <DockPanel Margin="0,0,0,13">
-                            <Button DockPanel.Dock="Right" Style="{StaticResource DarkPillButton}" Content="تغییر سرور ←" Click="BackToHome_Click" />
-                            <TextBlock Text="داشبورد اتصال" FontSize="22" FontWeight="Bold" VerticalAlignment="Center" />
+                            <Button DockPanel.Dock="Right" Style="{StaticResource DarkPillButton}" Content="{DynamicResource Str_ChangeServer}" Click="BackToHome_Click" />
+                            <TextBlock Text="{DynamicResource Str_ConnectionDashboard}" FontSize="22" FontWeight="Bold" VerticalAlignment="Center" />
                         </DockPanel>
                         <Border Style="{StaticResource NexusTunCard}" Padding="14,11" Margin="0,0,0,15">
                             <DockPanel>
@@ -705,13 +747,13 @@
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Grid.Column="0">
                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                <TextBlock Text="حساب کاربری" FontSize="11" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+                                                <TextBlock Text="{DynamicResource Str_Account}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
                                                 <Border x:Name="DashSubStatusBadge" Background="#2210B981" BorderBrush="#4410B981" BorderThickness="1" CornerRadius="6" Padding="7,1.5" Margin="8,0,0,0" VerticalAlignment="Center">
                                                     <TextBlock Text="{Binding Text, ElementName=HomeSubStatusBadgeText}" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource SuccessGreenBrush}" />
                                                 </Border>
                                             </StackPanel>
                                             <StackPanel Orientation="Horizontal" Margin="0,4,0,0" VerticalAlignment="Center">
-                                                <TextBlock x:Name="DashAccountName" Text="بدون اشتراک" FontSize="16" FontWeight="Bold" Foreground="White" FlowDirection="LeftToRight" VerticalAlignment="Center" />
+                                                <TextBlock x:Name="DashAccountName" Text="{DynamicResource Str_NoSubscription}" FontSize="16" FontWeight="Bold" Foreground="White" FlowDirection="LeftToRight" VerticalAlignment="Center" />
                                                 <ComboBox x:Name="DashQuotaSubCombo"
                                                           Height="28"
                                                           MinWidth="150"
@@ -723,7 +765,7 @@
                                                           SelectionChanged="QuotaSubCombo_SelectionChanged" />
                                             </StackPanel>
                                         </StackPanel>
-                                        <Button Grid.Column="1" Style="{StaticResource DarkPillButton}" Padding="14,7" VerticalAlignment="Center"  Click="GoToSettings_Click"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconCard}" Width="15" Height="15" Stroke="#CBB2FF" /><TextBlock Text="مدیریت اشتراک" VerticalAlignment="Center" Margin="8,0,8,0" /></StackPanel></Button>
+                                        <Button Grid.Column="1" Style="{StaticResource DarkPillButton}" Padding="14,7" VerticalAlignment="Center"  Click="GoToSettings_Click"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconCard}" Width="15" Height="15" Stroke="#CBB2FF" /><TextBlock Text="{DynamicResource Str_ManageSubscription}" VerticalAlignment="Center" Margin="8,0,8,0" /></StackPanel></Button>
                                     </Grid>
                                     <!-- Donut + 3 Balanced Mini Stat Tiles -->
                                     <Grid Grid.Row="1" Margin="0,0,0,16">
@@ -736,25 +778,25 @@
                                             <controls:DonutRingControl x:Name="DashDonut" AccentBrush="{StaticResource PurpleButtonGradient}" Width="88" Height="88" Percentage="0" StrokeThickness="7" />
                                             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                                                 <TextBlock x:Name="DashDonutPct" Text="—" FontSize="14.5" FontWeight="Bold" HorizontalAlignment="Center" FlowDirection="LeftToRight" />
-                                                <TextBlock Text="مصرف" FontSize="9.5" Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Center" />
+                                                <TextBlock Text="{DynamicResource Str_Usage}" FontSize="9.5" Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Center" />
                                             </StackPanel>
                                         </Grid>
                                         <UniformGrid Grid.Column="2" Columns="3" VerticalAlignment="Center">
                                             <Border Background="#18132E" BorderBrush="#2B224D" BorderThickness="1" CornerRadius="12" Padding="10,12" Margin="0,0,6,0">
                                                 <StackPanel HorizontalAlignment="Center">
-                                                    <TextBlock Text="مصرف‌شده" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Center" />
+                                                    <TextBlock Text="{DynamicResource Str_Used}" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Center" />
                                                     <TextBlock x:Name="DashUsedGb" Text="—" FontSize="13.5" FontWeight="Bold" Foreground="{StaticResource AccentGoldBrush}" FlowDirection="LeftToRight" HorizontalAlignment="Center" Margin="0,6,0,0" />
                                                 </StackPanel>
                                             </Border>
                                             <Border Background="#18132E" BorderBrush="#2B224D" BorderThickness="1" CornerRadius="12" Padding="10,12" Margin="3,0">
                                                 <StackPanel HorizontalAlignment="Center">
-                                                    <TextBlock Text="باقی‌مانده" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Center" />
+                                                    <TextBlock Text="{DynamicResource Str_Remaining}" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Center" />
                                                     <TextBlock x:Name="DashRemGb" Text="—" FontSize="13.5" FontWeight="Bold" Foreground="{StaticResource SuccessGreenBrush}" FlowDirection="LeftToRight" HorizontalAlignment="Center" Margin="0,6,0,0" />
                                                 </StackPanel>
                                             </Border>
                                             <Border Background="#18132E" BorderBrush="#2B224D" BorderThickness="1" CornerRadius="12" Padding="10,12" Margin="6,0,0,0">
                                                 <StackPanel HorizontalAlignment="Center">
-                                                    <TextBlock Text="سقف کل" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Center" />
+                                                    <TextBlock Text="{DynamicResource Str_TotalLimit}" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Center" />
                                                     <TextBlock x:Name="DashTotalGb" Text="—" FontSize="13.5" FontWeight="Bold" Foreground="White" FlowDirection="LeftToRight" HorizontalAlignment="Center" Margin="0,6,0,0" />
                                                 </StackPanel>
                                             </Border>
@@ -766,8 +808,8 @@
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" x:Name="DashExpiryText" Text="اعتبار باقی‌مانده: نامشخص" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="1" x:Name="DashAutoUpdateStatus" Text="به‌روزرسانی خودکار فعال است" FontSize="10.5" Foreground="#A486F7" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="0" x:Name="DashExpiryText" Text="{DynamicResource Str_ExpiryUnknown}" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" x:Name="DashAutoUpdateStatus" Text="{DynamicResource Str_AutoUpdateEnabled}" FontSize="10.5" Foreground="#A486F7" VerticalAlignment="Center" />
                                         </Grid>
                                     </Border>
                                 </Grid>
@@ -787,10 +829,10 @@
                                             </Grid.ColumnDefinitions>
                                             <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                                                 <controls:CountryFlagControl x:Name="DashIpFlag" CountryCode="IR" Width="24" Height="16" Margin="0,0,8,0" />
-                                                <TextBlock x:Name="DashCountryOnlyText" Text="ایران" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" />
+                                                <TextBlock x:Name="DashCountryOnlyText" Text="—" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" />
                                             </StackPanel>
                                             <Border Grid.Column="1" x:Name="DashProtectionBadge" Background="#22FFC42E" CornerRadius="8" Padding="10,3.5" VerticalAlignment="Center">
-                                                <TextBlock x:Name="DashProtectionText" Text="محافظت‌نشده" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource AccentGoldBrush}" />
+                                                <TextBlock x:Name="DashProtectionText" Text="{DynamicResource Str_Unprotected}" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource AccentGoldBrush}" />
                                             </Border>
                                         </Grid>
                                         <Border Background="#1B1430" BorderBrush="#251E44" BorderThickness="1" CornerRadius="10" Padding="12,8" Margin="0,0,0,10">
@@ -799,11 +841,11 @@
                                                     <ColumnDefinition Width="*" />
                                                     <ColumnDefinition Width="Auto" />
                                                 </Grid.ColumnDefinitions>
-                                                <TextBlock Grid.Column="0" x:Name="DashIpAddressText" Text="در حال بررسی..." FontSize="15.5" FontWeight="Bold" FontFamily="Consolas" Foreground="White" FlowDirection="LeftToRight" HorizontalAlignment="Left" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="0" x:Name="DashIpAddressText" Text="{DynamicResource Str_Checking}" FontSize="15.5" FontWeight="Bold" FontFamily="Consolas" Foreground="White" FlowDirection="LeftToRight" HorizontalAlignment="Left" VerticalAlignment="Center" />
                                                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                                    <Button Style="{StaticResource GhostIconButton}" Padding="5" Click="RefreshIpManual_Click" ToolTip="استعلام مجدد"><Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconReload}" Width="13" Height="13" Stroke="#CBB2FF" /></Button>
-                                                    <Button Style="{StaticResource GhostIconButton}" Padding="5" Click="ToggleIpMask_Click" ToolTip="مخفی‌سازی"><Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconEye}" Width="13" Height="13" Stroke="#CBB2FF" /></Button>
-                                                    <Button Style="{StaticResource GhostIconButton}" Padding="5" Click="CopyIp_Click" ToolTip="کپی"><Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconCopy}" Width="13" Height="13" Stroke="#CBB2FF" /></Button>
+                                                    <Button Style="{StaticResource GhostIconButton}" Padding="5" Click="RefreshIpManual_Click" ToolTip="{DynamicResource Str_RefreshShort}"><Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconReload}" Width="13" Height="13" Stroke="#CBB2FF" /></Button>
+                                                    <Button Style="{StaticResource GhostIconButton}" Padding="5" Click="ToggleIpMask_Click" ToolTip="{DynamicResource Str_HideShort}"><Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconEye}" Width="13" Height="13" Stroke="#CBB2FF" /></Button>
+                                                    <Button Style="{StaticResource GhostIconButton}" Padding="5" Click="CopyIp_Click" ToolTip="{DynamicResource Str_CopyShort}"><Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconCopy}" Width="13" Height="13" Stroke="#CBB2FF" /></Button>
                                                 </StackPanel>
                                             </Grid>
                                         </Border>
@@ -812,13 +854,13 @@
                                                 <ColumnDefinition Width="Auto" />
                                                 <ColumnDefinition Width="*" />
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" Text="وضعیت مسیر" FontSize="11" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="0" Text="{DynamicResource Str_RouteStatus}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
                                             <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                                                 <Border Background="#248B5CF6" BorderBrush="#4C8B5CF6" BorderThickness="1" CornerRadius="7" Padding="9,3" Margin="0,0,7,0">
-                                                    <TextBlock x:Name="DashModeChipText" Text="حالت TUN" FontSize="10.5" FontWeight="SemiBold" Foreground="#C4B5FD" />
+                                                    <TextBlock x:Name="DashModeChipText" Text="{DynamicResource Str_ModeTunChip}" FontSize="10.5" FontWeight="SemiBold" Foreground="#C4B5FD" />
                                                 </Border>
                                                 <Border Background="#2022D3EE" BorderBrush="#4422D3EE" BorderThickness="1" CornerRadius="7" Padding="9,3">
-                                                    <TextBlock x:Name="DashPingChipText" Text="پینگ: —" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource CyanPingBrush}" />
+                                                    <TextBlock x:Name="DashPingChipText" Text="{DynamicResource Str_PingNone}" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource CyanPingBrush}" />
                                                 </Border>
                                             </StackPanel>
                                         </Grid>
@@ -832,10 +874,10 @@
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
                                             <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                                <TextBlock Text="پیک سرعت اتصال" FontSize="11" Foreground="{StaticResource TextMutedBrush}" />
+                                                <TextBlock Text="{DynamicResource Str_PeakSpeed}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" />
                                                 <TextBlock x:Name="PeakSpeedText" Text="0.0 Mbps" FontSize="16" FontWeight="Bold" Foreground="{StaticResource AccentGoldBrush}" Margin="0,2,0,0" FlowDirection="LeftToRight" HorizontalAlignment="Left" />
                                             </StackPanel>
-                                            <Button Grid.Column="1" Style="{StaticResource PurplePillButton}" Padding="14,7"  Click="SpeedTest_Click" VerticalAlignment="Center"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconBolt}" Width="15" Height="15" Stroke="#CBB2FF" /><TextBlock Text="تست سرعت" VerticalAlignment="Center" Margin="8,0,8,0" /></StackPanel></Button>
+                                            <Button Grid.Column="1" Style="{StaticResource PurplePillButton}" Padding="14,7"  Click="SpeedTest_Click" VerticalAlignment="Center"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconBolt}" Width="15" Height="15" Stroke="#CBB2FF" /><TextBlock Text="{DynamicResource Str_SpeedTest}" VerticalAlignment="Center" Margin="8,0,8,0" /></StackPanel></Button>
                                         </Grid>
                                         <Border Height="7" CornerRadius="3.5" Background="#36294E" Margin="0,0,0,6">
                                             <Border x:Name="PeakSpeedBar" HorizontalAlignment="Left" Width="12" CornerRadius="3.5" Background="{StaticResource PurpleButtonGradient}" />
@@ -867,18 +909,18 @@
                                     <Border Background="#32244A" BorderBrush="#594274" BorderThickness="1" CornerRadius="9" Padding="11,4" DockPanel.Dock="Right" VerticalAlignment="Center">
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                             <Ellipse Width="7" Height="7" Fill="#C7A1FF" Margin="0,0,7,0" VerticalAlignment="Center" />
-                                            <TextBlock x:Name="DashSessionUsage" Text="مصرف این نشست: 0.0 MB" FontSize="11.5" FontWeight="SemiBold" Foreground="#E1CAFF" VerticalAlignment="Center" />
+                                            <TextBlock x:Name="DashSessionUsage" Text="{DynamicResource Str_SessionUsageZero}" FontSize="11.5" FontWeight="SemiBold" Foreground="#E1CAFF" VerticalAlignment="Center" />
                                         </StackPanel>
                                     </Border>
                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="16,0">
                                         <Ellipse Width="8" Height="8" Fill="#C4A4FF" />
-                                        <TextBlock Text="دانلود" Margin="7,0,12,0" Foreground="#D7C1FF" VerticalAlignment="Center" />
+                                        <TextBlock Text="{DynamicResource Str_Download}" Margin="7,0,12,0" Foreground="#D7C1FF" VerticalAlignment="Center" />
                                             <TextBlock x:Name="DashDlText" Text="—" FlowDirection="LeftToRight" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0" Foreground="#D7C1FF" />
                                         <Ellipse Width="8" Height="8" Fill="#63D7FF" />
-                                        <TextBlock Text="آپلود" Margin="7,0" Foreground="#63D7FF" VerticalAlignment="Center" />
+                                        <TextBlock Text="{DynamicResource Str_Upload}" Margin="7,0" Foreground="#63D7FF" VerticalAlignment="Center" />
                                             <TextBlock x:Name="DashUlText" Text="—" FlowDirection="LeftToRight" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0" Foreground="#63D7FF" />
                                     </StackPanel>
-                                    <TextBlock Text="ترافیک زنده" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" />
+                                    <TextBlock Text="{DynamicResource Str_LiveTraffic}" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" />
                                 </DockPanel>
                                 <controls:GlowingWaveChart x:Name="DashTraffic" Grid.Row="1" FlowDirection="LeftToRight" ShowAxesAndTooltip="True" PrimaryColor="#C4A4FF" SecondaryColor="#63D7FF" />
                             </Grid>
@@ -891,7 +933,7 @@
                             <RowDefinition Height="*" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
-                        <TextBlock Text="تنظیمات" FontSize="21" FontWeight="Bold" Margin="0,0,0,16" />
+                        <TextBlock Text="{DynamicResource Str_SettingsTitle}" FontSize="21" FontWeight="Bold" Margin="0,0,0,16" />
                         <Grid Grid.Row="1">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="203" />
@@ -903,33 +945,50 @@
                                     <RadioButton x:Name="SubscriptionsTab" GroupName="Preferences" Style="{StaticResource SettingsTab}" IsChecked="True">
                                         <StackPanel Orientation="Horizontal">
                                             <Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconCard}" />
-                                            <TextBlock Text="اشتراک‌ها" VerticalAlignment="Center" Margin="10,0" />
+                                            <TextBlock Text="{DynamicResource Str_TabSubscriptions}" VerticalAlignment="Center" Margin="10,0" />
                                         </StackPanel>
                                     </RadioButton>
                                     <RadioButton x:Name="ManualTab" GroupName="Preferences" Style="{StaticResource SettingsTab}" IsChecked="False">
                                         <StackPanel Orientation="Horizontal">
                                             <Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconAdd}" />
-                                            <TextBlock Text="کانفیگ دستی" VerticalAlignment="Center" Margin="10,0" />
+                                            <TextBlock Text="{DynamicResource Str_TabManual}" VerticalAlignment="Center" Margin="10,0" />
                                         </StackPanel>
                                     </RadioButton>
                                     <RadioButton x:Name="RoutingTab" GroupName="Preferences" Style="{StaticResource SettingsTab}" IsChecked="False">
                                         <StackPanel Orientation="Horizontal">
                                             <Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconRouting}" />
-                                            <TextBlock Text="اتصال و مسیریابی" VerticalAlignment="Center" Margin="10,0" />
+                                            <TextBlock Text="{DynamicResource Str_TabRouting}" VerticalAlignment="Center" Margin="10,0" />
                                         </StackPanel>
                                     </RadioButton>
                                     <RadioButton x:Name="GamingTab" GroupName="Preferences" Style="{StaticResource SettingsTab}">
                                         <StackPanel Orientation="Horizontal">
                                             <Path Style="{StaticResource VioletIcon}" Data="M6,6 L18,6 Q21,6 22,17 Q22,21 16,15 L8,15 Q2,21 2,17 Q3,6 6,6 M6,10 H10 M8,8 V12 M15,11 H16 M18,9 H19" />
-                                            <TextBlock Text="حالت بازی" VerticalAlignment="Center" Margin="10,0"/>
+                                            <TextBlock Text="{DynamicResource Str_TabGaming}" VerticalAlignment="Center" Margin="10,0"/>
                                         </StackPanel>
                                     </RadioButton>
                                     <RadioButton x:Name="AdvancedTab" GroupName="Preferences" Style="{StaticResource SettingsTab}" IsChecked="False">
                                         <StackPanel Orientation="Horizontal">
                                             <Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconTune}" />
-                                            <TextBlock Text="تنظیمات پیشرفته" VerticalAlignment="Center" Margin="10,0" />
+                                            <TextBlock Text="{DynamicResource Str_TabAdvanced}" VerticalAlignment="Center" Margin="10,0" />
                                         </StackPanel>
                                     </RadioButton>
+                                    <Border Height="1" Background="#2F244A" Margin="6,10,6,10" />
+                                    <StackPanel Margin="4,0,4,4">
+                                        <TextBlock Text="{DynamicResource Str_LanguageLabel}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="2,0,2,6" />
+                                        <Border Background="#110C22" BorderBrush="#2A2046" BorderThickness="1" CornerRadius="10" Padding="3" FlowDirection="LeftToRight">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="4" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <Button x:Name="LangFaBtn" Grid.Column="0" Content="فارسی" Style="{StaticResource PurplePillButton}"
+                                                        Padding="6,5" FontSize="11.5" Click="SelectPersianLanguage_Click" />
+                                                <Button x:Name="LangEnBtn" Grid.Column="2" Content="English" Style="{StaticResource GhostIconButton}"
+                                                        Padding="6,5" FontSize="11.5" Click="SelectEnglishLanguage_Click" />
+                                            </Grid>
+                                        </Border>
+                                    </StackPanel>
                                 </StackPanel>
                             </Border>
                             <Grid Grid.Column="2">
@@ -939,8 +998,8 @@
                                         <!-- 1. Multi-Subscription Management Card -->
                                         <Border x:Name="SubscriptionSettingsCard" Style="{StaticResource NexusTunCard}" Margin="0,0,0,12" Padding="18">
                                             <StackPanel>
-                                                <TextBlock Text="مدیریت اشتراک‌ها" FontSize="17" FontWeight="Bold" Margin="0,0,0,4" />
-                                                <TextBlock Text="اگر نام را خالی بگذارید، برنامه آن را از لینک اشتراک می‌خواند." FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,12" />
+                                                <TextBlock Text="{DynamicResource Str_SubManageTitle}" FontSize="17" FontWeight="Bold" Margin="0,0,0,4" />
+                                                <TextBlock Text="{DynamicResource Str_SubManageDesc}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,12" />
                                                 <!-- Labeled Add Subscription Form with Clean Placeholders -->
                                                 <Grid Margin="0,0,0,12">
                                                     <Grid.ColumnDefinitions>
@@ -951,14 +1010,14 @@
                                                         <ColumnDefinition Width="Auto" />
                                                     </Grid.ColumnDefinitions>
                                                     <StackPanel Grid.Column="0">
-                                                        <TextBlock Text="نام اشتراک (اختیاری)" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" />
-                                                        <TextBox x:Name="NewSubNameBox" Style="{StaticResource NexusTunInputBox}" Tag="خالی = نام کاربری خودکار" Height="36" />
+                                                        <TextBlock Text="{DynamicResource Str_SubNameOptional}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                                                        <TextBox x:Name="NewSubNameBox" Style="{StaticResource NexusTunInputBox}" Tag="{DynamicResource Str_SubNameHint}" Height="36" />
                                                     </StackPanel>
                                                     <StackPanel Grid.Column="2">
-                                                        <TextBlock Text="آدرس اشتراک" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                                                        <TextBlock Text="{DynamicResource Str_SubUrlLabel}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" />
                                                         <TextBox x:Name="NewSubUrlBox" Style="{StaticResource NexusTunInputBox}" Tag="https://example.com/sub/your-link" FlowDirection="LeftToRight" Height="36" />
                                                     </StackPanel>
-                                                    <Button x:Name="AddSubBtn" Grid.Column="4" Style="{StaticResource PurplePillButton}" Content="+ افزودن اشتراک" Height="36" VerticalAlignment="Bottom" Padding="16,0" Click="AddSubscription_Click" />
+                                                    <Button x:Name="AddSubBtn" Grid.Column="4" Style="{StaticResource PurplePillButton}" Content="{DynamicResource Str_AddSubBtn}" Height="36" VerticalAlignment="Bottom" Padding="16,0" Click="AddSubscription_Click" />
                                                 </Grid>
                                                 <TextBlock x:Name="SubStatusText" TextWrapping="Wrap" FontSize="11.5" Foreground="{StaticResource AccentGoldBrush}" Margin="0,0,0,10" Visibility="Collapsed" />
                                                 <ItemsControl x:Name="SubscriptionListControl">
@@ -974,7 +1033,7 @@
                                                                         <StackPanel Orientation="Horizontal">
                                                                             <TextBlock Text="{Binding Name}" MaxWidth="225" TextTrimming="CharacterEllipsis" FontSize="15" FontWeight="SemiBold" />
                                                                             <Border Background="#2210B981" CornerRadius="5" Padding="7,1" Margin="8,0,0,0" Visibility="{Binding IsActive, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                                                                <TextBlock Text="فعال" FontSize="10" Foreground="{StaticResource SuccessGreenBrush}" />
+                                                                                <TextBlock Text="{DynamicResource Str_Active}" FontSize="10" Foreground="{StaticResource SuccessGreenBrush}" />
                                                                             </Border>
                                                                         </StackPanel>
                                                                         <TextBlock Text="{Binding MetaSummary}" FontSize="12" Foreground="#C3B7DC" Margin="0,4,0,0" />
@@ -983,17 +1042,17 @@
                                                                             <StackPanel>
                                                                                 <DockPanel Margin="0,0,0,7">
                                                                                     <TextBlock DockPanel.Dock="Right" Text="{Binding QuotaLabel}" FlowDirection="LeftToRight" Foreground="#E4CEFF" FontWeight="Bold" />
-                                                                                    <TextBlock Text="حجم باقی‌مانده" Foreground="#C5B7E1" />
+                                                                                    <TextBlock Text="{DynamicResource Str_RemainingQuota}" Foreground="#C5B7E1" />
                                                                                 </DockPanel>
                                                                                 <ProgressBar Style="{StaticResource QuotaTrack}" Value="{Binding RemainingPercent, Mode=OneWay}" />
                                                                             </StackPanel>
                                                                         </Border>
                                                                     </StackPanel>
                                                                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                                                        <Button Style="{StaticResource DarkPillButton}" Padding="10,5" Margin="0,0,6,0"  Click="SelectSub_Click" Tag="{Binding Id}"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconCheck}" Width="15" Height="15" Stroke="#CBB2FF" /><TextBlock Text="انتخاب" VerticalAlignment="Center" Margin="8,0,8,0" /></StackPanel></Button>
-                                                                        <Button Style="{StaticResource DarkPillButton}" Padding="10,5" Margin="0,0,6,0"  Click="EditSub_Click" Tag="{Binding Id}"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconEdit}" Width="15" Height="15" Stroke="#CBB2FF" /><TextBlock Text="ویرایش" VerticalAlignment="Center" Margin="8,0,8,0" /></StackPanel></Button>
-                                                                        <Button Style="{StaticResource DarkPillButton}" Padding="10,5" Margin="0,0,6,0"  Click="RefreshSub_Click" Tag="{Binding Id}" ToolTip="بروزرسانی"><Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconReload}" Width="15" Height="15" Stroke="#CFB5FF" /></Button>
-                                                                        <Button ToolTip="حذف" Style="{StaticResource DarkPillButton}" Padding="10,5"  Foreground="{StaticResource DangerRedBrush}" Click="DeleteSub_Click" Tag="{Binding Id}"><Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconTrash}" Width="15" Height="15" Stroke="#FF8DA6" /></Button>
+                                                                        <Button Style="{StaticResource DarkPillButton}" Padding="10,5" Margin="0,0,6,0"  Click="SelectSub_Click" Tag="{Binding Id}"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconCheck}" Width="15" Height="15" Stroke="#CBB2FF" /><TextBlock Text="{DynamicResource Str_Select}" VerticalAlignment="Center" Margin="8,0,8,0" /></StackPanel></Button>
+                                                                        <Button Style="{StaticResource DarkPillButton}" Padding="10,5" Margin="0,0,6,0"  Click="EditSub_Click" Tag="{Binding Id}"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconEdit}" Width="15" Height="15" Stroke="#CBB2FF" /><TextBlock Text="{DynamicResource Str_Edit}" VerticalAlignment="Center" Margin="8,0,8,0" /></StackPanel></Button>
+                                                                        <Button Style="{StaticResource DarkPillButton}" Padding="10,5" Margin="0,0,6,0"  Click="RefreshSub_Click" Tag="{Binding Id}" ToolTip="{DynamicResource Str_Refresh}"><Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconReload}" Width="15" Height="15" Stroke="#CFB5FF" /></Button>
+                                                                        <Button ToolTip="{DynamicResource Str_Delete}" Style="{StaticResource DarkPillButton}" Padding="10,5"  Foreground="{StaticResource DangerRedBrush}" Click="DeleteSub_Click" Tag="{Binding Id}"><Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconTrash}" Width="15" Height="15" Stroke="#FF8DA6" /></Button>
                                                                     </StackPanel>
                                                                 </Grid>
                                                             </Border>
@@ -1011,12 +1070,12 @@
                                         <Border Style="{StaticResource NexusTunCard}" Margin="0,0,0,12" Padding="18">
                                             <StackPanel>
                                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                                                    <TextBlock Text="افزودن کانفیگ دستی" FontSize="17" FontWeight="Bold" VerticalAlignment="Center" />
+                                                    <TextBlock Text="{DynamicResource Str_ManualAddTitle}" FontSize="17" FontWeight="Bold" VerticalAlignment="Center" />
                                                     <Border Background="#228B5CF6" CornerRadius="6" Padding="7,1.5" Margin="8,0,0,0" VerticalAlignment="Center">
                                                         <TextBlock Text="VLESS • VMess • Trojan • SS • Hysteria2" FontSize="10" Foreground="#C4B5FD" FlowDirection="LeftToRight" />
                                                     </Border>
                                                 </StackPanel>
-                                                <TextBlock Text="کانفیگ‌های دستی به‌صورت جداگانه در بخش «کانفیگ‌های دستی» ذخیره می‌شوند و با بروزرسانی اشتراک‌ها پاک نمی‌شوند." FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,12" />
+                                                <TextBlock Text="{DynamicResource Str_ManualAddDesc}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,12" TextWrapping="Wrap" />
                                                 <Grid Margin="0,0,0,8">
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="156" />
@@ -1028,15 +1087,15 @@
                                                         <ColumnDefinition Width="Auto" />
                                                     </Grid.ColumnDefinitions>
                                                     <StackPanel Grid.Column="0">
-                                                        <TextBlock Text="نام دلخواه (اختیاری)" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" />
-                                                        <TextBox x:Name="SingleConfigNameBox" Style="{StaticResource NexusTunInputBox}" Tag="مثلاً: آلمان اختصاصی" Height="36" />
+                                                        <TextBlock Text="{DynamicResource Str_CustomNameOptional}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                                                        <TextBox x:Name="SingleConfigNameBox" Style="{StaticResource NexusTunInputBox}" Tag="{DynamicResource Str_CustomNameExample}" Height="36" />
                                                     </StackPanel>
                                                     <StackPanel Grid.Column="2">
-                                                        <TextBlock Text="لینک کانفیگ" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" />
-                                                        <TextBox x:Name="SingleConfigUriBox" Style="{StaticResource NexusTunInputBox}" Tag="vless://... یا vmess://... یا trojan://..." FlowDirection="LeftToRight" Height="36" />
+                                                        <TextBlock Text="{DynamicResource Str_ConfigLinkLabel}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                                                        <TextBox x:Name="SingleConfigUriBox" Style="{StaticResource NexusTunInputBox}" Tag="{DynamicResource Str_ConfigLinkExample}" FlowDirection="LeftToRight" Height="36" />
                                                     </StackPanel>
-                                                    <Button Grid.Column="4" Style="{StaticResource DarkPillButton}" Content="چسباندن" Height="36" VerticalAlignment="Bottom" Padding="12,0" Click="PasteSingleConfigSettings_Click" />
-                                                    <Button x:Name="AddSingleConfigBtn" Grid.Column="6" Style="{StaticResource PurplePillButton}" Content="+ افزودن کانفیگ" Height="36" VerticalAlignment="Bottom" Padding="16,0" Click="AddSingleConfigSettings_Click" />
+                                                    <Button Grid.Column="4" Style="{StaticResource DarkPillButton}" Content="{DynamicResource Str_Paste}" Height="36" VerticalAlignment="Bottom" Padding="12,0" Click="PasteSingleConfigSettings_Click" />
+                                                    <Button x:Name="AddSingleConfigBtn" Grid.Column="6" Style="{StaticResource PurplePillButton}" Content="{DynamicResource Str_AddConfigBtn}" Height="36" VerticalAlignment="Bottom" Padding="16,0" Click="AddSingleConfigSettings_Click" />
                                                 </Grid>
                                                 <TextBlock x:Name="SingleConfigStatusText" TextWrapping="Wrap" FontSize="11.5" Foreground="{StaticResource SuccessGreenBrush}" Visibility="Collapsed" />
                                             </StackPanel>
@@ -1049,7 +1108,7 @@
                                         <!-- 2. Smart Connection & Routing Mode (Clean 2-Column Grids!) -->
                                         <Border x:Name="RoutingSettingsCard" Style="{StaticResource NexusTunCard}" Margin="0,0,0,12" Padding="18">
                                             <StackPanel>
-                                                <TextBlock Text="اتصال و مسیریابی" FontSize="17" FontWeight="Bold" Margin="0,0,0,14" />
+                                                <TextBlock Text="{DynamicResource Str_RoutingCardTitle}" FontSize="17" FontWeight="Bold" Margin="0,0,0,14" />
                                                 <Grid Margin="0,0,0,14">
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="*" />
@@ -1057,34 +1116,34 @@
                                                         <ColumnDefinition Width="270" />
                                                     </Grid.ColumnDefinitions>
                                                     <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                                        <TextBlock Text="حالت مسیریابی ترافیک" FontSize="13" FontWeight="SemiBold" />
-                                                        <TextBlock Text="در حالت تونل کامل، تمام برنامه‌ها از سرور VPN عبور می‌کنند؛ در حالت ایران، سایت‌های داخلی (.ir) مستقیم باز می‌شوند." FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
+                                                        <TextBlock Text="{DynamicResource Str_RoutingModeTitle}" FontSize="13" FontWeight="SemiBold" />
+                                                        <TextBlock Text="{DynamicResource Str_RoutingModeDesc}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
                                                     </StackPanel>
                                                     <ComboBox x:Name="RoutingModeCombo" Grid.Column="2" SelectedIndex="0" VerticalAlignment="Center">
-                                                        <ComboBoxItem Content="تونل کامل همه ترافیک (Global)" />
-                                                        <ComboBoxItem Content="مسیر هوشمند ایران (دور زدن داخلی)" />
+                                                        <ComboBoxItem Content="{DynamicResource Str_RoutingGlobal}" />
+                                                        <ComboBoxItem Content="{DynamicResource Str_RoutingIran}" />
                                                     </ComboBox>
                                                 </Grid>
                                                 <Border Height="1" Background="#36294E" Margin="0,0,0,12" />
                                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
                                                     <CheckBox x:Name="AutoTunFallbackToggle" Style="{StaticResource NexusTunToggleSwitch}" IsChecked="True" VerticalAlignment="Center" Margin="0,0,12,0" />
                                                     <StackPanel>
-                                                        <TextBlock Text="تغییر خودکار از TUN به Proxy" FontSize="13" FontWeight="SemiBold" />
-                                                        <TextBlock Text="اگر پروفایل‌های TUN وصل نشوند، برنامه اتصال با Proxy را امتحان می‌کند." FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0" />
+                                                        <TextBlock Text="{DynamicResource Str_AutoTunFallbackTitle}" FontSize="13" FontWeight="SemiBold" />
+                                                        <TextBlock Text="{DynamicResource Str_AutoTunFallbackDesc}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
                                                     </StackPanel>
                                                 </StackPanel>
                                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
                                                     <CheckBox x:Name="AutoDnsToggle" Style="{StaticResource NexusTunToggleSwitch}" IsChecked="True" VerticalAlignment="Center" Margin="0,0,12,0" />
                                                     <StackPanel>
-                                                        <TextBlock Text="انتخاب خودکار DNS" FontSize="13" FontWeight="SemiBold" />
-                                                        <TextBlock Text="برای دامنهٔ سرور ابتدا گوگل و کلادفلر و سپس DNSهای ایرانی بررسی می‌شوند. در حالت مدیر، DNS کارت شبکه هم موقتاً تغییر می‌کند." FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0" />
+                                                        <TextBlock Text="{DynamicResource Str_AutoDnsTitle}" FontSize="13" FontWeight="SemiBold" />
+                                                        <TextBlock Text="{DynamicResource Str_AutoDnsDesc}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
                                                     </StackPanel>
                                                 </StackPanel>
                                                 <StackPanel Orientation="Horizontal">
                                                     <CheckBox x:Name="AutoStartToggle" Style="{StaticResource NexusTunToggleSwitch}" IsChecked="False" Click="AutoStartToggle_Click" VerticalAlignment="Center" Margin="0,0,12,0" />
                                                     <StackPanel>
-                                                        <TextBlock Text="اجرای خودکار همراه با روشن شدن ویندوز" FontSize="13" FontWeight="SemiBold" />
-                                                        <TextBlock Text="اجرای بی‌صدا در کنار ساعت ویندوز برای اتصال سریع‌تر." FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0" />
+                                                        <TextBlock Text="{DynamicResource Str_AutoStartTitle}" FontSize="13" FontWeight="SemiBold" />
+                                                        <TextBlock Text="{DynamicResource Str_AutoStartDesc}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
                                                     </StackPanel>
                                                 </StackPanel>
                                             </StackPanel>
@@ -1095,55 +1154,54 @@
                                       Visibility="{Binding IsChecked, ElementName=GamingTab, Converter={StaticResource BooleanToVisibilityConverter}}">
                                     <Border Style="{StaticResource NexusTunCard}" Padding="18" VerticalAlignment="Top">
                                         <StackPanel>
-                                            <TextBlock Text="حالت بازی  •  Gaming" FontSize="18" Foreground="#FFE298" FontWeight="Bold"/>
-                                            <TextBlock Text="از خانه Gaming را انتخاب کنید. اولین اتصال چند تنظیم را روی همین سرور مقایسه می‌کند. اندازه‌گیری با درخواست وب انجام می‌شود و پینگ خود بازی نیست." TextWrapping="Wrap" Foreground="#C3B5DC" Margin="0,6,0,12"/>
+                                            <TextBlock Text="{DynamicResource Str_GamingCardTitle}" FontSize="18" Foreground="#FFE298" FontWeight="Bold"/>
+                                            <TextBlock Text="{DynamicResource Str_GamingCardDesc}" TextWrapping="Wrap" Foreground="#C3B5DC" Margin="0,6,0,12"/>
                                             <DockPanel Margin="0,7">
                                                 <CheckBox DockPanel.Dock="Left" x:Name="GameUdp" Style="{StaticResource NexusTunToggleSwitch}" VerticalAlignment="Center" Margin="12,0"/>
                                                 <StackPanel>
-                                                    <TextBlock Text="پروفایل Shadowsocks" FontWeight="Bold"/>
-                                                    <TextBlock Text="فعال‌سازی UDP بومی و خاموش کردن UDP over TCP و Mux در این نشست" FontSize="12" TextWrapping="Wrap" Foreground="#BAAED2"/>
+                                                    <TextBlock Text="{DynamicResource Str_GameUdpTitle}" FontWeight="Bold"/>
+                                                    <TextBlock Text="{DynamicResource Str_GameUdpDesc}" FontSize="12" TextWrapping="Wrap" Foreground="#BAAED2"/>
                                                 </StackPanel>
                                             </DockPanel>
                                             <DockPanel Margin="0,7">
                                                 <CheckBox DockPanel.Dock="Left" x:Name="GameCore" Style="{StaticResource NexusTunToggleSwitch}" VerticalAlignment="Center" Margin="12,0"/>
                                                 <StackPanel>
-                                                    <TextBlock Text="انتخاب خودکار هسته و Stack" FontWeight="Bold"/>
-                                                    <TextBlock Text="مقایسهٔ Xray و sing-box برای Shadowsocks سازگار و بررسی پشته‌های TUN" FontSize="12" TextWrapping="Wrap" Foreground="#BAAED2"/>
+                                                    <TextBlock Text="{DynamicResource Str_GameCoreTitle}" FontWeight="Bold"/>
+                                                    <TextBlock Text="{DynamicResource Str_GameCoreDesc}" FontSize="12" TextWrapping="Wrap" Foreground="#BAAED2"/>
                                                 </StackPanel>
                                             </DockPanel>
                                             <DockPanel Margin="0,7">
                                                 <CheckBox DockPanel.Dock="Left" x:Name="GameMtu" Style="{StaticResource NexusTunToggleSwitch}" VerticalAlignment="Center" Margin="12,0"/>
                                                 <StackPanel>
-                                                    <TextBlock Text="انتخاب تطبیقی MTU" FontWeight="Bold"/>
-                                                    <TextBlock Text="مقایسهٔ ۱۲۸۰، ۱۳۶۰ و ۱۴۰۸ بر اساس تأخیر و پایداری پاسخ‌ها" FontSize="12" TextWrapping="Wrap" Foreground="#BAAED2"/>
+                                                    <TextBlock Text="{DynamicResource Str_GameMtuTitle}" FontWeight="Bold"/>
+                                                    <TextBlock Text="{DynamicResource Str_GameMtuDesc}" FontSize="12" TextWrapping="Wrap" Foreground="#BAAED2"/>
                                                 </StackPanel>
                                             </DockPanel>
                                             <DockPanel Margin="0,7">
                                                 <CheckBox DockPanel.Dock="Left" x:Name="GameRemember" Style="{StaticResource NexusTunToggleSwitch}" VerticalAlignment="Center" Margin="12,0"/>
                                                 <StackPanel>
-                                                    <TextBlock Text="حافظهٔ کیفیت شبکه" FontWeight="Bold"/>
-                                                    <TextBlock Text="استفاده از بهترین نتیجهٔ این سرور و شبکه تا هفت روز" FontSize="12" TextWrapping="Wrap" Foreground="#BAAED2"/>
+                                                    <TextBlock Text="{DynamicResource Str_GameRememberTitle}" FontWeight="Bold"/>
+                                                    <TextBlock Text="{DynamicResource Str_GameRememberDesc}" FontSize="12" TextWrapping="Wrap" Foreground="#BAAED2"/>
                                                 </StackPanel>
                                             </DockPanel>
                                             <DockPanel Margin="0,7">
                                                 <CheckBox DockPanel.Dock="Left" x:Name="GameLimit" Style="{StaticResource NexusTunToggleSwitch}" VerticalAlignment="Center" Margin="12,0"/>
                                                 <StackPanel>
-                                                    <TextBlock Text="محدودسازی دانلود پس‌زمینهٔ ویندوز" FontWeight="Bold"/>
-                                                    <TextBlock Text="درخواست سقف ۶۴ کیلوبایت بر ثانیه برای هر یک از BITS و Delivery Optimization تا قطع اتصال؛ اعمال آن به ویندوز بستگی دارد." FontSize="12" TextWrapping="Wrap" Foreground="#BAAED2"/>
+                                                    <TextBlock Text="{DynamicResource Str_GameLimitTitle}" FontWeight="Bold"/>
+                                                    <TextBlock Text="{DynamicResource Str_GameLimitDesc}" FontSize="12" TextWrapping="Wrap" Foreground="#BAAED2"/>
                                                 </StackPanel>
                                             </DockPanel>
-                                            <DockPanel Margin="0,7">
-                                                <CheckBox DockPanel.Dock="Left" x:Name="GameOnly" Style="{StaticResource NexusTunToggleSwitch}" VerticalAlignment="Center" Margin="12,0"/>
-                                                <StackPanel>
-                                                    <TextBlock Text="تونل اختصاصی بازی" FontWeight="Bold"/>
-                                                    <TextBlock Text="فقط برنامه‌های فهرست زیر از مسیر بازی عبور می‌کنند. بقیه مستقیم متصل می‌شوند. فایل اصلی بازی را هم اضافه کنید." FontSize="12" TextWrapping="Wrap" Foreground="#BAAED2"/>
-                                                </StackPanel>
-                                            </DockPanel>
-                                            <ListBox x:Name="GamePaths" FlowDirection="LeftToRight" MinHeight="44" MaxHeight="110" Background="#110D20" Foreground="#D7C6FC" BorderBrush="#46336C"/>
-                                            <WrapPanel Margin="0,10,0,0">
-                                                <Button Content="افزودن بازی" Click="AddGame_Click" Style="{StaticResource DarkPillButton}"/>
-                                                <Button Content="حذف انتخاب" Click="RemoveGame_Click" Style="{StaticResource DarkPillButton}" Margin="8,0"/>
-                                                <Button Content="ارزیابی مجدد در اتصال بعدی" Click="CalibrateGame_Click" Style="{StaticResource DarkPillButton}"/>
+                                            <Border Background="#130E24" BorderBrush="#2E234E" BorderThickness="1" CornerRadius="12" Padding="12,10" Margin="0,8,0,0">
+                                                <DockPanel>
+                                                    <Button DockPanel.Dock="Left" Content="{DynamicResource Str_GameSplitBtn}" Click="OpenSplitTunnelDialog_Click" Style="{StaticResource DarkPillButton}" Padding="12,6" VerticalAlignment="Center" Margin="12,0,0,0" />
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <TextBlock Text="{DynamicResource Str_GameSplitTitle}" FontWeight="Bold" />
+                                                        <TextBlock Text="{DynamicResource Str_GameSplitDesc}" FontSize="12" TextWrapping="Wrap" Foreground="#BAAED2" />
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </Border>
+                                            <WrapPanel Margin="0,12,0,0">
+                                                <Button Content="{DynamicResource Str_GameRecalibrateBtn}" Click="CalibrateGame_Click" Style="{StaticResource DarkPillButton}"/>
                                             </WrapPanel>
                                         </StackPanel>
                                     </Border>
@@ -1153,7 +1211,7 @@
                                     <StackPanel>
                                         <!-- 3. Core Basic Settings -->
                                         <Border x:Name="AdvancedSettingsCard" Style="{StaticResource NexusTunCard}" Margin="0,0,0,12" Padding="18">
-                                            <Expander Header="پارامترهای هسته و پروتکل‌ها" Style="{StaticResource VioletSection}" IsExpanded="True">
+                                            <Expander Header="{DynamicResource Str_AdvCoreHeader}" Style="{StaticResource VioletSection}" IsExpanded="True">
                                                 <StackPanel Margin="0,14,0,0">
                                                     <Grid Margin="0,0,0,14">
                                                         <Grid.ColumnDefinitions>
@@ -1164,11 +1222,11 @@
                                                             <ColumnDefinition Width="*" />
                                                         </Grid.ColumnDefinitions>
                                                         <StackPanel Grid.Column="0">
-                                                            <TextBlock Text="پورت محلی پراکسی" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" />
-                                                            <TextBox x:Name="CfgLocalPortBox" Style="{StaticResource NexusTunInputBox}" FlowDirection="LeftToRight" Text="10808" IsReadOnly="True" Height="36" ToolTip="پورت استاندارد ۱۰۸۰۸ است؛ در صورت تداخل، به‌صورت موقت روی پورت آزاد دیگری قرار می‌گیرد." />
+                                                            <TextBlock Text="{DynamicResource Str_AdvLocalPort}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                                                            <TextBox x:Name="CfgLocalPortBox" Style="{StaticResource NexusTunInputBox}" FlowDirection="LeftToRight" Text="10808" IsReadOnly="True" Height="36" ToolTip="{DynamicResource Str_AdvLocalPortTooltip}" />
                                                         </StackPanel>
                                                         <StackPanel Grid.Column="2">
-                                                            <TextBlock Text="سطح گزارش هسته" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                                                            <TextBlock Text="{DynamicResource Str_AdvLogLevel}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" />
                                                             <ComboBox x:Name="CfgLogLevelCombo">
                                                                 <ComboBoxItem Content="warning" />
                                                                 <ComboBoxItem Content="info" />
@@ -1178,9 +1236,9 @@
                                                             </ComboBox>
                                                         </StackPanel>
                                                         <StackPanel Grid.Column="4">
-                                                            <TextBlock Text="اثرانگشت TLS پیش‌فرض" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                                                            <TextBlock Text="{DynamicResource Str_AdvFingerprint}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" />
                                                             <ComboBox x:Name="CfgFingerprintCombo">
-                                                                <ComboBoxItem Content="پیش‌فرض" Tag="" />
+                                                                <ComboBoxItem Content="{DynamicResource Str_Default}" Tag="" />
                                                                 <ComboBoxItem Content="chrome" />
                                                                 <ComboBoxItem Content="firefox" />
                                                                 <ComboBoxItem Content="safari" />
@@ -1199,21 +1257,21 @@
                                                         <StackPanel Grid.Column="0">
                                                             <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
                                                                 <CheckBox x:Name="CfgUdpToggle" Style="{StaticResource NexusTunToggleSwitch}" IsChecked="True" VerticalAlignment="Center" Margin="0,0,10,0" />
-                                                                <TextBlock Text="فعال‌سازی ترافیک UDP" FontSize="12" VerticalAlignment="Center" />
+                                                                <TextBlock Text="{DynamicResource Str_AdvUdp}" FontSize="12" VerticalAlignment="Center" />
                                                             </StackPanel>
                                                             <StackPanel Orientation="Horizontal">
                                                                 <CheckBox x:Name="CfgRouteOnlyToggle" Style="{StaticResource NexusTunToggleSwitch}" IsChecked="False" VerticalAlignment="Center" Margin="0,0,10,0" />
-                                                                <TextBlock Text="محدودسازی Sniffing فقط به مسیریابی" FontSize="12" VerticalAlignment="Center" />
+                                                                <TextBlock Text="{DynamicResource Str_AdvRouteOnly}" FontSize="12" VerticalAlignment="Center" />
                                                             </StackPanel>
                                                         </StackPanel>
                                                         <StackPanel Grid.Column="2">
                                                             <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
                                                                 <CheckBox x:Name="CfgSniffingToggle" Style="{StaticResource NexusTunToggleSwitch}" IsChecked="True" VerticalAlignment="Center" Margin="0,0,10,0" />
-                                                                <TextBlock Text="تشخیص خودکار پروتکل — Sniffing" FontSize="12" VerticalAlignment="Center" />
+                                                                <TextBlock Text="{DynamicResource Str_AdvSniffing}" FontSize="12" VerticalAlignment="Center" />
                                                             </StackPanel>
                                                             <StackPanel Orientation="Horizontal">
                                                                 <CheckBox x:Name="CfgAllowLanToggle" Style="{StaticResource NexusTunToggleSwitch}" IsChecked="False" VerticalAlignment="Center" Margin="0,0,10,0" />
-                                                                <TextBlock Text="اشتراک اتصال در شبکه محلی — LAN" FontSize="12" VerticalAlignment="Center" />
+                                                                <TextBlock Text="{DynamicResource Str_AdvAllowLan}" FontSize="12" VerticalAlignment="Center" />
                                                             </StackPanel>
                                                         </StackPanel>
                                                     </Grid>
@@ -1222,7 +1280,7 @@
                                                         <StackPanel>
                                                             <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
                                                                 <CheckBox x:Name="CfgFragmentToggle" Style="{StaticResource NexusTunToggleSwitch}" IsChecked="False" VerticalAlignment="Center" Margin="0,0,10,0" />
-                                                                <TextBlock Text="فعال‌سازی Fragment برای عبور از فیلترینگ شدید SNI" FontSize="12.5" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center" />
+                                                                <TextBlock Text="{DynamicResource Str_AdvFragment}" FontSize="12.5" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center" />
                                                             </StackPanel>
                                                             <Grid>
                                                                 <Grid.ColumnDefinitions>
@@ -1232,7 +1290,7 @@
                                                                     <ColumnDefinition Width="*" />
                                                                 </Grid.ColumnDefinitions>
                                                                 <StackPanel Grid.Column="0">
-                                                                    <TextBlock Text="نوع پکت" FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,4" />
+                                                                    <TextBlock Text="{DynamicResource Str_AdvFragPackets}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,4" />
                                                                     <ComboBox x:Name="CfgFragPacketsCombo">
                                                                         <ComboBoxItem Content="tlshello" />
                                                                         <ComboBoxItem Content="1-3" />
@@ -1240,17 +1298,17 @@
                                                                     </ComboBox>
                                                                 </StackPanel>
                                                                 <StackPanel Grid.Column="2">
-                                                                    <TextBlock Text="طول قطعه" FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,4" />
+                                                                    <TextBlock Text="{DynamicResource Str_AdvFragLen}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,4" />
                                                                     <TextBox x:Name="CfgFragLenBox" Style="{StaticResource NexusTunInputBox}" FlowDirection="LeftToRight" Text="50-100" Height="36" />
                                                                 </StackPanel>
                                                                 <StackPanel Grid.Column="4">
-                                                                    <TextBlock Text="تاخیر میلی‌ثانیه" FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,4" />
+                                                                    <TextBlock Text="{DynamicResource Str_AdvFragDelay}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,4" />
                                                                     <TextBox x:Name="CfgFragDelayBox" Style="{StaticResource NexusTunInputBox}" FlowDirection="LeftToRight" Text="10-20" Height="36" />
                                                                 </StackPanel>
                                                                 <StackPanel Grid.Column="6">
-                                                                    <TextBlock Text="پروتکل Mux" FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,4" />
+                                                                    <TextBlock Text="{DynamicResource Str_AdvMux}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,4" />
                                                                     <ComboBox x:Name="CfgSboxMuxCombo">
-                                                                        <ComboBoxItem Content="غیرفعال" Tag="" />
+                                                                        <ComboBoxItem Content="{DynamicResource Str_Disabled}" Tag="" />
                                                                         <ComboBoxItem Content="h2mux" />
                                                                         <ComboBoxItem Content="smux" />
                                                                         <ComboBoxItem Content="yamux" />
@@ -1264,7 +1322,7 @@
                                         </Border>
                                         <!-- 4. TUN Mode Settings -->
                                         <Border Style="{StaticResource NexusTunCard}" Margin="0,0,0,12" Padding="18">
-                                            <Expander Header="کارت شبکهٔ مجازی و TUN" Style="{StaticResource VioletSection}" IsExpanded="False">
+                                            <Expander Header="{DynamicResource Str_AdvTunHeader}" Style="{StaticResource VioletSection}" IsExpanded="False">
                                                 <StackPanel Margin="0,14,0,0">
                                                     <Grid Margin="0,0,0,14">
                                                         <Grid.ColumnDefinitions>
@@ -1275,21 +1333,21 @@
                                                         <StackPanel Grid.Column="0">
                                                             <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
                                                                 <CheckBox x:Name="CfgTunAutoRoute" Style="{StaticResource NexusTunToggleSwitch}" IsChecked="True" VerticalAlignment="Center" Margin="0,0,10,0" />
-                                                                <TextBlock Text="مسیریابی خودکار TUN" FontSize="12" VerticalAlignment="Center" />
+                                                                <TextBlock Text="{DynamicResource Str_AdvTunAutoRoute}" FontSize="12" VerticalAlignment="Center" />
                                                             </StackPanel>
                                                             <StackPanel Orientation="Horizontal">
                                                                 <CheckBox x:Name="CfgTunLegacyProtect" Style="{StaticResource NexusTunToggleSwitch}" IsChecked="True" VerticalAlignment="Center" Margin="0,0,10,0" />
-                                                                <TextBlock Text="استفاده از موتور sing-box برای TUN" FontSize="12" VerticalAlignment="Center" />
+                                                                <TextBlock Text="{DynamicResource Str_AdvTunSingbox}" FontSize="12" VerticalAlignment="Center" />
                                                             </StackPanel>
                                                         </StackPanel>
                                                         <StackPanel Grid.Column="2">
                                                             <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
                                                                 <CheckBox x:Name="CfgTunStrictRoute" Style="{StaticResource NexusTunToggleSwitch}" IsChecked="True" VerticalAlignment="Center" Margin="0,0,10,0" />
-                                                                <TextBlock Text="جلوگیری از نشت ترافیک — Strict Route" FontSize="12" VerticalAlignment="Center" />
+                                                                <TextBlock Text="{DynamicResource Str_AdvTunStrictRoute}" FontSize="12" VerticalAlignment="Center" />
                                                             </StackPanel>
                                                             <StackPanel Orientation="Horizontal">
                                                                 <CheckBox x:Name="CfgTunIpv6" Style="{StaticResource NexusTunToggleSwitch}" IsChecked="False" VerticalAlignment="Center" Margin="0,0,10,0" />
-                                                                <TextBlock Text="فعال‌سازی آدرس IPv6 در کارت TUN" FontSize="12" VerticalAlignment="Center" />
+                                                                <TextBlock Text="{DynamicResource Str_AdvTunIpv6}" FontSize="12" VerticalAlignment="Center" />
                                                             </StackPanel>
                                                         </StackPanel>
                                                     </Grid>
@@ -1300,7 +1358,7 @@
                                                             <ColumnDefinition Width="*" />
                                                         </Grid.ColumnDefinitions>
                                                         <StackPanel Grid.Column="0">
-                                                            <TextBlock Text="پشته شبکه Stack" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                                                            <TextBlock Text="{DynamicResource Str_AdvTunStack}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" />
                                                             <ComboBox x:Name="CfgTunStackCombo">
                                                                 <ComboBoxItem Content="gvisor" />
                                                                 <ComboBoxItem Content="mixed" />
@@ -1308,7 +1366,7 @@
                                                             </ComboBox>
                                                         </StackPanel>
                                                         <StackPanel Grid.Column="2">
-                                                            <TextBlock Text="اندازه بسته MTU" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                                                            <TextBlock Text="{DynamicResource Str_AdvTunMtu}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" />
                                                             <ComboBox x:Name="CfgTunMtuCombo">
                                                                 <ComboBoxItem Content="1408" />
                                                                 <ComboBoxItem Content="1280" />
@@ -1317,21 +1375,21 @@
                                                             </ComboBox>
                                                         </StackPanel>
                                                         <StackPanel Grid.Column="4">
-                                                            <TextBlock Text="سیاست پینگ ICMP" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                                                            <TextBlock Text="{DynamicResource Str_AdvTunIcmp}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" />
                                                             <ComboBox x:Name="CfgTunIcmpCombo">
                                                                 <ComboBoxItem Content="rule" />
                                                                 <ComboBoxItem Content="direct" />
                                                             </ComboBox>
                                                         </StackPanel>
                                                     </Grid>
-                                                    <TextBlock Text="آدرس‌های مستثنی از TUN — با کاما جدا کنید" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                                                    <TextBlock Text="{DynamicResource Str_AdvTunExclude}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" />
                                                     <TextBox x:Name="CfgTunExcludeBox" Style="{StaticResource NexusTunInputBox}" Tag="192.168.1.0/24, 10.0.0.0/8" FlowDirection="LeftToRight" Height="36" />
                                                 </StackPanel>
                                             </Expander>
                                         </Border>
                                         <!-- 5. Core Type & System Proxy & Live Logs -->
                                         <Border Style="{StaticResource NexusTunCard}" Padding="18">
-                                            <Expander Header="انتخاب هسته، پروکسی سیستم و گزارش‌ها" Style="{StaticResource VioletSection}" IsExpanded="False">
+                                            <Expander Header="{DynamicResource Str_AdvCoreLogsHeader}" Style="{StaticResource VioletSection}" IsExpanded="False">
                                                 <StackPanel Margin="0,14,0,0">
                                                     <TextBlock x:Name="CoreDiagnosticsText" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,12" />
                                                     <Grid Margin="0,0,0,14">
@@ -1370,15 +1428,15 @@
                                                             <ColumnDefinition Width="*" />
                                                         </Grid.ColumnDefinitions>
                                                         <StackPanel Grid.Column="0">
-                                                            <TextBlock Text="آدرس تست پینگ واقعی" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                                                            <TextBlock Text="{DynamicResource Str_AdvPingUrl}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" />
                                                             <TextBox x:Name="CfgPingUrlBox" Style="{StaticResource NexusTunInputBox}" FlowDirection="LeftToRight" Text="https://www.gstatic.com/generate_204" Height="36" />
                                                         </StackPanel>
                                                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Bottom" Height="36">
                                                             <CheckBox x:Name="CfgNotProxyLocalToggle" Style="{StaticResource NexusTunToggleSwitch}" IsChecked="True" VerticalAlignment="Center" Margin="0,0,10,0" />
-                                                            <TextBlock Text="عبور ندادن شبکه محلی از پراکسی سیستم" FontSize="12" VerticalAlignment="Center" />
+                                                            <TextBlock Text="{DynamicResource Str_AdvNotProxyLocal}" FontSize="12" VerticalAlignment="Center" />
                                                         </StackPanel>
                                                     </Grid>
-                                                    <TextBlock Text="گزارش زنده هسته (Xray / sing-box / TunAutoPilot)" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,6" />
+                                                    <TextBlock Text="{DynamicResource Str_AdvLiveLogsLabel}" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,6" />
                                                     <Border Background="#090712" BorderBrush="#261F42" BorderThickness="1" CornerRadius="10" Padding="8">
                                                         <TextBox x:Name="CoreLogsBox"
                                                                  Height="120"
@@ -1413,15 +1471,15 @@
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Grid.Column="0"
                                            x:Name="SettingsSaveToast" TextWrapping="Wrap"
-                                           Text="ذخیرهٔ تنظیمات، اتصال فعال را دوباره برقرار می‌کند."
+                                           Text="{DynamicResource Str_SettingsSaveHint}"
                                            FontSize="11.5"
                                            Foreground="{StaticResource TextMutedBrush}"
                                            VerticalAlignment="Center"
                                            Margin="0,0,12,0" />
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Button Style="{StaticResource DarkPillButton}" Padding="12,7" Margin="0,0,8,0" Click="CheckUpdates_Click"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconDown}" Width="15" Height="15" Stroke="#CBB2FF" /><TextBlock Text="بررسی آپدیت" VerticalAlignment="Center" Margin="8,0,8,0" /></StackPanel></Button>
-                                    <Button Style="{StaticResource DarkPillButton}" Padding="12,7" Margin="0,0,8,0"  Click="RecoverNetwork_Click"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconReload}" Width="15" Height="15" Stroke="#CBB2FF" /><TextBlock Text="بازیابی اضطراری شبکه" VerticalAlignment="Center" Margin="8,0,8,0" /></StackPanel></Button>
-                                    <Button Style="{StaticResource PurplePillButton}" Padding="18,8"  Click="SaveAllCoreSettings_Click"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconCheck}" Width="15" Height="15" Stroke="#CBB2FF" /><TextBlock Text="ذخیره و اعمال تنظیمات" VerticalAlignment="Center" Margin="8,0,8,0" /></StackPanel></Button>
+                                    <Button Style="{StaticResource DarkPillButton}" Padding="12,7" Margin="0,0,8,0" Click="CheckUpdates_Click"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconDown}" Width="15" Height="15" Stroke="#CBB2FF" /><TextBlock Text="{DynamicResource Str_CheckUpdatesBtn}" VerticalAlignment="Center" Margin="8,0,8,0" /></StackPanel></Button>
+                                    <Button Style="{StaticResource DarkPillButton}" Padding="12,7" Margin="0,0,8,0"  Click="RecoverNetwork_Click"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconReload}" Width="15" Height="15" Stroke="#CBB2FF" /><TextBlock Text="{DynamicResource Str_RecoverNetworkBtn}" VerticalAlignment="Center" Margin="8,0,8,0" /></StackPanel></Button>
+                                    <Button Style="{StaticResource PurplePillButton}" Padding="18,8"  Click="SaveAllCoreSettings_Click"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconCheck}" Width="15" Height="15" Stroke="#CBB2FF" /><TextBlock Text="{DynamicResource Str_SaveAllSettingsBtn}" VerticalAlignment="Center" Margin="8,0,8,0" /></StackPanel></Button>
                                 </StackPanel>
                             </Grid>
                         </Border>

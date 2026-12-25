@@ -44,6 +44,43 @@ public static partial class ServerRemarkParser
         ["UN"] = "بین‌المللی"
     };
 
+    private static readonly Dictionary<string, string> CountryNamesEn = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["FR"] = "France",
+        ["DE"] = "Germany",
+        ["NL"] = "Netherlands",
+        ["US"] = "United States",
+        ["FI"] = "Finland",
+        ["TR"] = "Turkey",
+        ["AE"] = "UAE",
+        ["GB"] = "United Kingdom",
+        ["UK"] = "United Kingdom",
+        ["CA"] = "Canada",
+        ["SG"] = "Singapore",
+        ["JP"] = "Japan",
+        ["SE"] = "Sweden",
+        ["CH"] = "Switzerland",
+        ["AT"] = "Austria",
+        ["PL"] = "Poland",
+        ["IR"] = "Iran",
+        ["RU"] = "Russia",
+        ["IT"] = "Italy",
+        ["ES"] = "Spain",
+        ["AU"] = "Australia",
+        ["HK"] = "Hong Kong",
+        ["UN"] = "Global"
+    };
+
+    public static string GetLocalizedCountryName(string? countryCode)
+    {
+        var code = string.IsNullOrWhiteSpace(countryCode) ? "UN" : countryCode.Trim().ToUpperInvariant();
+        if (AppLanguage.IsEnglish)
+        {
+            return CountryNamesEn.TryGetValue(code, out var en) ? en : "Global";
+        }
+        return CountryNamesFa.TryGetValue(code, out var fa) ? fa : "بین‌المللی";
+    }
+
     private static readonly HashSet<string> DummyAddresses = new(StringComparer.OrdinalIgnoreCase)
     {
         "", "0.0.0.0", "127.0.0.1", "::", "::1", "localhost", "1.1.1.1"
@@ -84,7 +121,7 @@ public static partial class ServerRemarkParser
         var input = (rawRemark ?? string.Empty).Trim();
         if (string.IsNullOrEmpty(input))
         {
-            return new ParsedServerMeta("Server", "UN", "بین‌المللی", false);
+            return new ParsedServerMeta("Server", "UN", GetLocalizedCountryName("UN"), false);
         }
 
         var flags = ExtractRegionalIndicatorFlags(input);
@@ -135,7 +172,7 @@ public static partial class ServerRemarkParser
             isIranTunnel = true;
         }
 
-        var countryFa = CountryNamesFa.TryGetValue(countryCode, out var fa) ? fa : "بین‌المللی";
+        var countryFa = GetLocalizedCountryName(countryCode);
         if (string.IsNullOrWhiteSpace(cleaned))
         {
             cleaned = $"NEXUSTUN-{countryCode}";

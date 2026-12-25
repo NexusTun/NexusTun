@@ -8,6 +8,7 @@ using ServiceLib.Handler.Data;
 using ServiceLib.Handler.SysProxy;
 using ServiceLib.Manager;
 using ServiceLib.Models.Configs;
+using ServiceLib.Models.CoreConfigs;
 using ServiceLib.Models.Entities;
 
 namespace NexusTun.Core;
@@ -26,8 +27,9 @@ public sealed record ConnectionAttemptResult(
 /// </summary>
 public sealed partial class NexusTunConnectionService
 {
-    public const string TunBlockedFallbackWarning =
-        "حالت TUN روی این سیستم فعال نشد (عدم دسترسی Admin یا محدودیت درایور سیستم) و اتصال به‌صورت خودکار روی حالت Proxy برقرار شد. توجه: در حالت Proxy همه نرم‌افزارها تونل نمی‌شوند.";
+    public static string TunBlockedFallbackWarning => AppLanguage.T(
+        "حالت TUN روی این سیستم فعال نشد (عدم دسترسی Admin یا محدودیت درایور سیستم) و اتصال به‌صورت خودکار روی حالت Proxy برقرار شد. توجه: در حالت Proxy همه نرم‌افزارها تونل نمی‌شوند.",
+        "TUN mode could not start on this PC (missing Admin rights or driver restriction) and automatically fell back to System Proxy. Note: System Proxy does not tunnel all apps.");
 
     private readonly TunAutoPilot _tunAutoPilot = new();
     private readonly SmartDnsManager _dnsManager = new();
@@ -41,10 +43,15 @@ public sealed partial class NexusTunConnectionService
     public bool TunTrafficBlocked => _killSwitch != null && IsTunActive &&
         (!CoreManager.Instance.IsMainProcessRunning ||
          (_protectedTunHasPreCore && !CoreManager.Instance.IsPreProcessRunning));
-    public const string RecoveryWarning = "بازیابی شبکه کامل نشد. با دسترسی مدیر دوباره بازیابی شبکه را اجرا کنید.";
+    public static string RecoveryWarning => AppLanguage.T(
+        "بازیابی شبکه کامل نشد. با دسترسی مدیر دوباره بازیابی شبکه را اجرا کنید.",
+        "Network recovery did not complete. Please run Network Recovery again as Administrator.");
 
     public bool IsConnected { get; private set; }
     public bool IsTunActive { get; private set; }
+    public SplitTunnelOptions? ActiveSplitTunnel { get; private set; }
+    public bool IsSplitTunnelActive => IsTunActive && ActiveSplitTunnel is { IsActive: true };
+    public bool IsSplitIncludeActive => IsSplitTunnelActive && ActiveSplitTunnel!.Mode == SplitTunnelMode.Include;
     public string? ActiveProfileId { get; private set; }
     public int ActiveLocalPort { get; private set; } = NexusTunBootstrap.DefaultNexusTunLocalPort;
 
@@ -81,7 +88,7 @@ public sealed partial class NexusTunConnectionService
         bool enableAutoDns,
         string? preConnectDirectIp = null,
         Action<string>? onProgress = null,
-        CancellationToken ct = default, GamingOptions? gaming = null, bool useTunKillSwitch = false)
+        CancellationToken ct = default, GamingOptions? gaming = null, bool useTunKillSwitch = false, SplitTunnelOptions? splitTunnel = null)
     {
         await _transition.WaitAsync(ct).ConfigureAwait(false);
         try
@@ -89,23 +96,27 @@ public sealed partial class NexusTunConnectionService
             ConnectionAttemptResult result;
             try
             {
-                result = await ConnectCoreAsync(serverIndexId, wantTunMode, enableAutoTunFallback, enableAutoDns, onProgress, ct, gaming, wantTunMode && gaming == null && useTunKillSwitch);
+                var activeSplit = wantTunMode && splitTunnel is { IsActive: true } ? splitTunnel : null;
+                var effectiveKillSwitch = wantTunMode && gaming == null && activeSplit == null && useTunKillSwitch;
+                result = await ConnectCoreAsync(serverIndexId, wantTunMode, enableAutoTunFallback, enableAutoDns, onProgress, ct, gaming, effectiveKillSwitch, activeSplit);
                 ct.ThrowIfCancellationRequested();
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
-                result = new(false, false, false, -1, ActiveLocalPort, "اتصال لغو شد.");
+                result = new(false, false, false, -1, ActiveLocalPort, AppLanguage.T("اتصال لغو شد.", "Connection canceled."));
             }
             catch (Exception ex)
             {
                 Logging.SaveLog("NexusTun.Connect", ex);
-                result = new(false, false, false, -1, ActiveLocalPort, $"خطای اتصال: {ex.Message}");
+                result = new(false, false, false, -1, ActiveLocalPort, AppLanguage.T($"خطای اتصال: {ex.Message}", $"Connection error: {ex.Message}"));
             }
             if (!result.Success && !await StopCoreAndRestoreAsync())
                 return result with { WarningBanner = RecoveryWarning };
             if (result.Success && result.ActiveLocalPort != NexusTunBootstrap.DefaultNexusTunLocalPort)
             {
-                var notice = $"پورت پیش‌فرض {NexusTunBootstrap.DefaultNexusTunLocalPort} یا یکی از پورت‌های وابسته درگیر است. پورت موقت این اتصال: {result.ActiveLocalPort} (در اتصال بعدی دوباره پورت پیش‌فرض بررسی می‌شود).";
+                var notice = AppLanguage.T(
+                    $"پورت پیش‌فرض {NexusTunBootstrap.DefaultNexusTunLocalPort} یا یکی از پورت‌های وابسته درگیر است. پورت موقت این اتصال: {result.ActiveLocalPort} (در اتصال بعدی دوباره پورت پیش‌فرض بررسی می‌شود).",
+                    $"Default port {NexusTunBootstrap.DefaultNexusTunLocalPort} (or a companion port) is busy. Temporary port for this session: {result.ActiveLocalPort} (default port will be retried next time).");
                 result = result with { WarningBanner = string.IsNullOrEmpty(result.WarningBanner)
                     ? notice : $"{result.WarningBanner}\n{notice}" };
             }
@@ -115,20 +126,22 @@ public sealed partial class NexusTunConnectionService
     }
 
     private async Task<ConnectionAttemptResult> ConnectCoreAsync(string serverIndexId, bool wantTunMode,
-        bool enableAutoTunFallback, bool enableAutoDns, Action<string>? onProgress, CancellationToken ct, GamingOptions? gaming, bool useTunKillSwitch)
+        bool enableAutoTunFallback, bool enableAutoDns, Action<string>? onProgress, CancellationToken ct, GamingOptions? gaming, bool useTunKillSwitch, SplitTunnelOptions? splitTunnel)
     {
         if (!await InitializeCoreAsync())
             return new(false, false, false, -1, 0, RecoveryWarning);
         ct.ThrowIfCancellationRequested();
 
         ActiveGamingProfile = null;
+        ActiveSplitTunnel = null;
         gaming?.Validate();
-        var config = gaming == null && !useTunKillSwitch ? ConfigState.Instance.Current : JsonUtils.DeepCopy(ConfigState.Instance.Current)!;
+        var splitSpec = splitTunnel?.ToCoreSpec();
+        var config = gaming == null && !useTunKillSwitch && splitSpec == null ? ConfigState.Instance.Current : JsonUtils.DeepCopy(ConfigState.Instance.Current)!;
         if (gaming != null) config.TunModeItem.EnableIPv6Address = false;
         var node = await ConfigDbQuery.GetProfileItem(serverIndexId);
         if (node is null)
         {
-            return new ConnectionAttemptResult(false, false, false, -1, 0, "سرور انتخاب‌شده در دیتابیس یافت نشد.");
+            return new ConnectionAttemptResult(false, false, false, -1, 0, AppLanguage.T("سرور انتخاب‌شده در دیتابیس یافت نشد.", "Selected server was not found in the database."));
         }
 
         // Release previous protection only after its core and network settings are restored.
@@ -149,23 +162,24 @@ public sealed partial class NexusTunConnectionService
         AppManager.Instance.RuntimeLocalPort = null;
         var cleanPort = SelectLocalPort(IsPortBlockBusy);
         if (cleanPort != NexusTunBootstrap.DefaultNexusTunLocalPort)
-            onProgress?.Invoke($"در حال اتصال با پورت موقت {cleanPort}…");
+            onProgress?.Invoke(AppLanguage.T($"در حال اتصال با پورت موقت {cleanPort}…", $"Connecting on temporary port {cleanPort}…"));
         AppManager.Instance.RuntimeLocalPort = cleanPort;
         ActiveLocalPort = cleanPort;
 
         if (enableAutoDns || useTunKillSwitch)
         {
             _dnsManager.ApplyCoreAntiCensorshipDns(config);
-            onProgress?.Invoke("در حال بررسی DNS دامنهٔ سرور...");
+            onProgress?.Invoke(AppLanguage.T("در حال بررسی DNS دامنهٔ سرور...", "Resolving server domain DNS..."));
             var source = await EndpointDns.ResolveAsync(node, !useTunKillSwitch && config.TunModeItem.EnableIPv6Address, ct);
-            if (source != null) AppendLog($"DNS دامنهٔ سرور: {source}");
+            if (source != null) AppendLog(AppLanguage.T($"DNS دامنهٔ سرور: {source}", $"Server domain DNS: {source}"));
             ct.ThrowIfCancellationRequested();
-            if (!useTunKillSwitch && Utils.IsAdministrator() && gaming?.GamesOnly != true)
+            var isIncludeSplit = (splitSpec is { IsExclude: false }) || gaming?.GamesOnly == true;
+            if (!useTunKillSwitch && Utils.IsAdministrator() && !isIncludeSplit)
             {
-                onProgress?.Invoke("تنظیم خودکار DNS سیستم (خارجی + شکن/الکترو/زیرساخت)...");
+                onProgress?.Invoke(AppLanguage.T("تنظیم خودکار DNS سیستم (خارجی + شکن/الکترو/زیرساخت)...", "Applying Smart System DNS..."));
                 if (!await _dnsManager.ApplyWindowsNicDnsAsync(ct))
                 {
-                    AppendLog("اعمال DNS کارت شبکه انجام نشد.");
+                    AppendLog(AppLanguage.T("اعمال DNS کارت شبکه انجام نشد.", "Failed to apply adapter DNS."));
                     if (!await _dnsManager.RestoreNetworkIfDirtyAsync())
                         return new(false, false, false, -1, cleanPort, RecoveryWarning);
                 }
@@ -175,7 +189,7 @@ public sealed partial class NexusTunConnectionService
         config.IndexId = node.IndexId;
 
         if (gaming != null)
-            return await ConnectGamingAsync(config, node, cleanPort, gaming, onProgress, ct);
+            return await ConnectGamingAsync(config, node, cleanPort, gaming, splitTunnel, onProgress, ct);
 
         // Branch A: Smart TUN Mode
         if (wantTunMode)
@@ -192,7 +206,9 @@ public sealed partial class NexusTunConnectionService
                     if (node.ConfigType is EConfigType.Custom or EConfigType.Outbound or EConfigType.PolicyGroup or EConfigType.ProxyChain
                         || !System.Net.IPAddress.TryParse(node.Address, out var address)
                         || address.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork || node.Port is < 1 or > 65535)
-                        return new(false, false, false, -1, cleanPort, "Kill Switch برای این اتصال به یک سرور IPv4 نیاز دارد.");
+                        return new(false, false, false, -1, cleanPort, AppLanguage.T(
+                            "Kill Switch برای این اتصال به یک سرور IPv4 نیاز دارد.",
+                            "Kill Switch requires an IPv4 server endpoint."));
 
                     config.TunModeItem.RouteExcludeAddress = [];
                     config.Inbound.First().AllowLANConn = false;
@@ -203,14 +219,16 @@ public sealed partial class NexusTunConnectionService
                 {
                     _killSwitch?.SetTunnel(null);
                     ct.ThrowIfCancellationRequested();
-                    onProgress?.Invoke($"راه‌اندازی TUN: \u2066{profile.DisplayName}\u2069…");
+                    onProgress?.Invoke(AppLanguage.T(
+                        $"راه‌اندازی TUN: \u2066{TunAutoPilot.GetLocalizedDisplayName(profile)}\u2069…",
+                        $"Starting TUN: {TunAutoPilot.GetLocalizedDisplayName(profile)}…"));
                     AppendLog($"[TunAutoPilot] Testing TUN profile: {profile.Id} (LegacyProtect={profile.EnableLegacyProtect}, Stack={profile.Stack}, MTU={profile.Mtu})");
 
                     TunAutoPilot.ApplyProfileToConfig(config, useTunKillSwitch ? profile with { AutoRoute = true, StrictRoute = true } : profile);
                     config.SystemProxyItem.SysProxyType = ESysProxyType.ForcedClear;
-                    if (!useTunKillSwitch) await ConfigTextHandler.SaveConfig();
+                    if (!useTunKillSwitch && splitSpec == null) await ConfigTextHandler.SaveConfig();
 
-                    var started = await StartCoreInternalAsync(config, node, enableSysProxy: false);
+                    var started = await StartCoreInternalAsync(config, node, enableSysProxy: false, splitTunnel: splitSpec);
                     if (!started.Ok)
                     {
                         AppendLog($"[TunAutoPilot] {profile.Id} failed to build/start: {started.Error}");
@@ -242,7 +260,7 @@ public sealed partial class NexusTunConnectionService
                     FlushWindowsDnsCacheQuietly();
 
                     var tunPing = await MeasureConnectionAsync(cleanPort, ct);
-                    if (tunPing > 0 && (profile.AutoRoute || useTunKillSwitch))
+                    if (tunPing > 0 && (profile.AutoRoute || useTunKillSwitch) && splitSpec is not { IsExclude: false })
                     {
                         // The local proxy probe alone cannot confirm that Windows traffic traverses TUN.
                         tunPing = await MeasureConnectionAsync(null, ct);
@@ -252,12 +270,20 @@ public sealed partial class NexusTunConnectionService
 
                     if (tunPing > 0)
                     {
-                        _tunAutoPilot.SaveWorkingProfile(profile.Id);
+                        if (splitSpec == null) _tunAutoPilot.SaveWorkingProfile(profile.Id);
                         IsConnected = true;
                         IsTunActive = true;
+                        ActiveSplitTunnel = splitSpec != null ? splitTunnel : null;
                         ActiveProfileId = node.IndexId;
                         AppendLog($"[TunAutoPilot] TUN connected & verified! ({profile.Id}, {tunPing}ms)");
-                        return new ConnectionAttemptResult(true, true, false, tunPing, cleanPort, $"متصل و ایمن — \u2066TUN • {profile.Stack.ToUpperInvariant()}\u2069");
+                        var statusMsg = splitSpec != null
+                            ? (splitSpec.IsExclude
+                                ? AppLanguage.T("متصل — تونل اختصاصی (به‌جز انتخابی‌ها)", "Connected — Split Tunnel (Exclude)")
+                                : AppLanguage.T("متصل — تونل اختصاصی برنامه‌ها", "Connected — Split Tunnel (Include)"))
+                            : AppLanguage.T(
+                                $"متصل و ایمن — \u2066TUN • {profile.Stack.ToUpperInvariant()}\u2069",
+                                $"Connected & Secure — TUN • {profile.Stack.ToUpperInvariant()}");
+                        return new ConnectionAttemptResult(true, true, false, tunPing, cleanPort, statusMsg);
                     }
 
                     AppendLog($"[TunAutoPilot] {profile.Id} tunnel health check failed. Trying next fallback...");
@@ -273,7 +299,9 @@ public sealed partial class NexusTunConnectionService
             // Stage 4: Graceful Fallback to System Proxy
             if (enableAutoTunFallback && !useTunKillSwitch)
             {
-                onProgress?.Invoke("TUN فعال نشد — در حال سوییچ خودکار به حالت Proxy...");
+                onProgress?.Invoke(AppLanguage.T(
+                    "TUN فعال نشد — در حال سوییچ خودکار به حالت Proxy...",
+                    "TUN failed to start — falling back to System Proxy..."));
                 var proxyFallback = await ConnectProxyModeAsync(config, node, cleanPort, ct);
                 if (proxyFallback.Success)
                 {
@@ -286,19 +314,27 @@ public sealed partial class NexusTunConnectionService
 
                 return new ConnectionAttemptResult(
                     false, false, true, -1, cleanPort,
-                    "اتصال به این سرور برقرار نشد (سرور در دسترس نیست یا پورت مسدود است).",
+                    AppLanguage.T(
+                        "اتصال به این سرور برقرار نشد (سرور در دسترس نیست یا پورت مسدود است).",
+                        "Could not connect to this server (unreachable or port blocked)."),
                     TunBlockedFallbackWarning);
             }
 
             return new ConnectionAttemptResult(
                 false, false, false, -1, cleanPort,
                 Utils.IsAdministrator()
-                    ? "راه‌اندازی TUN با این سرور ناموفق بود. جزئیات در لاگ تنظیمات پیشرفته ثبت شد."
-                    : "برای اتصال در حالت TUN، برنامه باید با دسترسی Administrator اجرا شود.");
+                    ? AppLanguage.T(
+                        "راه‌اندازی TUN با این سرور ناموفق بود. جزئیات در لاگ تنظیمات پیشرفته ثبت شد.",
+                        "Failed to start TUN with this server. See the log in Settings for details.")
+                    : AppLanguage.T(
+                        "برای اتصال در حالت TUN، برنامه باید با دسترسی Administrator اجرا شود.",
+                        "Administrator privileges are required to connect in TUN mode."));
         }
 
         // Branch B: Standard Proxy Mode
-        onProgress?.Invoke($"در حال اتصال به {node.Remarks} (حالت Proxy)...");
+        onProgress?.Invoke(AppLanguage.T(
+            $"در حال اتصال به {node.Remarks} (حالت Proxy)...",
+            $"Connecting to {node.Remarks} (Proxy mode)..."));
         return await ConnectProxyModeAsync(config, node, cleanPort, ct);
     }
 
@@ -311,7 +347,7 @@ public sealed partial class NexusTunConnectionService
         var started = await StartCoreInternalAsync(config, node, enableSysProxy: true);
         if (!started.Ok)
         {
-            return new ConnectionAttemptResult(false, false, false, -1, localPort, $"خطا در اجرای هسته: {started.Error}");
+            return new ConnectionAttemptResult(false, false, false, -1, localPort, AppLanguage.T($"خطا در اجرای هسته: {started.Error}", $"Core startup error: {started.Error}"));
         }
 
         await Task.Delay(700, ct);
@@ -327,23 +363,27 @@ public sealed partial class NexusTunConnectionService
                 AppendLog($"Proxy port {localPort} became unavailable. Retrying on {next}.");
                 return await ConnectProxyModeAsync(config, node, next, ct, retryPortConflict: false);
             }
-            return new ConnectionAttemptResult(false, false, false, -1, localPort, "پروسس هسته بلافاصله پس از اجرا بسته شد (تنظیمات کانفیگ یا پورت را بررسی کنید).");
+            return new ConnectionAttemptResult(false, false, false, -1, localPort, AppLanguage.T(
+                "پروسس هسته بلافاصله پس از اجرا بسته شد (تنظیمات کانفیگ یا پورت را بررسی کنید).",
+                "Core process exited immediately after starting (check config or port settings)."));
         }
 
         var ping = await MeasureConnectionAsync(localPort, ct);
         if (ping <= 0)
         {
             await CoreManager.Instance.CoreStop();
-            return new ConnectionAttemptResult(false, false, false, -1, localPort, "سرور انتخاب‌شده پاسخ نداد (Timeout). سرور دیگری انتخاب کنید.");
+            return new ConnectionAttemptResult(false, false, false, -1, localPort, AppLanguage.T(
+                "سرور انتخاب‌شده پاسخ نداد (Timeout). سرور دیگری انتخاب کنید.",
+                "Selected server did not respond (Timeout). Try another server."));
         }
 
         IsConnected = true;
         IsTunActive = false;
         ActiveProfileId = node.IndexId;
-        return new ConnectionAttemptResult(true, false, false, ping, localPort, "متصل (حالت Proxy)");
+        return new ConnectionAttemptResult(true, false, false, ping, localPort, AppLanguage.T("متصل (حالت Proxy)", "Connected (Proxy mode)"));
     }
 
-    private async Task<(bool Ok, string? Error)> StartCoreInternalAsync(Config config, ProfileItem node, bool enableSysProxy, string[]? paths = null)
+    private async Task<(bool Ok, string? Error)> StartCoreInternalAsync(Config config, ProfileItem node, bool enableSysProxy, SplitTunnelSpec? splitTunnel = null)
     {
         try
         {
@@ -352,20 +392,20 @@ public sealed partial class NexusTunConnectionService
             if (!allResult.Success || allResult.MainResult.Context is null)
             {
                 var err = string.Join(" | ", allResult.CombinedValidatorResult.Errors);
-                return (false, string.IsNullOrWhiteSpace(err) ? "تنظیمات کانفیگ نامعتبر است." : err);
+                return (false, string.IsNullOrWhiteSpace(err) ? AppLanguage.T("تنظیمات کانفیگ نامعتبر است.", "Invalid server configuration.") : err);
             }
 
-            if (paths is { Length: > 0 })
+            if (splitTunnel is { HasEntries: true })
             {
                 var tun = allResult.PreSocksResult?.Context ?? allResult.MainResult.Context;
                 if (!tun.IsTunEnabled || tun.RunCoreType != ECoreType.sing_box)
-                    return (false, "تونل اختصاصی به sing-box نیاز دارد.");
-                tun.GamingPaths = paths;
+                    return (false, AppLanguage.T("تونل اختصاصی برنامه‌ها به هسته TUN در sing-box نیاز دارد.", "Per-app Split Tunneling requires the sing-box TUN core."));
+                tun.SplitTunnel = splitTunnel;
             }
             await CoreManager.Instance.LoadCore(allResult.MainResult.Context, allResult.PreSocksResult?.Context);
             WindowsProxyBackup.Save();
             if (!await SysProxyHandler.UpdateSysProxy(config, !enableSysProxy))
-                return (false, "اعمال تنظیمات پروکسی ویندوز انجام نشد.");
+                return (false, AppLanguage.T("اعمال تنظیمات پروکسی ویندوز انجام نشد.", "Failed to apply Windows system proxy settings."));
             return (true, null);
         }
         catch (Exception ex)
@@ -382,7 +422,7 @@ public sealed partial class NexusTunConnectionService
         {
             if (!isBusy(candidate)) return candidate;
         }
-        throw new IOException("پورت آزاد برای اجرای هسته یافت نشد.");
+        throw new IOException(AppLanguage.T("پورت آزاد برای اجرای هسته یافت نشد.", "No free local port available for the core."));
     }
 
     private static bool IsPortBlockBusy(int basePort)
@@ -419,7 +459,7 @@ public sealed partial class NexusTunConnectionService
 
             if (!IsOurCoreProcessAlive())
             {
-                return (false, "پروسس اصلی هسته متوقف شد.");
+                return (false, AppLanguage.T("پروسس اصلی هسته متوقف شد.", "Main core process stopped."));
             }
 
             if (expectSingboxPre && !IsOurSpecificBinProcessAlive("sing-box", Path.Combine(AppContext.BaseDirectory, "bin", "sing_box")))
@@ -427,7 +467,7 @@ public sealed partial class NexusTunConnectionService
                 // Note: if the node itself runs on sing-box single-process TUN, PreSocks isn't separate, which is fine as long as sing-box is alive
                 if (!IsOurSpecificBinProcessAlive("xray", Path.Combine(AppContext.BaseDirectory, "bin", "xray")))
                 {
-                    return (false, "پروسس TUN متوقف شد.");
+                    return (false, AppLanguage.T("پروسس TUN متوقف شد.", "TUN process stopped."));
                 }
             }
 
@@ -445,7 +485,7 @@ public sealed partial class NexusTunConnectionService
             await Task.Delay(350, ct);
         }
 
-        return (false, "کارت شبکه مجازی Wintun در ویندوز فعال نشد (Timeout).");
+        return (false, AppLanguage.T("کارت شبکه مجازی Wintun در ویندوز فعال نشد (Timeout).", "Wintun virtual network adapter did not come up (Timeout)."));
     }
 
     private bool IsOurCoreProcessAlive()
@@ -567,6 +607,7 @@ public sealed partial class NexusTunConnectionService
     private async Task<bool> StopCoreAndRestoreAsync()
     {
         ActiveGamingProfile = null;
+        ActiveSplitTunnel = null;
         var stopped = _bandwidth.Restore();
         try { await CoreManager.Instance.CoreStop(); }
         catch (Exception ex)
@@ -602,7 +643,7 @@ public sealed partial class NexusTunConnectionService
     }
 
     public async Task<string> RecoverNetworkAsync() => await DisconnectAsync()
-        ? "توقف هسته و بررسی بازیابی DNS و پروکسی انجام شد."
+        ? AppLanguage.T("توقف هسته و بررسی بازیابی DNS و پروکسی انجام شد.", "Core stopped and Windows DNS/Proxy settings restored.")
         : RecoveryWarning;
 
     public async Task<bool> SetAutoStartupAsync(bool enabled)

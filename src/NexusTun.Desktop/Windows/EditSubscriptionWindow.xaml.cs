@@ -1,4 +1,5 @@
 using System.Windows;
+using NexusTun.Desktop.Localization;
 
 namespace NexusTun.Desktop.Windows;
 
@@ -25,7 +26,9 @@ public partial class EditSubscriptionWindow : Window
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
             (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
         {
-            ErrorText.Text = "لینک اشتراک معتبر نیست. لینک باید با https:// یا http:// شروع شود.";
+            ErrorText.Text = Loc.T(
+                "لینک اشتراک معتبر نیست. لینک باید با https:// یا http:// شروع شود.",
+                "Invalid subscription URL. It must start with https:// or http://.");
             ErrorText.Visibility = Visibility.Visible;
             return;
         }

@@ -1,4 +1,5 @@
 using System.Windows;
+using NexusTun.Desktop.Localization;
 
 namespace NexusTun.Desktop.Windows;
 
@@ -44,7 +45,9 @@ public partial class AddSingleConfigWindow : Window
     {
         if (string.IsNullOrWhiteSpace(ConfigUriBox.Text))
         {
-            ErrorText.Text = "لطفاً ابتدا لینک کانفیگ را وارد یا از کلیپ‌بورد جای‌گذاری کنید.";
+            ErrorText.Text = Loc.T(
+                "لطفاً ابتدا لینک کانفیگ را وارد یا از کلیپ‌بورد جای‌گذاری کنید.",
+                "Please enter or paste a subscription or config link first.");
             ErrorText.Visibility = Visibility.Visible;
             return;
         }

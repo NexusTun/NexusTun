@@ -1,0 +1,262 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <FlowDirection x:Key="AppFlowDirection">RightToLeft</FlowDirection>
+    <HorizontalAlignment x:Key="AppTextAlign">Left</HorizontalAlignment>
+    <TextAlignment x:Key="ServerNameTextAlign">Right</TextAlignment>
+
+    <!-- Common -->
+    <sys:String x:Key="Str_Cancel">انصراف</sys:String>
+    <sys:String x:Key="Str_Confirm">تأیید</sys:String>
+    <sys:String x:Key="Str_SaveChanges">ذخیره تغییرات</sys:String>
+    <sys:String x:Key="Str_SaveAndApply">ذخیره و اعمال</sys:String>
+    <sys:String x:Key="Str_Add">+ افزودن</sys:String>
+    <sys:String x:Key="Str_Notice">اعلان</sys:String>
+    <sys:String x:Key="Str_Select">انتخاب</sys:String>
+    <sys:String x:Key="Str_Edit">ویرایش</sys:String>
+    <sys:String x:Key="Str_Refresh">بروزرسانی</sys:String>
+    <sys:String x:Key="Str_Delete">حذف</sys:String>
+    <sys:String x:Key="Str_Paste">چسباندن</sys:String>
+    <sys:String x:Key="Str_Default">پیش‌فرض</sys:String>
+    <sys:String x:Key="Str_Disabled">غیرفعال</sys:String>
+    <sys:String x:Key="Str_Active">فعال</sys:String>
+    <sys:String x:Key="Str_Tunnel">تانل</sys:String>
+    <sys:String x:Key="Str_ServerSuffix"> سرور</sys:String>
+
+    <!-- Tray & Header -->
+    <sys:String x:Key="Str_TrayTooltipReady">NexusTun — آماده اتصال</sys:String>
+    <sys:String x:Key="Str_TrayShow">نمایش NexusTun</sys:String>
+    <sys:String x:Key="Str_TrayQuickConnect">اتصال سریع</sys:String>
+    <sys:String x:Key="Str_TrayExit">خروج کامل</sys:String>
+    <sys:String x:Key="Str_VersionTooltip">کلیک برای بررسی نسخه جدید در گیت‌هاب</sys:String>
+    <sys:String x:Key="Str_UpdateAvailable">نسخه جدید</sys:String>
+    <sys:String x:Key="Str_UpdateAvailableTooltip">دریافت نسخه جدید از گیت‌هاب</sys:String>
+    <sys:String x:Key="Str_NavHome">خانه</sys:String>
+    <sys:String x:Key="Str_NavDashboard">داشبورد</sys:String>
+    <sys:String x:Key="Str_NavDashboardTooltip">داشبورد زنده اتصال</sys:String>
+    <sys:String x:Key="Str_NavSettings">تنظیمات</sys:String>
+    <sys:String x:Key="Str_NavSettingsTooltip">تنظیمات و هسته</sys:String>
+    <sys:String x:Key="Str_HeaderReadyTun">آماده اتصال • TUN</sys:String>
+    <sys:String x:Key="Str_MotionPauseTooltip">توقف جلوه‌های متحرک</sys:String>
+    <sys:String x:Key="Str_Minimize">کوچک‌سازی</sys:String>
+    <sys:String x:Key="Str_Maximize">بزرگ‌نمایی</sys:String>
+    <sys:String x:Key="Str_ExitApp">خروج از برنامه</sys:String>
+
+    <!-- Servers Panel -->
+    <sys:String x:Key="Str_Servers">سرورها</sys:String>
+    <sys:String x:Key="Str_PingTest">تست پینگ</sys:String>
+    <sys:String x:Key="Str_PingAllTooltip">تست پینگ واقعی همه سرورهای نمایش‌داده‌شده</sys:String>
+    <sys:String x:Key="Str_AddSubOrConfigTooltip">افزودن اشتراک یا تک کانفیگ</sys:String>
+    <sys:String x:Key="Str_RefreshSubsTooltip">بروزرسانی اشتراک‌ها</sys:String>
+    <sys:String x:Key="Str_SubTabTooltip">کلیک برای فیلتر • راست‌کلیک روی اشتراک برای ویرایش یا حذف</sys:String>
+    <sys:String x:Key="Str_SubCtxRefresh">بروزرسانی اشتراک</sys:String>
+    <sys:String x:Key="Str_SubCtxEdit">ویرایش نام و لینک اشتراک</sys:String>
+    <sys:String x:Key="Str_SubCtxCopyUrl">کپی لینک اشتراک</sys:String>
+    <sys:String x:Key="Str_SubCtxDelete">حذف اشتراک</sys:String>
+    <sys:String x:Key="Str_SearchServersHint">جستجوی سرور، کشور یا اشتراک</sys:String>
+    <sys:String x:Key="Str_ServerRowTooltip">راست‌کلیک برای ویرایش، کپی لینک یا حذف سرور</sys:String>
+    <sys:String x:Key="Str_ServerCtxConnect">اتصال به این سرور</sys:String>
+    <sys:String x:Key="Str_ServerCtxEdit">ویرایش کانفیگ سرور</sys:String>
+    <sys:String x:Key="Str_ServerCtxCopyUri">کپی لینک کانفیگ</sys:String>
+    <sys:String x:Key="Str_ServerCtxDelete">حذف سرور</sys:String>
+    <sys:String x:Key="Str_EmptyServersTitle">هنوز اشتراک یا کانفیگی اضافه نشده است</sys:String>
+    <sys:String x:Key="Str_EmptyServersSubtitle">لینک اشتراک یا تک کانفیگ خود را وارد کنید.</sys:String>
+    <sys:String x:Key="Str_AddSubscription">افزودن اشتراک</sys:String>
+    <sys:String x:Key="Str_SingleConfig">تک کانفیگ</sys:String>
+    <sys:String x:Key="Str_Telegram">تلگرام</sys:String>
+    <sys:String x:Key="Str_TelegramTooltip">کانال تلگرام NexusTun</sys:String>
+    <sys:String x:Key="Str_GitHub">گیت‌هاب</sys:String>
+    <sys:String x:Key="Str_GitHubTooltip">مخزن گیت‌هاب NexusTun</sys:String>
+
+    <!-- Home Hero -->
+    <sys:String x:Key="Str_Connect">اتصال</sys:String>
+    <sys:String x:Key="Str_ReadyToConnect">آماده اتصال</sys:String>
+    <sys:String x:Key="Str_NoServerSelected">سروری انتخاب نشده</sys:String>
+    <sys:String x:Key="Str_Checking">در حال بررسی...</sys:String>
+    <sys:String x:Key="Str_RefreshIpTooltip">استعلام مجدد آی‌پی خروجی</sys:String>
+    <sys:String x:Key="Str_MaskIpTooltip">مخفی‌سازی آی‌پی</sys:String>
+    <sys:String x:Key="Str_CopyIpTooltip">کپی آی‌پی</sys:String>
+    <sys:String x:Key="Str_ModeGamingTooltip">حالت بازی با دسترسی مدیر</sys:String>
+    <sys:String x:Key="Str_ModeTunTooltip">تونل سیستم</sys:String>
+    <sys:String x:Key="Str_ModeProxyTooltip">پروکسی سیستم</sys:String>
+    <sys:String x:Key="Str_KillSwitchTooltip">در صورت قطع ناگهانی هسته TUN، تمام ترافیک مستقیم (از جمله سایت‌های داخلی) تا قطع دستی مسدود می‌ماند.</sys:String>
+    <sys:String x:Key="Str_SplitTunnelLabel">تونل برنامه‌ها</sys:String>
+    <sys:String x:Key="Str_SplitTunnelTooltip">انتخاب برنامه‌ها یا بازی‌هایی که از تونل عبور کنند یا از آن استثنا شوند.</sys:String>
+    <sys:String x:Key="Str_SplitTunnelBadgeTooltip">مدیریت فهرست برنامه‌ها و حالت تونل اختصاصی</sys:String>
+    <sys:String x:Key="Str_SplitTunnelIconsTooltip">کلیک برای ویرایش برنامه‌های انتخاب‌شده</sys:String>
+    <sys:String x:Key="Str_HomePerfReady">آماده اتصال پایدار</sys:String>
+
+    <!-- Home Network & Quota -->
+    <sys:String x:Key="Str_FullDashboard">داشبورد کامل ←</sys:String>
+    <sys:String x:Key="Str_GameStatusTooltip">تنظیمات بازی • نوسان و جهش زمان پاسخ وب در ۳۰ نمونهٔ اخیر</sys:String>
+    <sys:String x:Key="Str_NetworkStatus">وضعیت شبکه</sys:String>
+    <sys:String x:Key="Str_Download">دانلود</sys:String>
+    <sys:String x:Key="Str_Upload">آپلود</sys:String>
+    <sys:String x:Key="Str_LivePing">پینگ زنده</sys:String>
+    <sys:String x:Key="Str_NoSubscription">بدون اشتراک</sys:String>
+    <sys:String x:Key="Str_RemainingQuota">حجم باقی‌مانده</sys:String>
+    <sys:String x:Key="Str_ManageSubscription">مدیریت اشتراک</sys:String>
+    <sys:String x:Key="Str_LiveChart">نمودار زنده</sys:String>
+    <sys:String x:Key="Str_LiveChartRangeTooltip">بازهٔ نمودار زنده</sys:String>
+    <sys:String x:Key="Str_Range30s">۳۰ ثانیه</sys:String>
+    <sys:String x:Key="Str_Range2m">۲ دقیقه</sys:String>
+
+    <!-- Dashboard -->
+    <sys:String x:Key="Str_ChangeServer">تغییر سرور ←</sys:String>
+    <sys:String x:Key="Str_ConnectionDashboard">داشبورد اتصال</sys:String>
+    <sys:String x:Key="Str_Account">حساب کاربری</sys:String>
+    <sys:String x:Key="Str_Usage">مصرف</sys:String>
+    <sys:String x:Key="Str_Used">مصرف‌شده</sys:String>
+    <sys:String x:Key="Str_Remaining">باقی‌مانده</sys:String>
+    <sys:String x:Key="Str_TotalLimit">سقف کل</sys:String>
+    <sys:String x:Key="Str_ExpiryUnknown">اعتبار باقی‌مانده: نامشخص</sys:String>
+    <sys:String x:Key="Str_AutoUpdateEnabled">به‌روزرسانی خودکار فعال است</sys:String>
+    <sys:String x:Key="Str_Unprotected">محافظت‌نشده</sys:String>
+    <sys:String x:Key="Str_RefreshShort">استعلام مجدد</sys:String>
+    <sys:String x:Key="Str_HideShort">مخفی‌سازی</sys:String>
+    <sys:String x:Key="Str_CopyShort">کپی</sys:String>
+    <sys:String x:Key="Str_RouteStatus">وضعیت مسیر</sys:String>
+    <sys:String x:Key="Str_ModeTunChip">حالت TUN</sys:String>
+    <sys:String x:Key="Str_PingNone">پینگ: —</sys:String>
+    <sys:String x:Key="Str_PeakSpeed">پیک سرعت اتصال</sys:String>
+    <sys:String x:Key="Str_SpeedTest">تست سرعت</sys:String>
+    <sys:String x:Key="Str_SessionUsageZero">مصرف این نشست: 0.0 MB</sys:String>
+    <sys:String x:Key="Str_LiveTraffic">ترافیک زنده</sys:String>
+
+    <!-- Settings Tabs & Language -->
+    <sys:String x:Key="Str_SettingsTitle">تنظیمات</sys:String>
+    <sys:String x:Key="Str_TabSubscriptions">اشتراک‌ها</sys:String>
+    <sys:String x:Key="Str_TabManual">کانفیگ دستی</sys:String>
+    <sys:String x:Key="Str_TabRouting">اتصال و مسیریابی</sys:String>
+    <sys:String x:Key="Str_TabGaming">حالت بازی</sys:String>
+    <sys:String x:Key="Str_TabAdvanced">تنظیمات پیشرفته</sys:String>
+    <sys:String x:Key="Str_LanguageLabel">زبان برنامه / Language</sys:String>
+
+    <!-- Settings: Subscriptions -->
+    <sys:String x:Key="Str_SubManageTitle">مدیریت اشتراک‌ها</sys:String>
+    <sys:String x:Key="Str_SubManageDesc">اگر نام را خالی بگذارید، برنامه آن را از لینک اشتراک می‌خواند.</sys:String>
+    <sys:String x:Key="Str_SubNameOptional">نام اشتراک (اختیاری)</sys:String>
+    <sys:String x:Key="Str_SubNameHint">خالی = نام کاربری خودکار</sys:String>
+    <sys:String x:Key="Str_SubUrlLabel">آدرس اشتراک</sys:String>
+    <sys:String x:Key="Str_AddSubBtn">+ افزودن اشتراک</sys:String>
+
+    <!-- Settings: Manual Config -->
+    <sys:String x:Key="Str_ManualAddTitle">افزودن کانفیگ دستی</sys:String>
+    <sys:String x:Key="Str_ManualAddDesc">کانفیگ‌های دستی به‌صورت جداگانه در بخش «کانفیگ‌های دستی» ذخیره می‌شوند و با بروزرسانی اشتراک‌ها پاک نمی‌شوند.</sys:String>
+    <sys:String x:Key="Str_CustomNameOptional">نام دلخواه (اختیاری)</sys:String>
+    <sys:String x:Key="Str_CustomNameExample">مثلاً: آلمان اختصاصی</sys:String>
+    <sys:String x:Key="Str_ConfigLinkLabel">لینک کانفیگ</sys:String>
+    <sys:String x:Key="Str_ConfigLinkExample">vless://... یا vmess://... یا trojan://...</sys:String>
+    <sys:String x:Key="Str_AddConfigBtn">+ افزودن کانفیگ</sys:String>
+
+    <!-- Settings: Routing & Connection -->
+    <sys:String x:Key="Str_RoutingCardTitle">اتصال و مسیریابی</sys:String>
+    <sys:String x:Key="Str_RoutingModeTitle">حالت مسیریابی ترافیک</sys:String>
+    <sys:String x:Key="Str_RoutingModeDesc">در حالت تونل کامل، تمام برنامه‌ها از سرور VPN عبور می‌کنند؛ در حالت ایران، سایت‌های داخلی (.ir) مستقیم باز می‌شوند.</sys:String>
+    <sys:String x:Key="Str_RoutingGlobal">تونل کامل همه ترافیک (Global)</sys:String>
+    <sys:String x:Key="Str_RoutingIran">مسیر هوشمند ایران (دور زدن داخلی)</sys:String>
+    <sys:String x:Key="Str_AutoTunFallbackTitle">تغییر خودکار از TUN به Proxy</sys:String>
+    <sys:String x:Key="Str_AutoTunFallbackDesc">اگر پروفایل‌های TUN وصل نشوند، برنامه اتصال با Proxy را امتحان می‌کند.</sys:String>
+    <sys:String x:Key="Str_AutoDnsTitle">انتخاب خودکار DNS</sys:String>
+    <sys:String x:Key="Str_AutoDnsDesc">برای دامنهٔ سرور ابتدا گوگل و کلادفلر و سپس DNSهای ایرانی بررسی می‌شوند. در حالت مدیر، DNS کارت شبکه هم موقتاً تغییر می‌کند.</sys:String>
+    <sys:String x:Key="Str_AutoStartTitle">اجرای خودکار همراه با روشن شدن ویندوز</sys:String>
+    <sys:String x:Key="Str_AutoStartDesc">اجرای بی‌صدا در کنار ساعت ویندوز برای اتصال سریع‌تر.</sys:String>
+
+    <!-- Settings: Gaming -->
+    <sys:String x:Key="Str_GamingCardTitle">حالت بازی  •  Gaming</sys:String>
+    <sys:String x:Key="Str_GamingCardDesc">از خانه Gaming را انتخاب کنید. اولین اتصال چند تنظیم را روی همین سرور مقایسه می‌کند. اندازه‌گیری با درخواست وب انجام می‌شود و پینگ خود بازی نیست.</sys:String>
+    <sys:String x:Key="Str_GameUdpTitle">پروفایل Shadowsocks</sys:String>
+    <sys:String x:Key="Str_GameUdpDesc">فعال‌سازی UDP بومی و خاموش کردن UDP over TCP و Mux در این نشست</sys:String>
+    <sys:String x:Key="Str_GameCoreTitle">انتخاب خودکار هسته و Stack</sys:String>
+    <sys:String x:Key="Str_GameCoreDesc">مقایسهٔ Xray و sing-box برای Shadowsocks سازگار و بررسی پشته‌های TUN</sys:String>
+    <sys:String x:Key="Str_GameMtuTitle">انتخاب تطبیقی MTU</sys:String>
+    <sys:String x:Key="Str_GameMtuDesc">مقایسهٔ ۱۲۸۰، ۱۳۶۰ و ۱۴۰۸ بر اساس تأخیر و پایداری پاسخ‌ها</sys:String>
+    <sys:String x:Key="Str_GameRememberTitle">حافظهٔ کیفیت شبکه</sys:String>
+    <sys:String x:Key="Str_GameRememberDesc">استفاده از بهترین نتیجهٔ این سرور و شبکه تا هفت روز</sys:String>
+    <sys:String x:Key="Str_GameLimitTitle">محدودسازی دانلود پس‌زمینهٔ ویندوز</sys:String>
+    <sys:String x:Key="Str_GameLimitDesc">درخواست سقف ۶۴ کیلوبایت بر ثانیه برای هر یک از BITS و Delivery Optimization تا قطع اتصال؛ اعمال آن به ویندوز بستگی دارد.</sys:String>
+    <sys:String x:Key="Str_GameSplitTitle">تونل اختصاصی بازی‌ها و برنامه‌ها</sys:String>
+    <sys:String x:Key="Str_GameSplitDesc">از صفحهٔ اصلی یا دکمهٔ روبه‌رو می‌توانید مشخص کنید فقط بازی/برنامه‌های انتخابی از تونل عبور کنند یا از تونل استثنا شوند.</sys:String>
+    <sys:String x:Key="Str_GameSplitBtn">انتخاب برنامه‌ها و بازی‌ها</sys:String>
+    <sys:String x:Key="Str_GameRecalibrateBtn">ارزیابی مجدد در اتصال بعدی</sys:String>
+
+    <!-- Settings: Advanced -->
+    <sys:String x:Key="Str_AdvCoreHeader">پارامترهای هسته و پروتکل‌ها</sys:String>
+    <sys:String x:Key="Str_AdvLocalPort">پورت محلی پراکسی</sys:String>
+    <sys:String x:Key="Str_AdvLocalPortTooltip">پورت استاندارد ۱۰۸۰۸ است؛ در صورت تداخل، به‌صورت موقت روی پورت آزاد دیگری قرار می‌گیرد.</sys:String>
+    <sys:String x:Key="Str_AdvLogLevel">سطح گزارش هسته</sys:String>
+    <sys:String x:Key="Str_AdvFingerprint">اثرانگشت TLS پیش‌فرض</sys:String>
+    <sys:String x:Key="Str_AdvUdp">فعال‌سازی ترافیک UDP</sys:String>
+    <sys:String x:Key="Str_AdvRouteOnly">محدودسازی Sniffing فقط به مسیریابی</sys:String>
+    <sys:String x:Key="Str_AdvSniffing">تشخیص خودکار پروتکل — Sniffing</sys:String>
+    <sys:String x:Key="Str_AdvAllowLan">اشتراک اتصال در شبکه محلی — LAN</sys:String>
+    <sys:String x:Key="Str_AdvFragment">فعال‌سازی Fragment برای عبور از فیلترینگ شدید SNI</sys:String>
+    <sys:String x:Key="Str_AdvFragPackets">نوع پکت</sys:String>
+    <sys:String x:Key="Str_AdvFragLen">طول قطعه</sys:String>
+    <sys:String x:Key="Str_AdvFragDelay">تاخیر میلی‌ثانیه</sys:String>
+    <sys:String x:Key="Str_AdvMux">پروتکل Mux</sys:String>
+    <sys:String x:Key="Str_AdvTunHeader">کارت شبکهٔ مجازی و TUN</sys:String>
+    <sys:String x:Key="Str_AdvTunAutoRoute">مسیریابی خودکار TUN</sys:String>
+    <sys:String x:Key="Str_AdvTunSingbox">استفاده از موتور sing-box برای TUN</sys:String>
+    <sys:String x:Key="Str_AdvTunStrictRoute">جلوگیری از نشت ترافیک — Strict Route</sys:String>
+    <sys:String x:Key="Str_AdvTunIpv6">فعال‌سازی آدرس IPv6 در کارت TUN</sys:String>
+    <sys:String x:Key="Str_AdvTunStack">پشته شبکه Stack</sys:String>
+    <sys:String x:Key="Str_AdvTunMtu">اندازه بسته MTU</sys:String>
+    <sys:String x:Key="Str_AdvTunIcmp">سیاست پینگ ICMP</sys:String>
+    <sys:String x:Key="Str_AdvTunExclude">آدرس‌های مستثنی از TUN — با کاما جدا کنید</sys:String>
+    <sys:String x:Key="Str_AdvCoreLogsHeader">انتخاب هسته، پروکسی سیستم و گزارش‌ها</sys:String>
+    <sys:String x:Key="Str_AdvPingUrl">آدرس تست پینگ واقعی</sys:String>
+    <sys:String x:Key="Str_AdvNotProxyLocal">عبور ندادن شبکه محلی از پراکسی سیستم</sys:String>
+    <sys:String x:Key="Str_AdvLiveLogsLabel">گزارش زنده هسته (Xray / sing-box / TunAutoPilot)</sys:String>
+    <sys:String x:Key="Str_SettingsSaveHint">ذخیرهٔ تنظیمات، اتصال فعال را دوباره برقرار می‌کند.</sys:String>
+    <sys:String x:Key="Str_CheckUpdatesBtn">بررسی آپدیت</sys:String>
+    <sys:String x:Key="Str_RecoverNetworkBtn">بازیابی اضطراری شبکه</sys:String>
+    <sys:String x:Key="Str_SaveAllSettingsBtn">ذخیره و اعمال تنظیمات</sys:String>
+
+    <!-- Dialogs: AddSingleConfig -->
+    <sys:String x:Key="Str_AddDlgTitle">افزودن اشتراک یا تک کانفیگ</sys:String>
+    <sys:String x:Key="Str_AddDlgDesc">لینک اشتراک (https://...) یا تک کانفیگ (vless:// ، vmess:// ، trojan:// ، ss:// ، hysteria2://) را وارد کنید — نوع آن به‌صورت خودکار تشخیص داده می‌شود.</sys:String>
+    <sys:String x:Key="Str_AddDlgNameLabel">نام دلخواه (اختیاری — برای لینک اشتراک خالی بگذارید تا نام کاربری خودکار خوانده شود)</sys:String>
+    <sys:String x:Key="Str_AddDlgNameHint">خالی = خواندن خودکار نام کاربری از اشتراک</sys:String>
+    <sys:String x:Key="Str_AddDlgLinkLabel">لینک اشتراک یا کانفیگ (قابل ورود به‌صورت تک‌خط یا چندخط)</sys:String>
+    <sys:String x:Key="Str_PasteClipboard">📋 چسباندن از کلیپ‌بورد</sys:String>
+    <sys:String x:Key="Str_AddDlgLinkHint">https://... یا vless://... یا vmess://... یا trojan://...</sys:String>
+
+    <!-- Dialogs: EditSubscription -->
+    <sys:String x:Key="Str_EditSubTitle">ویرایش اشتراک</sys:String>
+    <sys:String x:Key="Str_EditSubNameLabel">نام اشتراک (اختیاری — اگر خالی بگذارید نام کاربری خودکار خوانده می‌شود)</sys:String>
+    <sys:String x:Key="Str_EditSubNameHint">خالی = خواندن خودکار نام کاربری</sys:String>
+    <sys:String x:Key="Str_EditSubUrlLabel">آدرس لینک اشتراک</sys:String>
+
+    <!-- Dialogs: ServerEditor -->
+    <sys:String x:Key="Str_SrvEditWindowTitle">ویرایش کانفیگ سرور</sys:String>
+    <sys:String x:Key="Str_SrvEditHeader">ویرایش مشخصات کانفیگ سرور</sys:String>
+    <sys:String x:Key="Str_SrvEditRemarks">نام نمایشی سرور</sys:String>
+    <sys:String x:Key="Str_SrvEditAddress">آدرس سرور — Address</sys:String>
+    <sys:String x:Key="Str_SrvEditPort">پورت — Port</sys:String>
+    <sys:String x:Key="Str_SrvEditPassword">شناسه کاربری یا رمز — UUID / Password</sys:String>
+    <sys:String x:Key="Str_SrvEditNetwork">نوع انتقال — Network</sys:String>
+    <sys:String x:Key="Str_SrvEditTls">امنیت انتقال — TLS</sys:String>
+    <sys:String x:Key="Str_SrvEditNone">خالی (none)</sys:String>
+    <sys:String x:Key="Str_SrvEditFingerprint">اثرانگشت Fingerprint</sys:String>
+    <sys:String x:Key="Str_SrvEditHost">هاست درخواست — Request Host</sys:String>
+    <sys:String x:Key="Str_SrvEditPath">مسیر — Path</sys:String>
+    <sys:String x:Key="Str_SrvEditAllowInsecure">اجازه گواهی SSL نامعتبر — Allow Insecure</sys:String>
+    <sys:String x:Key="Str_SrvEditCopyUri">کپی لینک کانفیگ</sys:String>
+
+    <!-- Dialogs: SplitTunnel -->
+    <sys:String x:Key="Str_SplitDlgTitle">تونل اختصاصی برنامه‌ها (Split Tunneling)</sys:String>
+    <sys:String x:Key="Str_SplitModeInclude">فقط برنامه‌های انتخابی در VPN</sys:String>
+    <sys:String x:Key="Str_SplitModeExclude">همه سیستم به‌جز انتخابی‌ها</sys:String>
+    <sys:String x:Key="Str_SplitModeIncludeHint">فقط برنامه‌های تیک‌خورده از تونل VPN عبور می‌کنند و بقیهٔ برنامه‌های ویندوز مستقیم وصل می‌شوند.</sys:String>
+    <sys:String x:Key="Str_SplitModeExcludeHint">تمام سیستم از تونل VPN عبور می‌کند و برنامه‌های تیک‌خورده به‌صورت مستقیم (بدون VPN) متصل می‌شوند.</sys:String>
+    <sys:String x:Key="Str_SplitSearchHint">جست‌وجوی برنامه...</sys:String>
+    <sys:String x:Key="Str_SplitAddExe">فایل .exe</sys:String>
+    <sys:String x:Key="Str_SplitAddExeTooltip">انتخاب مستقیم فایل اجرایی (.exe)</sys:String>
+    <sys:String x:Key="Str_SplitAddFolder">پوشه بازی</sys:String>
+    <sys:String x:Key="Str_SplitAddFolderTooltip">تونل کردن تمام فایل‌های اجرایی داخل پوشهٔ یک بازی یا برنامه</sys:String>
+    <sys:String x:Key="Str_SplitLoadingApps">در حال شناسایی برنامه‌های ویندوز...</sys:String>
+    <sys:String x:Key="Str_SplitClearAll">پاک کردن انتخاب‌ها</sys:String>
+
+</ResourceDictionary>

@@ -1,6 +1,8 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Windows.Media;
+using NexusTun.Core;
+using NexusTun.Desktop.Localization;
 
 namespace NexusTun.Desktop.Models;
 
@@ -47,7 +49,15 @@ public sealed class ServerItemVm : INotifyPropertyChanged
         }
     }
 
-    public string PingText => IsTestingPing ? "⏳ ..." : PingMs > 0 ? $"{PingMs} ms" : PingMs < 0 ? "خطا" : "—";
+    public string LocalizedCountryName => ServerRemarkParser.GetLocalizedCountryName(CountryCode);
+
+    public string PingText => IsTestingPing ? "⏳ ..." : PingMs > 0 ? $"{PingMs} ms" : PingMs < 0 ? Loc.T("خطا", "Error") : "—";
+
+    public void RefreshLocalizedProperties()
+    {
+        OnPropertyChanged(nameof(LocalizedCountryName));
+        OnPropertyChanged(nameof(PingText));
+    }
 
     public SolidColorBrush PingBrush => IsTestingPing
         ? new SolidColorBrush(Color.FromRgb(0xA7, 0x8B, 0xFA))
@@ -92,8 +102,12 @@ public sealed class SubscriptionItemVm : INotifyPropertyChanged
         set { _serverCount = value; OnPropertyChanged(); OnPropertyChanged(nameof(MetaSummary)); }
     }
 
-    public string MetaSummary => $"{ServerCount} سرور"
-        + (RemainingDays is > 0 ? $"  •  {RemainingDays} روز" : RemainingDays == 0 ? "  •  منقضی شده" : "");
+    public string MetaSummary => Loc.T($"{ServerCount} سرور", $"{ServerCount} servers")
+        + (RemainingDays is > 0
+            ? Loc.T($"  •  {RemainingDays} روز", $"  •  {RemainingDays} days")
+            : RemainingDays == 0 ? Loc.T("  •  منقضی شده", "  •  Expired") : "");
+
+    public void RefreshLocalizedProperties() => OnPropertyChanged(nameof(MetaSummary));
 
     public string QuotaLabel => $"{RemainingGb:0.#} / {TotalGb:0.#} GB";
 

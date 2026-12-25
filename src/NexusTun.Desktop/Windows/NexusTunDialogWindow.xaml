@@ -9,7 +9,7 @@
         Background="Transparent"
         ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner"
-        FlowDirection="RightToLeft"
+        FlowDirection="{DynamicResource AppFlowDirection}"
         FontFamily="{StaticResource VazirmatnFont}"
         Foreground="{StaticResource TextPrimaryBrush}">
 
@@ -25,7 +25,7 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock x:Name="TitleText" Grid.Column="0" Text="اعلان" FontSize="15" FontWeight="Bold" FlowDirection="RightToLeft" HorizontalAlignment="Right" Margin="0,0,14,0" VerticalAlignment="Center" />
+                    <TextBlock x:Name="TitleText" Grid.Column="0" Text="{DynamicResource Str_Notice}" FontSize="15" FontWeight="Bold" FlowDirection="{DynamicResource AppFlowDirection}" HorizontalAlignment="Left" Margin="0,0,14,0" VerticalAlignment="Center" />
                     <Button Grid.Column="1" Style="{StaticResource CloseWindowButton}" Width="28" Height="26" Click="Cancel_Click">
                         <Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconClose}" Width="12" Height="12" />
                     </Button>
@@ -48,8 +48,8 @@
             <!-- Footer Buttons -->
             <Border Background="#171126" BorderBrush="#382A50" BorderThickness="0,1,0,0" CornerRadius="0,0,19,19" Padding="20,15">
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
-                    <Button x:Name="ConfirmBtn" Style="{StaticResource PurplePillButton}" Padding="18,7" Content="تأیید" Click="Confirm_Click" />
-                    <Button x:Name="CancelBtn" Style="{StaticResource DarkPillButton}" Padding="16,7" Margin="8,0,0,0" Content="انصراف" Click="Cancel_Click" Visibility="Collapsed" />
+                    <Button x:Name="ConfirmBtn" Style="{StaticResource PurplePillButton}" Padding="18,7" Content="{DynamicResource Str_Confirm}" Click="Confirm_Click" />
+                    <Button x:Name="CancelBtn" Style="{StaticResource DarkPillButton}" Padding="16,7" Margin="8,0,0,0" Content="{DynamicResource Str_Cancel}" Click="Cancel_Click" Visibility="Collapsed" />
                 </StackPanel>
             </Border>
         </StackPanel>

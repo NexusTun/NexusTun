@@ -3,8 +3,8 @@
 </p>
 
 <h1 align="center">NexusTun</h1>
-<p align="center"><strong>One Windows client for everyday browsing, system-wide tunneling, and game-only routing.</strong></p>
-<p align="center">Windows 10/11 x64 · Portable · Xray &amp; sing-box · Persian interface</p>
+<p align="center"><strong>Modern Windows client for Xray &amp; sing-box — 1-click TUN, Per-App Split Tunneling, Gaming Mode, and Kill Switch.</strong></p>
+<p align="center">Windows 10/11 x64 · Portable · Xray &amp; sing-box · English &amp; Persian UI</p>
 <p align="center">
   <a href="README.md">راهنمای فارسی</a> ·
   <a href="#quick-start">Quick start</a> ·
@@ -23,7 +23,7 @@ Import your subscription, pick a server, and choose which apps use the tunnel. N
 | Mode | Use it for | What happens |
 | --- | --- | --- |
 | **System Proxy** | Browsing and desktop apps | Apps that follow the Windows proxy use the selected server. Other apps can connect directly. |
-| **TUN** | System-wide routing | A virtual adapter handles traffic according to your routing rules. Optional Kill Switch protection is available in this mode. |
+| **TUN** | System-wide or per-app routing | A virtual adapter handles traffic according to your routing rules. Toggle **Split Tunneling** or **Kill Switch** directly from the home screen. |
 | **Gaming** | Playing while other apps stay online | Select game executables to tunnel only those processes, or use a gaming profile across the system. |
 
 ## Quick start
@@ -57,6 +57,23 @@ The optional TUN Kill Switch uses Windows Filtering Platform (WFP) to block dire
 > [!IMPORTANT]
 > Protection requires a server endpoint that resolves to IPv4. It applies only to standard TUN mode. The rules belong to the desktop process and are removed when it exits, including after a forced shutdown. They do not persist across reboots.
 
+## Per-App Split Tunneling
+
+Toggle **Split Tunnel** right from the home screen (available in TUN and Gaming modes) to control which apps use VPN:
+
+- **Include mode (Selected apps only):** Only checked apps and games go through the VPN tunnel while the rest of Windows stays on your direct connection.
+- **Exclude mode (All except selected):** All system traffic goes through VPN while checked apps bypass it directly.
+- **Windows app discovery with native icons:** Automatically lists running and installed apps with real icons, and lets you add any `.exe` file or an entire game folder at once.
+- **Home screen icon strip:** Displays icons of your selected apps directly under the Split Tunnel toggle for quick access.
+
+> [!NOTE]
+> **Split Tunneling** and **Kill Switch** are mutually exclusive (Kill Switch blocks all direct traffic). Enabling one automatically turns off the other while keeping your saved app list.
+
+## Bilingual Interface (English & Persian)
+
+- On first launch, NexusTun asks you to pick **English** or **Persian (فارسی)**.
+- Switch languages anytime with one click in **Settings** — updates take effect immediately without restarting.
+
 ## Gaming Mode
 
 ![Gaming profile and game routing controls](docs/screenshots/gaming.png)
@@ -75,7 +92,7 @@ Profile measurements use network probes. Actual in-game latency depends on the g
 
 Track download and upload rates over **30 seconds or 2 minutes**, test speed, and compare server response times with latency measured through the tunnel. Check the exit country and hide the IP address before sharing a screenshot.
 
-The Persian right-to-left interface adapts to the window size. The live chart expands when maximized and folds away in compact windows. Tray controls, optional Windows startup, and a motion toggle keep everyday controls close at hand.
+The clean dark interface adapts to your window size (available in both **English** and **Persian**). The live chart expands when maximized and folds away in compact windows. Tray controls, optional Windows startup, and a motion toggle keep everyday controls close at hand.
 
 ## Servers and subscriptions
 

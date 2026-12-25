@@ -1,0 +1,262 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <FlowDirection x:Key="AppFlowDirection">RightToLeft</FlowDirection>
+    <HorizontalAlignment x:Key="AppTextAlign">Left</HorizontalAlignment>
+    <TextAlignment x:Key="ServerNameTextAlign">Right</TextAlignment>
+
+    <!-- Common -->
+    <sys:String x:Key="Str_Cancel">&#x2066;Cancel&#x2069;</sys:String>
+    <sys:String x:Key="Str_Confirm">&#x2066;OK&#x2069;</sys:String>
+    <sys:String x:Key="Str_SaveChanges">&#x2066;Save Changes&#x2069;</sys:String>
+    <sys:String x:Key="Str_SaveAndApply">&#x2066;Save &amp; Apply&#x2069;</sys:String>
+    <sys:String x:Key="Str_Add">&#x2066;+ Add&#x2069;</sys:String>
+    <sys:String x:Key="Str_Notice">&#x2066;Notice&#x2069;</sys:String>
+    <sys:String x:Key="Str_Select">&#x2066;Select&#x2069;</sys:String>
+    <sys:String x:Key="Str_Edit">&#x2066;Edit&#x2069;</sys:String>
+    <sys:String x:Key="Str_Refresh">&#x2066;Refresh&#x2069;</sys:String>
+    <sys:String x:Key="Str_Delete">&#x2066;Delete&#x2069;</sys:String>
+    <sys:String x:Key="Str_Paste">&#x2066;Paste&#x2069;</sys:String>
+    <sys:String x:Key="Str_Default">&#x2066;Default&#x2069;</sys:String>
+    <sys:String x:Key="Str_Disabled">&#x2066;Disabled&#x2069;</sys:String>
+    <sys:String x:Key="Str_Active">&#x2066;Active&#x2069;</sys:String>
+    <sys:String x:Key="Str_Tunnel">&#x2066;Tunnel&#x2069;</sys:String>
+    <sys:String x:Key="Str_ServerSuffix"> servers</sys:String>
+
+    <!-- Tray & Header -->
+    <sys:String x:Key="Str_TrayTooltipReady">&#x2066;NexusTun — Ready&#x2069;</sys:String>
+    <sys:String x:Key="Str_TrayShow">&#x2066;Show NexusTun&#x2069;</sys:String>
+    <sys:String x:Key="Str_TrayQuickConnect">&#x2066;Quick Connect&#x2069;</sys:String>
+    <sys:String x:Key="Str_TrayExit">&#x2066;Exit&#x2069;</sys:String>
+    <sys:String x:Key="Str_VersionTooltip">&#x2066;Click to check for updates on GitHub&#x2069;</sys:String>
+    <sys:String x:Key="Str_UpdateAvailable">&#x2066;Update Available&#x2069;</sys:String>
+    <sys:String x:Key="Str_UpdateAvailableTooltip">&#x2066;Download the latest release from GitHub&#x2069;</sys:String>
+    <sys:String x:Key="Str_NavHome">&#x2066;Home&#x2069;</sys:String>
+    <sys:String x:Key="Str_NavDashboard">&#x2066;Dashboard&#x2069;</sys:String>
+    <sys:String x:Key="Str_NavDashboardTooltip">&#x2066;Live Connection Dashboard&#x2069;</sys:String>
+    <sys:String x:Key="Str_NavSettings">&#x2066;Settings&#x2069;</sys:String>
+    <sys:String x:Key="Str_NavSettingsTooltip">&#x2066;Settings &amp; Core&#x2069;</sys:String>
+    <sys:String x:Key="Str_HeaderReadyTun">&#x2066;Ready • TUN&#x2069;</sys:String>
+    <sys:String x:Key="Str_MotionPauseTooltip">&#x2066;Pause background animations&#x2069;</sys:String>
+    <sys:String x:Key="Str_Minimize">&#x2066;Minimize&#x2069;</sys:String>
+    <sys:String x:Key="Str_Maximize">&#x2066;Maximize&#x2069;</sys:String>
+    <sys:String x:Key="Str_ExitApp">&#x2066;Exit Application&#x2069;</sys:String>
+
+    <!-- Servers Panel -->
+    <sys:String x:Key="Str_Servers">&#x2066;Servers&#x2069;</sys:String>
+    <sys:String x:Key="Str_PingTest">&#x2066;Ping Test&#x2069;</sys:String>
+    <sys:String x:Key="Str_PingAllTooltip">&#x2066;Run real ping test on all visible servers&#x2069;</sys:String>
+    <sys:String x:Key="Str_AddSubOrConfigTooltip">&#x2066;Add subscription or single config&#x2069;</sys:String>
+    <sys:String x:Key="Str_RefreshSubsTooltip">&#x2066;Refresh subscriptions&#x2069;</sys:String>
+    <sys:String x:Key="Str_SubTabTooltip">&#x2066;Click to filter • Right-click subscription to edit or delete&#x2069;</sys:String>
+    <sys:String x:Key="Str_SubCtxRefresh">&#x2066;Refresh Subscription&#x2069;</sys:String>
+    <sys:String x:Key="Str_SubCtxEdit">&#x2066;Edit Name &amp; URL&#x2069;</sys:String>
+    <sys:String x:Key="Str_SubCtxCopyUrl">&#x2066;Copy Subscription URL&#x2069;</sys:String>
+    <sys:String x:Key="Str_SubCtxDelete">&#x2066;Delete Subscription&#x2069;</sys:String>
+    <sys:String x:Key="Str_SearchServersHint">&#x2066;Search server, country, or subscription&#x2069;</sys:String>
+    <sys:String x:Key="Str_ServerRowTooltip">&#x2066;Right-click to edit, copy link, or delete server&#x2069;</sys:String>
+    <sys:String x:Key="Str_ServerCtxConnect">&#x2066;Connect to Server&#x2069;</sys:String>
+    <sys:String x:Key="Str_ServerCtxEdit">&#x2066;Edit Server Config&#x2069;</sys:String>
+    <sys:String x:Key="Str_ServerCtxCopyUri">&#x2066;Copy Config Link&#x2069;</sys:String>
+    <sys:String x:Key="Str_ServerCtxDelete">&#x2066;Delete Server&#x2069;</sys:String>
+    <sys:String x:Key="Str_EmptyServersTitle">&#x2066;No subscriptions or configs yet&#x2069;</sys:String>
+    <sys:String x:Key="Str_EmptyServersSubtitle">&#x2066;Add a subscription link or single config to get started.&#x2069;</sys:String>
+    <sys:String x:Key="Str_AddSubscription">&#x2066;Add Subscription&#x2069;</sys:String>
+    <sys:String x:Key="Str_SingleConfig">&#x2066;Single Config&#x2069;</sys:String>
+    <sys:String x:Key="Str_Telegram">&#x2066;Telegram&#x2069;</sys:String>
+    <sys:String x:Key="Str_TelegramTooltip">&#x2066;NexusTun Telegram Channel&#x2069;</sys:String>
+    <sys:String x:Key="Str_GitHub">&#x2066;GitHub&#x2069;</sys:String>
+    <sys:String x:Key="Str_GitHubTooltip">&#x2066;NexusTun GitHub Repository&#x2069;</sys:String>
+
+    <!-- Home Hero -->
+    <sys:String x:Key="Str_Connect">&#x2066;Connect&#x2069;</sys:String>
+    <sys:String x:Key="Str_ReadyToConnect">&#x2066;Ready to Connect&#x2069;</sys:String>
+    <sys:String x:Key="Str_NoServerSelected">&#x2066;No server selected&#x2069;</sys:String>
+    <sys:String x:Key="Str_Checking">&#x2066;Checking...&#x2069;</sys:String>
+    <sys:String x:Key="Str_RefreshIpTooltip">&#x2066;Refresh outbound IP&#x2069;</sys:String>
+    <sys:String x:Key="Str_MaskIpTooltip">&#x2066;Hide / Show IP&#x2069;</sys:String>
+    <sys:String x:Key="Str_CopyIpTooltip">&#x2066;Copy IP address&#x2069;</sys:String>
+    <sys:String x:Key="Str_ModeGamingTooltip">&#x2066;Gaming Mode (requires Administrator)&#x2069;</sys:String>
+    <sys:String x:Key="Str_ModeTunTooltip">&#x2066;System TUN Mode&#x2069;</sys:String>
+    <sys:String x:Key="Str_ModeProxyTooltip">&#x2066;System Proxy Mode&#x2069;</sys:String>
+    <sys:String x:Key="Str_KillSwitchTooltip">&#x2066;If the TUN core exits unexpectedly, all direct traffic stays blocked until you disconnect manually.&#x2069;</sys:String>
+    <sys:String x:Key="Str_SplitTunnelLabel">&#x2066;Split Tunnel&#x2069;</sys:String>
+    <sys:String x:Key="Str_SplitTunnelTooltip">&#x2066;Choose which apps or games go through VPN or bypass it.&#x2069;</sys:String>
+    <sys:String x:Key="Str_SplitTunnelBadgeTooltip">&#x2066;Manage Split Tunnel apps and mode&#x2069;</sys:String>
+    <sys:String x:Key="Str_SplitTunnelIconsTooltip">&#x2066;Click to edit selected apps&#x2069;</sys:String>
+    <sys:String x:Key="Str_HomePerfReady">&#x2066;Ready for stable connection&#x2069;</sys:String>
+
+    <!-- Home Network & Quota -->
+    <sys:String x:Key="Str_FullDashboard">&#x2066;Full Dashboard ←&#x2069;</sys:String>
+    <sys:String x:Key="Str_GameStatusTooltip">&#x2066;Gaming settings • Web latency jitter and spikes over last 30 samples&#x2069;</sys:String>
+    <sys:String x:Key="Str_NetworkStatus">&#x2066;Network Status&#x2069;</sys:String>
+    <sys:String x:Key="Str_Download">&#x2066;Download&#x2069;</sys:String>
+    <sys:String x:Key="Str_Upload">&#x2066;Upload&#x2069;</sys:String>
+    <sys:String x:Key="Str_LivePing">&#x2066;Live Ping&#x2069;</sys:String>
+    <sys:String x:Key="Str_NoSubscription">&#x2066;No Subscription&#x2069;</sys:String>
+    <sys:String x:Key="Str_RemainingQuota">&#x2066;Remaining Data&#x2069;</sys:String>
+    <sys:String x:Key="Str_ManageSubscription">&#x2066;Subscriptions&#x2069;</sys:String>
+    <sys:String x:Key="Str_LiveChart">&#x2066;Live Traffic Chart&#x2069;</sys:String>
+    <sys:String x:Key="Str_LiveChartRangeTooltip">&#x2066;Live chart time window&#x2069;</sys:String>
+    <sys:String x:Key="Str_Range30s">&#x2066;30 sec&#x2069;</sys:String>
+    <sys:String x:Key="Str_Range2m">&#x2066;2 min&#x2069;</sys:String>
+
+    <!-- Dashboard -->
+    <sys:String x:Key="Str_ChangeServer">&#x2066;Change Server ←&#x2069;</sys:String>
+    <sys:String x:Key="Str_ConnectionDashboard">&#x2066;Connection Dashboard&#x2069;</sys:String>
+    <sys:String x:Key="Str_Account">&#x2066;Account&#x2069;</sys:String>
+    <sys:String x:Key="Str_Usage">&#x2066;Used&#x2069;</sys:String>
+    <sys:String x:Key="Str_Used">&#x2066;Used&#x2069;</sys:String>
+    <sys:String x:Key="Str_Remaining">&#x2066;Remaining&#x2069;</sys:String>
+    <sys:String x:Key="Str_TotalLimit">&#x2066;Total&#x2069;</sys:String>
+    <sys:String x:Key="Str_ExpiryUnknown">&#x2066;Expiry: Unknown&#x2069;</sys:String>
+    <sys:String x:Key="Str_AutoUpdateEnabled">&#x2066;Auto-update enabled&#x2069;</sys:String>
+    <sys:String x:Key="Str_Unprotected">&#x2066;Unprotected&#x2069;</sys:String>
+    <sys:String x:Key="Str_RefreshShort">&#x2066;Refresh&#x2069;</sys:String>
+    <sys:String x:Key="Str_HideShort">&#x2066;Hide&#x2069;</sys:String>
+    <sys:String x:Key="Str_CopyShort">&#x2066;Copy&#x2069;</sys:String>
+    <sys:String x:Key="Str_RouteStatus">&#x2066;Route Status&#x2069;</sys:String>
+    <sys:String x:Key="Str_ModeTunChip">&#x2066;TUN Mode&#x2069;</sys:String>
+    <sys:String x:Key="Str_PingNone">&#x2066;Ping: —&#x2069;</sys:String>
+    <sys:String x:Key="Str_PeakSpeed">&#x2066;Peak Connection Speed&#x2069;</sys:String>
+    <sys:String x:Key="Str_SpeedTest">&#x2066;Speed Test&#x2069;</sys:String>
+    <sys:String x:Key="Str_SessionUsageZero">&#x2066;Session usage: 0.0 MB&#x2069;</sys:String>
+    <sys:String x:Key="Str_LiveTraffic">&#x2066;Live Traffic&#x2069;</sys:String>
+
+    <!-- Settings Tabs & Language -->
+    <sys:String x:Key="Str_SettingsTitle">&#x2066;Settings&#x2069;</sys:String>
+    <sys:String x:Key="Str_TabSubscriptions">&#x2066;Subscriptions&#x2069;</sys:String>
+    <sys:String x:Key="Str_TabManual">&#x2066;Manual Config&#x2069;</sys:String>
+    <sys:String x:Key="Str_TabRouting">&#x2066;Connection &amp; Routing&#x2069;</sys:String>
+    <sys:String x:Key="Str_TabGaming">&#x2066;Gaming Mode&#x2069;</sys:String>
+    <sys:String x:Key="Str_TabAdvanced">&#x2066;Advanced&#x2069;</sys:String>
+    <sys:String x:Key="Str_LanguageLabel">&#x2066;Language / زبان برنامه&#x2069;</sys:String>
+
+    <!-- Settings: Subscriptions -->
+    <sys:String x:Key="Str_SubManageTitle">&#x2066;Manage Subscriptions&#x2069;</sys:String>
+    <sys:String x:Key="Str_SubManageDesc">&#x2066;Leave the name empty to automatically detect it from the subscription header.&#x2069;</sys:String>
+    <sys:String x:Key="Str_SubNameOptional">&#x2066;Name (Optional)&#x2069;</sys:String>
+    <sys:String x:Key="Str_SubNameHint">&#x2066;Empty = auto-detect&#x2069;</sys:String>
+    <sys:String x:Key="Str_SubUrlLabel">&#x2066;Subscription URL&#x2069;</sys:String>
+    <sys:String x:Key="Str_AddSubBtn">&#x2066;+ Add Subscription&#x2069;</sys:String>
+
+    <!-- Settings: Manual Config -->
+    <sys:String x:Key="Str_ManualAddTitle">&#x2066;Add Manual Config&#x2069;</sys:String>
+    <sys:String x:Key="Str_ManualAddDesc">&#x2066;Manual configs are stored separately under "Manual Configs" and won't be overwritten when subscriptions update.&#x2069;</sys:String>
+    <sys:String x:Key="Str_CustomNameOptional">&#x2066;Custom Name (Optional)&#x2069;</sys:String>
+    <sys:String x:Key="Str_CustomNameExample">&#x2066;e.g. Germany Dedicated&#x2069;</sys:String>
+    <sys:String x:Key="Str_ConfigLinkLabel">&#x2066;Config Link&#x2069;</sys:String>
+    <sys:String x:Key="Str_ConfigLinkExample">&#x2066;vless://... or vmess://... or trojan://...&#x2069;</sys:String>
+    <sys:String x:Key="Str_AddConfigBtn">&#x2066;+ Add Config&#x2069;</sys:String>
+
+    <!-- Settings: Routing & Connection -->
+    <sys:String x:Key="Str_RoutingCardTitle">&#x2066;Connection &amp; Routing&#x2069;</sys:String>
+    <sys:String x:Key="Str_RoutingModeTitle">&#x2066;Traffic Routing Mode&#x2069;</sys:String>
+    <sys:String x:Key="Str_RoutingModeDesc">&#x2066;Global mode tunnels all apps through VPN; Bypass Iran mode sends domestic (.ir) sites directly.&#x2069;</sys:String>
+    <sys:String x:Key="Str_RoutingGlobal">&#x2066;Global (Tunnel All Traffic)&#x2069;</sys:String>
+    <sys:String x:Key="Str_RoutingIran">&#x2066;Bypass Iran (Direct Domestic)&#x2069;</sys:String>
+    <sys:String x:Key="Str_AutoTunFallbackTitle">&#x2066;Auto-fallback from TUN to Proxy&#x2069;</sys:String>
+    <sys:String x:Key="Str_AutoTunFallbackDesc">&#x2066;If TUN profiles cannot start, automatically try connecting via System Proxy.&#x2069;</sys:String>
+    <sys:String x:Key="Str_AutoDnsTitle">&#x2066;Smart Automatic DNS&#x2069;</sys:String>
+    <sys:String x:Key="Str_AutoDnsDesc">&#x2066;Resolves server domains via Google/Cloudflare first with anti-censorship fallback, and temporarily sets adapter DNS when running as Admin.&#x2069;</sys:String>
+    <sys:String x:Key="Str_AutoStartTitle">&#x2066;Launch on Windows startup&#x2069;</sys:String>
+    <sys:String x:Key="Str_AutoStartDesc">&#x2066;Start quietly in the system tray for faster access.&#x2069;</sys:String>
+
+    <!-- Settings: Gaming -->
+    <sys:String x:Key="Str_GamingCardTitle">&#x2066;Gaming Mode&#x2069;</sys:String>
+    <sys:String x:Key="Str_GamingCardDesc">&#x2066;Select Gaming on the Home screen. The first connection compares multiple profiles on this server. Measurements use web probes, not in-game server ping.&#x2069;</sys:String>
+    <sys:String x:Key="Str_GameUdpTitle">&#x2066;Shadowsocks Native UDP&#x2069;</sys:String>
+    <sys:String x:Key="Str_GameUdpDesc">&#x2066;Enable native UDP and disable UDP-over-TCP and Mux for this session&#x2069;</sys:String>
+    <sys:String x:Key="Str_GameCoreTitle">&#x2066;Auto Core &amp; Stack Selection&#x2069;</sys:String>
+    <sys:String x:Key="Str_GameCoreDesc">&#x2066;Compare Xray and sing-box for compatible Shadowsocks nodes and test TUN stacks&#x2069;</sys:String>
+    <sys:String x:Key="Str_GameMtuTitle">&#x2066;Adaptive MTU Selection&#x2069;</sys:String>
+    <sys:String x:Key="Str_GameMtuDesc">&#x2066;Compare 1280, 1360, and 1408 based on latency and stability&#x2069;</sys:String>
+    <sys:String x:Key="Str_GameRememberTitle">&#x2066;Network Quality Memory&#x2069;</sys:String>
+    <sys:String x:Key="Str_GameRememberDesc">&#x2066;Reuse the best profile for this server and network for up to 7 days&#x2069;</sys:String>
+    <sys:String x:Key="Str_GameLimitTitle">&#x2066;Limit Windows Background Downloads&#x2069;</sys:String>
+    <sys:String x:Key="Str_GameLimitDesc">&#x2066;Request a 64 KB/s cap for BITS and Delivery Optimization while connected (enforced by Windows).&#x2069;</sys:String>
+    <sys:String x:Key="Str_GameSplitTitle">&#x2066;Per-App &amp; Game Split Tunneling&#x2069;</sys:String>
+    <sys:String x:Key="Str_GameSplitDesc">&#x2066;From the Home screen or here, choose whether only selected games/apps use VPN or bypass it.&#x2069;</sys:String>
+    <sys:String x:Key="Str_GameSplitBtn">&#x2066;Select Apps &amp; Games&#x2069;</sys:String>
+    <sys:String x:Key="Str_GameRecalibrateBtn">&#x2066;Recalibrate on Next Connect&#x2069;</sys:String>
+
+    <!-- Settings: Advanced -->
+    <sys:String x:Key="Str_AdvCoreHeader">&#x2066;Core &amp; Protocol Parameters&#x2069;</sys:String>
+    <sys:String x:Key="Str_AdvLocalPort">&#x2066;Local Proxy Port&#x2069;</sys:String>
+    <sys:String x:Key="Str_AdvLocalPortTooltip">&#x2066;Standard port is 10808; if busy, a temporary free port is used automatically.&#x2069;</sys:String>
+    <sys:String x:Key="Str_AdvLogLevel">&#x2066;Core Log Level&#x2069;</sys:String>
+    <sys:String x:Key="Str_AdvFingerprint">&#x2066;Default TLS Fingerprint&#x2069;</sys:String>
+    <sys:String x:Key="Str_AdvUdp">&#x2066;Enable UDP traffic&#x2069;</sys:String>
+    <sys:String x:Key="Str_AdvRouteOnly">&#x2066;Limit Sniffing to routing only&#x2069;</sys:String>
+    <sys:String x:Key="Str_AdvSniffing">&#x2066;Auto protocol detection — Sniffing&#x2069;</sys:String>
+    <sys:String x:Key="Str_AdvAllowLan">&#x2066;Allow LAN connections&#x2069;</sys:String>
+    <sys:String x:Key="Str_AdvFragment">&#x2066;Enable TLS Fragment for strict SNI filtering&#x2069;</sys:String>
+    <sys:String x:Key="Str_AdvFragPackets">&#x2066;Packet Type&#x2069;</sys:String>
+    <sys:String x:Key="Str_AdvFragLen">&#x2066;Length&#x2069;</sys:String>
+    <sys:String x:Key="Str_AdvFragDelay">&#x2066;Delay (ms)&#x2069;</sys:String>
+    <sys:String x:Key="Str_AdvMux">&#x2066;Mux Protocol&#x2069;</sys:String>
+    <sys:String x:Key="Str_AdvTunHeader">&#x2066;Virtual Adapter &amp; TUN&#x2069;</sys:String>
+    <sys:String x:Key="Str_AdvTunAutoRoute">&#x2066;TUN Auto Route&#x2069;</sys:String>
+    <sys:String x:Key="Str_AdvTunSingbox">&#x2066;Use sing-box engine for TUN&#x2069;</sys:String>
+    <sys:String x:Key="Str_AdvTunStrictRoute">&#x2066;Prevent traffic leaks — Strict Route&#x2069;</sys:String>
+    <sys:String x:Key="Str_AdvTunIpv6">&#x2066;Enable IPv6 on TUN adapter&#x2069;</sys:String>
+    <sys:String x:Key="Str_AdvTunStack">&#x2066;Network Stack&#x2069;</sys:String>
+    <sys:String x:Key="Str_AdvTunMtu">&#x2066;MTU Size&#x2069;</sys:String>
+    <sys:String x:Key="Str_AdvTunIcmp">&#x2066;ICMP Policy&#x2069;</sys:String>
+    <sys:String x:Key="Str_AdvTunExclude">&#x2066;TUN Exclude Addresses (comma-separated)&#x2069;</sys:String>
+    <sys:String x:Key="Str_AdvCoreLogsHeader">&#x2066;Core Selection, System Proxy &amp; Logs&#x2069;</sys:String>
+    <sys:String x:Key="Str_AdvPingUrl">&#x2066;Real Ping Test URL&#x2069;</sys:String>
+    <sys:String x:Key="Str_AdvNotProxyLocal">&#x2066;Bypass local network in System Proxy&#x2069;</sys:String>
+    <sys:String x:Key="Str_AdvLiveLogsLabel">&#x2066;Live Core Logs (Xray / sing-box / TunAutoPilot)&#x2069;</sys:String>
+    <sys:String x:Key="Str_SettingsSaveHint">&#x2066;Saving settings will reconnect an active session.&#x2069;</sys:String>
+    <sys:String x:Key="Str_CheckUpdatesBtn">&#x2066;Check Updates&#x2069;</sys:String>
+    <sys:String x:Key="Str_RecoverNetworkBtn">&#x2066;Network Recovery&#x2069;</sys:String>
+    <sys:String x:Key="Str_SaveAllSettingsBtn">&#x2066;Save &amp; Apply Settings&#x2069;</sys:String>
+
+    <!-- Dialogs: AddSingleConfig -->
+    <sys:String x:Key="Str_AddDlgTitle">&#x2066;Add Subscription or Single Config&#x2069;</sys:String>
+    <sys:String x:Key="Str_AddDlgDesc">&#x2066;Paste a subscription URL (https://...) or single config (vless://, vmess://, trojan://, ss://, hysteria2://) — type is detected automatically.&#x2069;</sys:String>
+    <sys:String x:Key="Str_AddDlgNameLabel">&#x2066;Custom Name (Optional — leave empty for subscription links to auto-detect title)&#x2069;</sys:String>
+    <sys:String x:Key="Str_AddDlgNameHint">&#x2066;Empty = auto-detect subscription name&#x2069;</sys:String>
+    <sys:String x:Key="Str_AddDlgLinkLabel">&#x2066;Subscription or Config Link (single or multiple lines)&#x2069;</sys:String>
+    <sys:String x:Key="Str_PasteClipboard">&#x2066;📋 Paste from Clipboard&#x2069;</sys:String>
+    <sys:String x:Key="Str_AddDlgLinkHint">&#x2066;https://... or vless://... or vmess://... or trojan://...&#x2069;</sys:String>
+
+    <!-- Dialogs: EditSubscription -->
+    <sys:String x:Key="Str_EditSubTitle">&#x2066;Edit Subscription&#x2069;</sys:String>
+    <sys:String x:Key="Str_EditSubNameLabel">&#x2066;Subscription Name (Optional — leave empty to auto-detect)&#x2069;</sys:String>
+    <sys:String x:Key="Str_EditSubNameHint">&#x2066;Empty = auto-detect name&#x2069;</sys:String>
+    <sys:String x:Key="Str_EditSubUrlLabel">&#x2066;Subscription URL&#x2069;</sys:String>
+
+    <!-- Dialogs: ServerEditor -->
+    <sys:String x:Key="Str_SrvEditWindowTitle">&#x2066;Edit Server Config&#x2069;</sys:String>
+    <sys:String x:Key="Str_SrvEditHeader">&#x2066;Edit Server Configuration&#x2069;</sys:String>
+    <sys:String x:Key="Str_SrvEditRemarks">&#x2066;Server Display Name&#x2069;</sys:String>
+    <sys:String x:Key="Str_SrvEditAddress">&#x2066;Server Address&#x2069;</sys:String>
+    <sys:String x:Key="Str_SrvEditPort">&#x2066;Port&#x2069;</sys:String>
+    <sys:String x:Key="Str_SrvEditPassword">&#x2066;UUID / Password&#x2069;</sys:String>
+    <sys:String x:Key="Str_SrvEditNetwork">&#x2066;Network&#x2069;</sys:String>
+    <sys:String x:Key="Str_SrvEditTls">&#x2066;Transport Security (TLS)&#x2069;</sys:String>
+    <sys:String x:Key="Str_SrvEditNone">&#x2066;None&#x2069;</sys:String>
+    <sys:String x:Key="Str_SrvEditFingerprint">&#x2066;TLS Fingerprint&#x2069;</sys:String>
+    <sys:String x:Key="Str_SrvEditHost">&#x2066;Request Host&#x2069;</sys:String>
+    <sys:String x:Key="Str_SrvEditPath">&#x2066;Path&#x2069;</sys:String>
+    <sys:String x:Key="Str_SrvEditAllowInsecure">&#x2066;Allow Insecure SSL Certificate&#x2069;</sys:String>
+    <sys:String x:Key="Str_SrvEditCopyUri">&#x2066;Copy Config Link&#x2069;</sys:String>
+
+    <!-- Dialogs: SplitTunnel -->
+    <sys:String x:Key="Str_SplitDlgTitle">&#x2066;Per-App Split Tunneling&#x2069;</sys:String>
+    <sys:String x:Key="Str_SplitModeInclude">&#x2066;Only selected apps use VPN&#x2069;</sys:String>
+    <sys:String x:Key="Str_SplitModeExclude">&#x2066;All apps except selected&#x2069;</sys:String>
+    <sys:String x:Key="Str_SplitModeIncludeHint">&#x2066;Only checked apps go through the VPN tunnel; all other Windows apps connect directly.&#x2069;</sys:String>
+    <sys:String x:Key="Str_SplitModeExcludeHint">&#x2066;All system traffic goes through VPN; checked apps connect directly without VPN.&#x2069;</sys:String>
+    <sys:String x:Key="Str_SplitSearchHint">&#x2066;Search apps...&#x2069;</sys:String>
+    <sys:String x:Key="Str_SplitAddExe">&#x2066;.exe File&#x2069;</sys:String>
+    <sys:String x:Key="Str_SplitAddExeTooltip">&#x2066;Pick an executable file (.exe) directly&#x2069;</sys:String>
+    <sys:String x:Key="Str_SplitAddFolder">&#x2066;Game Folder&#x2069;</sys:String>
+    <sys:String x:Key="Str_SplitAddFolderTooltip">&#x2066;Tunnel all executables inside a game or app folder&#x2069;</sys:String>
+    <sys:String x:Key="Str_SplitLoadingApps">&#x2066;Discovering Windows apps...&#x2069;</sys:String>
+    <sys:String x:Key="Str_SplitClearAll">&#x2066;Clear Selection&#x2069;</sys:String>
+
+</ResourceDictionary>

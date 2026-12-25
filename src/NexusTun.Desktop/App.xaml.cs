@@ -2,6 +2,8 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using NexusTun.Core;
+using NexusTun.Desktop.Localization;
+using NexusTun.Desktop.Windows;
 using ReactiveUI;
 using ReactiveUI.Builder;
 using ServiceLib.Common;
@@ -45,9 +47,33 @@ public partial class App : Application
         var check = NexusTunBootstrap.InitializeAndInspect();
         if (check.ErrorMessage is not null)
         {
-            NexusTun.Desktop.Windows.NexusTunDialogWindow.ShowInfo(null, "NexusTun", check.ErrorMessage, isWarning: true);
+            NexusTunDialogWindow.ShowInfo(null, "NexusTun", check.ErrorMessage, isWarning: true);
             Shutdown(1);
             return;
+        }
+
+        // First-run language selection (if user hasn't picked a language yet)
+        var savedOptions = ConnectionOptions.Load();
+        if (string.IsNullOrWhiteSpace(savedOptions.Language))
+        {
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            var picker = new LanguagePickerWindow();
+            picker.ShowDialog();
+            var chosen = AppLanguage.Normalize(picker.SelectedLanguage);
+            try
+            {
+                (savedOptions with { Language = chosen }).Save();
+            }
+            catch (Exception ex)
+            {
+                Logging.SaveLog("NexusTun.SaveInitialLanguage", ex);
+            }
+            Loc.Apply(chosen, notify: false);
+            ShutdownMode = ShutdownMode.OnMainWindowClose;
+        }
+        else
+        {
+            Loc.Apply(savedOptions.Language, notify: false);
         }
 
         AppManager.Instance.InitComponents();

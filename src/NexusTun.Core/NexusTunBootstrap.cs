@@ -69,7 +69,9 @@ public static class NexusTunBootstrap
             return new EnvironmentCheckResult(
                 true, isAdmin, baseDir, Utils.GetVersion(false),
                 false, false, false, false, false, false, 0, 0,
-                $"لطفاً ابتدا فایل فشرده (Zip / WinRAR) برنامه را از حالت فشرده خارج (Extract) کنید و سپس {Path.GetFileName(Utils.GetExePath())} را اجرا نمایید.");
+                AppLanguage.T(
+                    $"لطفاً ابتدا فایل فشرده (Zip / WinRAR) برنامه را از حالت فشرده خارج (Extract) کنید و سپس {Path.GetFileName(Utils.GetExePath())} را اجرا نمایید.",
+                    $"Please extract the archive (ZIP / WinRAR) completely first, then run {Path.GetFileName(Utils.GetExePath())}."));
         }
 
         if (!AppManager.Instance.InitApp())
@@ -77,7 +79,9 @@ public static class NexusTunBootstrap
             return new EnvironmentCheckResult(
                 false, isAdmin, baseDir, Utils.GetVersion(false),
                 false, false, false, false, false, false, 0, 0,
-                "خطا در بارگذاری دیتابیس یا فایل تنظیمات اولیه (ServiceLib). لطفاً دسترسی نوشتن در پوشه برنامه را بررسی کنید.");
+                AppLanguage.T(
+                    "خطا در بارگذاری دیتابیس یا فایل تنظیمات اولیه (ServiceLib). لطفاً دسترسی نوشتن در پوشه برنامه را بررسی کنید.",
+                    "Failed to initialize the database or settings (ServiceLib). Please check write permissions in the app folder."));
         }
 
         Task.Run(async () =>

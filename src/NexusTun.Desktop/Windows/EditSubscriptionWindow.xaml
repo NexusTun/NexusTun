@@ -9,7 +9,7 @@
         Background="Transparent"
         ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner"
-        FlowDirection="RightToLeft"
+        FlowDirection="{DynamicResource AppFlowDirection}"
         FontFamily="{StaticResource VazirmatnFont}"
         Foreground="{StaticResource TextPrimaryBrush}">
 
@@ -25,7 +25,7 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="ویرایش اشتراک" FontSize="15" FontWeight="Bold" FlowDirection="RightToLeft" HorizontalAlignment="Left" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="0" Text="{DynamicResource Str_EditSubTitle}" FontSize="15" FontWeight="Bold" FlowDirection="{DynamicResource AppFlowDirection}" HorizontalAlignment="Left" VerticalAlignment="Center" />
                     <Button Grid.Column="1" Style="{StaticResource CloseWindowButton}" Width="28" Height="26" Click="Cancel_Click">
                         <Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconClose}" Width="12" Height="12" />
                     </Button>
@@ -34,14 +34,14 @@
 
             <!-- Body -->
             <StackPanel Margin="24,20">
-                <TextBlock Text="نام اشتراک (اختیاری — اگر خالی بگذارید نام کاربری خودکار خوانده می‌شود)" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" TextWrapping="Wrap" />
+                <TextBlock Text="{DynamicResource Str_EditSubNameLabel}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" TextWrapping="Wrap" />
                 <TextBox x:Name="SubNameBox"
                          Style="{StaticResource NexusTunInputBox}"
-                         Tag="خالی = خواندن خودکار نام کاربری"
+                         Tag="{DynamicResource Str_EditSubNameHint}"
                          Height="36"
                          Margin="0,0,0,12" />
 
-                <TextBlock Text="آدرس لینک اشتراک" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                <TextBlock Text="{DynamicResource Str_EditSubUrlLabel}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" />
                 <TextBox x:Name="SubUrlBox"
                          Style="{StaticResource NexusTunInputBox}"
                          Tag="https://example.com/sub/..."
@@ -59,8 +59,8 @@
             <!-- Footer -->
             <Border Background="#171126" BorderBrush="#382A50" BorderThickness="0,1,0,0" CornerRadius="0,0,19,19" Padding="20,15">
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
-                    <Button Style="{StaticResource PurplePillButton}" Padding="18,7" Content="ذخیره تغییرات" Click="Save_Click" />
-                    <Button Style="{StaticResource DarkPillButton}" Padding="16,7" Margin="8,0,0,0" Content="انصراف" Click="Cancel_Click" />
+                    <Button Style="{StaticResource PurplePillButton}" Padding="18,7" Content="{DynamicResource Str_SaveChanges}" Click="Save_Click" />
+                    <Button Style="{StaticResource DarkPillButton}" Padding="16,7" Margin="8,0,0,0" Content="{DynamicResource Str_Cancel}" Click="Cancel_Click" />
                 </StackPanel>
             </Border>
         </StackPanel>

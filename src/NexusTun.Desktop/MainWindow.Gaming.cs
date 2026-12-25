@@ -1,5 +1,11 @@
-using NexusTun.Core;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using NexusTun.Core;
+using NexusTun.Desktop.Helpers;
+using NexusTun.Desktop.Localization;
+using NexusTun.Desktop.Windows;
 
 namespace NexusTun.Desktop;
 
@@ -7,6 +13,22 @@ public partial class MainWindow
 {
     private bool _gamingMode, _recalibrate;
     private GamingQuality _quality = new();
+    private SplitTunnelOptions _splitTunnel = new();
+    private int _homeNoticeVersion;
+
+    private async void ShowHomeNotice(string message)
+    {
+        var version = ++_homeNoticeVersion;
+        HomeNoticeToastText.Text = message;
+        HomeNoticeToast.Visibility = Visibility.Visible;
+        try
+        {
+            await Task.Delay(4500, _lifetime.Token);
+            if (_homeNoticeVersion == version)
+                HomeNoticeToast.Visibility = Visibility.Collapsed;
+        }
+        catch (OperationCanceledException) { }
+    }
 
     private void LoadGaming(GamingOptions options)
     {
@@ -15,33 +37,207 @@ public partial class MainWindow
         GameUdp.IsChecked = options.NativeUdp;
         GameRemember.IsChecked = options.Remember;
         GameLimit.IsChecked = options.LimitWindows;
-        GameOnly.IsChecked = options.GamesOnly;
-        GamePaths.Items.Clear();
-        foreach (var path in options.Games ?? []) GamePaths.Items.Add(path);
     }
 
-    private GamingOptions ReadGaming() => new(GameCore.IsChecked == true, GameMtu.IsChecked == true,
-        GameUdp.IsChecked == true, GameOnly.IsChecked == true, GamePaths.Items.Cast<string>().ToArray(),
-        GameLimit.IsChecked == true, GameRemember.IsChecked == true);
+    private GamingOptions ReadGaming() => new(
+        AutoCore: GameCore.IsChecked == true,
+        AutoMtu: GameMtu.IsChecked == true,
+        NativeUdp: GameUdp.IsChecked == true,
+        GamesOnly: false,
+        Games: null,
+        LimitWindows: GameLimit.IsChecked == true,
+        Remember: GameRemember.IsChecked == true);
 
-    private void AddGame_Click(object sender, RoutedEventArgs e)
+    private void LoadSplitTunnel(SplitTunnelOptions? options)
     {
-        var dialog = new Microsoft.Win32.OpenFileDialog { Filter = "Game (*.exe)|*.exe", Multiselect = true };
-        if (dialog.ShowDialog(this) != true) return;
-        foreach (var file in dialog.FileNames)
-            if (!GamePaths.Items.Cast<string>().Contains(file, StringComparer.OrdinalIgnoreCase)) GamePaths.Items.Add(file);
-        GameOnly.IsChecked = true;
+        _splitTunnel = options ?? new();
+        SplitTunnelToggle.IsChecked = _splitTunnel.IsActive;
+        RefreshSplitTunnelUi();
     }
 
-    private void RemoveGame_Click(object sender, RoutedEventArgs e)
+    private string _splitIconsSignature = string.Empty;
+
+    private void RefreshSplitTunnelUi()
     {
-        if (GamePaths.SelectedIndex >= 0) GamePaths.Items.RemoveAt(GamePaths.SelectedIndex);
+        if (SplitTunnelPanel is null) return;
+        SplitTunnelPanel.Visibility = _isTunMode ? Visibility.Visible : Visibility.Collapsed;
+        SplitTunnelToggle.IsEnabled = !_isConnecting;
+        SplitTunnelBadgeBtn.IsEnabled = !_isConnecting;
+
+        var entries = _splitTunnel.Entries;
+        var count = entries.Length;
+        SplitTunnelBadgeText.Text = count == 0
+            ? Loc.T("انتخاب", "Select")
+            : _splitTunnel.Mode == SplitTunnelMode.Exclude
+                ? Loc.T($"به‌جز {count}", $"Excl. {count}")
+                : Loc.T($"{count} برنامه", count == 1 ? "1 app" : $"{count} apps");
+
+        var sig = string.Join('|', entries.Select(e => e.NormalizedKey + ":" + e.IconSourcePath));
+        if (sig != _splitIconsSignature)
+        {
+            _splitIconsSignature = sig;
+            SplitTunnelIconsStrip.Children.Clear();
+
+            const int maxIcons = 6;
+            foreach (var app in entries.Take(maxIcons))
+            {
+                var isFolder = app.Kind == SplitTunnelMatchKind.Folder;
+                var icon = WindowsAppDiscovery.ExtractIcon(app.IconSourcePath ?? app.Value, isFolder);
+                var tile = new Border
+                {
+                    Width = 22,
+                    Height = 22,
+                    CornerRadius = new CornerRadius(6),
+                    Background = new SolidColorBrush(Color.FromRgb(0x1D, 0x16, 0x36)),
+                    BorderBrush = new SolidColorBrush(Color.FromRgb(0x3B, 0x2C, 0x66)),
+                    BorderThickness = new Thickness(1),
+                    Margin = new Thickness(0, 0, 5, 0),
+                    ToolTip = app.DisplayName
+                };
+                if (icon is not null)
+                {
+                    var img = new Image
+                    {
+                        Source = icon,
+                        Width = 15,
+                        Height = 15,
+                        HorizontalAlignment = HorizontalAlignment.Center,
+                        VerticalAlignment = VerticalAlignment.Center
+                    };
+                    RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
+                    tile.Child = img;
+                }
+                else
+                {
+                    tile.Child = new TextBlock
+                    {
+                        Text = string.IsNullOrWhiteSpace(app.DisplayName) ? "•" : app.DisplayName[..1].ToUpperInvariant(),
+                        FontSize = 10,
+                        FontWeight = FontWeights.Bold,
+                        Foreground = new SolidColorBrush(Color.FromRgb(0xD3, 0xB9, 0xFF)),
+                        HorizontalAlignment = HorizontalAlignment.Center,
+                        VerticalAlignment = VerticalAlignment.Center
+                    };
+                }
+                SplitTunnelIconsStrip.Children.Add(tile);
+            }
+
+            if (count > maxIcons)
+            {
+                SplitTunnelIconsStrip.Children.Add(new Border
+                {
+                    Height = 22,
+                    CornerRadius = new CornerRadius(6),
+                    Background = new SolidColorBrush(Color.FromRgb(0x28, 0x1E, 0x4A)),
+                    Padding = new Thickness(6, 0, 6, 0),
+                    Child = new TextBlock
+                    {
+                        Text = $"+{count - maxIcons}",
+                        FontSize = 10,
+                        FontWeight = FontWeights.SemiBold,
+                        Foreground = new SolidColorBrush(Color.FromRgb(0xD3, 0xB9, 0xFF)),
+                        VerticalAlignment = VerticalAlignment.Center,
+                        FlowDirection = FlowDirection.LeftToRight
+                    }
+                });
+            }
+        }
+
+        SplitTunnelIconsBar.Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        SplitTunnelIconsBar.Opacity = _splitTunnel.IsActive ? 1.0 : 0.55;
+    }
+
+    private void SplitTunnelIconsBar_Click(object sender, MouseButtonEventArgs e)
+    {
+        if (!_isConnecting) OpenSplitTunnelDialog_Click(sender, e);
+    }
+
+    private void PersistQuickToggles()
+    {
+        try
+        {
+            var current = ConnectionOptions.Load();
+            (current with
+            {
+                TunKillSwitch = TunKillSwitchToggle.IsChecked == true,
+                SplitTunnel = _splitTunnel
+            }).Save();
+        }
+        catch (Exception ex)
+        {
+            ServiceLib.Common.Logging.SaveLog("NexusTun.SaveQuickToggles", ex);
+        }
+    }
+
+    private async void SplitTunnelToggle_Click(object sender, RoutedEventArgs e)
+    {
+        var wantOn = SplitTunnelToggle.IsChecked == true;
+        if (wantOn && _splitTunnel.Entries.Length == 0)
+        {
+            var configured = ShowSplitTunnelDialog();
+            if (!configured || _splitTunnel.Entries.Length == 0)
+            {
+                SplitTunnelToggle.IsChecked = false;
+                _splitTunnel = _splitTunnel with { Enabled = false };
+                RefreshSplitTunnelUi();
+                return;
+            }
+        }
+        else
+        {
+            _splitTunnel = _splitTunnel with { Enabled = wantOn && _splitTunnel.Entries.Length > 0 };
+        }
+
+        if (_splitTunnel.IsActive && TunKillSwitchToggle.IsChecked == true)
+        {
+            TunKillSwitchToggle.IsChecked = false;
+            ShowHomeNotice(Loc.T(
+                "Kill Switch خاموش شد؛ استفاده همزمان با تونل برنامه‌ها ممکن نیست.",
+                "Kill Switch turned off — cannot be used with Split Tunnel."));
+        }
+
+        PersistQuickToggles();
+        RefreshBoundUi();
+        if (_isConnected) await ExecuteConnectToSelectedServerAsync();
+    }
+
+    private async void OpenSplitTunnelDialog_Click(object sender, RoutedEventArgs e)
+    {
+        var prev = _splitTunnel;
+        if (!ShowSplitTunnelDialog()) return;
+
+        if (_splitTunnel.IsActive && TunKillSwitchToggle.IsChecked == true)
+        {
+            TunKillSwitchToggle.IsChecked = false;
+            ShowHomeNotice(Loc.T(
+                "Kill Switch خاموش شد؛ استفاده همزمان با تونل برنامه‌ها ممکن نیست.",
+                "Kill Switch turned off — cannot be used with Split Tunnel."));
+        }
+
+        PersistQuickToggles();
+        RefreshBoundUi();
+
+        if (_isConnected && (prev.IsActive != _splitTunnel.IsActive || prev.Mode != _splitTunnel.Mode ||
+                             !prev.Entries.Select(x => x.NormalizedKey).SequenceEqual(_splitTunnel.Entries.Select(x => x.NormalizedKey))))
+        {
+            await ExecuteConnectToSelectedServerAsync();
+        }
+    }
+
+    private bool ShowSplitTunnelDialog()
+    {
+        var dlg = new SplitTunnelWindow(_splitTunnel) { Owner = this };
+        if (dlg.ShowDialog() != true) return false;
+        _splitTunnel = dlg.ResultOptions;
+        SplitTunnelToggle.IsChecked = _splitTunnel.IsActive;
+        RefreshSplitTunnelUi();
+        return true;
     }
 
     private void CalibrateGame_Click(object sender, RoutedEventArgs e)
     {
         _recalibrate = true;
-        ShowSettingsToast("در اتصال بعدی بازی، تنظیمات دوباره مقایسه می‌شوند.", false);
+        ShowSettingsToast(Loc.T("در اتصال بعدی بازی، تنظیمات دوباره مقایسه می‌شوند.", "Profiles will be recalibrated on the next Gaming connect."), false);
     }
 
     private void OpenGaming_Click(object sender, RoutedEventArgs e)
@@ -54,21 +250,24 @@ public partial class MainWindow
     {
         GameStatus.Visibility = _gamingMode ? Visibility.Visible : Visibility.Collapsed;
         GameStatus.Content = _isConnected && !_isConnecting && _connService.ActiveGamingProfile is { } profile
-            ? $"{profile.Label}   •   " + (_quality.Count < 2 ? "سنجش کیفیت…" :
-                $"نوسان {_quality.Jitter:F0} ms   •   جهش {_quality.Spikes}   •   خطا {_quality.Failures}")
-            : "تنظیمات بازی  ←";
+            ? $"{profile.Label}   •   " + (_quality.Count < 2 ? Loc.T("سنجش کیفیت…", "Measuring…") :
+                Loc.T($"نوسان {_quality.Jitter:F0} ms   •   جهش {_quality.Spikes}   •   خطا {_quality.Failures}",
+                      $"Jitter {_quality.Jitter:F0} ms   •   Spikes {_quality.Spikes}   •   Drops {_quality.Failures}"))
+            : Loc.T("تنظیمات بازی  ←", "Gaming Settings  ←");
     }
 
     private async void TunKillSwitch_Click(object sender, RoutedEventArgs e)
     {
-        try
+        if (TunKillSwitchToggle.IsChecked == true && _splitTunnel.IsActive)
         {
-            (ConnectionOptions.Load() with { TunKillSwitch = TunKillSwitchToggle.IsChecked == true }).Save();
+            _splitTunnel = _splitTunnel with { Enabled = false };
+            SplitTunnelToggle.IsChecked = false;
+            ShowHomeNotice(Loc.T(
+                "تونل برنامه‌ها خاموش شد؛ استفاده همزمان با Kill Switch ممکن نیست.",
+                "Split Tunnel turned off — cannot be used with Kill Switch."));
         }
-        catch (Exception ex)
-        {
-            ServiceLib.Common.Logging.SaveLog("NexusTun.SaveTunKillSwitch", ex);
-        }
+        PersistQuickToggles();
+        RefreshBoundUi();
         if (_isConnected) await ExecuteConnectToSelectedServerAsync();
     }
 
@@ -89,5 +288,106 @@ public partial class MainWindow
         UpdateMotion();
         RefreshBoundUi();
         if (_isConnected) await ExecuteConnectToSelectedServerAsync();
+    }
+
+    private void SelectPersianLanguage_Click(object sender, RoutedEventArgs e) => SwitchAppLanguage("fa");
+    private void SelectEnglishLanguage_Click(object sender, RoutedEventArgs e) => SwitchAppLanguage("en");
+
+    private void SwitchAppLanguage(string langCode)
+    {
+        var normalized = AppLanguage.Normalize(langCode);
+        if (string.Equals(Loc.CurrentLanguage, normalized, StringComparison.OrdinalIgnoreCase))
+        {
+            UpdateLanguageToggleButtons();
+            return;
+        }
+
+        try
+        {
+            var current = ConnectionOptions.Load();
+            (current with { Language = normalized }).Save();
+        }
+        catch (Exception ex)
+        {
+            ServiceLib.Common.Logging.SaveLog("NexusTun.SaveLanguage", ex);
+        }
+
+        Loc.Apply(normalized, notify: true);
+    }
+
+    private void UpdateLanguageToggleButtons()
+    {
+        if (LangFaBtn is null || LangEnBtn is null) return;
+        var isEn = Loc.IsEnglish;
+        LangFaBtn.Style = (Style)FindResource(isEn ? "GhostIconButton" : "PurplePillButton");
+        LangEnBtn.Style = (Style)FindResource(isEn ? "PurplePillButton" : "GhostIconButton");
+    }
+
+    private void RefreshCoreDiagnosticsText()
+    {
+        if (CoreDiagnosticsText is null) return;
+        var ok = Loc.T("آماده", "Ready");
+        var missing = Loc.T("ناقص", "Missing");
+        CoreDiagnosticsText.Text =
+            $"{Loc.T("موتور ServiceLib", "ServiceLib")}: {_envCheck.ServiceLibVersion}  |  " +
+            $"Xray: {(_envCheck.HasXrayBinary ? ok : missing)}  |  " +
+            $"sing-box: {(_envCheck.HasSingboxBinary ? ok : missing)}  |  " +
+            $"Wintun: {(_envCheck.HasWintunDll ? ok : missing)}  |  " +
+            $"Geo/SRS: {(_envCheck.HasGeoIpDat && _envCheck.HasSrsRulesets ? ok : missing)}  |  " +
+            $"Admin: {(_envCheck.IsAdministrator ? Loc.T("بله (دسترسی کامل TUN)", "Yes (Full TUN access)") : Loc.T("خیر (نیاز به Admin برای TUN)", "No (Admin required for TUN)"))}";
+    }
+
+    private void OnAppLanguageChanged()
+    {
+        UpdateLanguageToggleButtons();
+        RefreshCoreDiagnosticsText();
+
+        foreach (var s in _allServers) s.RefreshLocalizedProperties();
+        foreach (var sub in _subscriptions) sub.RefreshLocalizedProperties();
+
+        var allTab = _groupTabs.FirstOrDefault(t => t.IsAll);
+        if (allTab is not null)
+        {
+            var idx = _groupTabs.IndexOf(allTab);
+            _groupTabs[idx] = new NexusTun.Desktop.Models.ServerGroupTabVm
+            {
+                Id = allTab.Id,
+                Name = Loc.T("همه", "All"),
+                IsAll = true,
+                ServerCount = allTab.ServerCount,
+                IsSelected = allTab.IsSelected
+            };
+        }
+        var manualTab = _groupTabs.FirstOrDefault(t => t.IsManual);
+        if (manualTab is not null)
+        {
+            var idx = _groupTabs.IndexOf(manualTab);
+            _groupTabs[idx] = new NexusTun.Desktop.Models.ServerGroupTabVm
+            {
+                Id = manualTab.Id,
+                Name = NexusTunSubscriptionService.ManualGroupDisplayName,
+                IsManual = true,
+                ServerCount = manualTab.ServerCount,
+                IsSelected = manualTab.IsSelected
+            };
+        }
+
+        if (_currentIpIdentity is not null)
+        {
+            _currentIpIdentity = _currentIpIdentity with
+            {
+                CountryNameFa = ServerRemarkParser.GetLocalizedCountryName(_currentIpIdentity.CountryCode)
+            };
+        }
+
+        SyncQuotaToActiveContext();
+        RefreshBoundUi();
+        UpdateMotion();
+        if (!string.IsNullOrWhiteSpace(_latestVersionText))
+        {
+            UpdateAvailableText.Text = Loc.T($"آپدیت جدید V{_latestVersionText}", $"Update V{_latestVersionText}");
+        }
+        SettingsSaveToast.Text = Loc.Get("Str_SettingsSaveHint", SettingsSaveToast.Text);
+        SettingsSaveToast.Foreground = (Brush)FindResource("TextMutedBrush");
     }
 }

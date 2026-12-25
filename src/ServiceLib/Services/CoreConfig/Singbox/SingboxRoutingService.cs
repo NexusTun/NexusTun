@@ -81,13 +81,6 @@ public partial class CoreConfigSingboxService
                     });
                 }
 
-                if (context.GamingPaths.Length > 0)
-                {
-                    _coreConfig.route.rules.Add(new() { inbound = ["tun"], port = [53], action = "hijack-dns" });
-                    _coreConfig.route.rules.Add(new() { inbound = ["tun"], process_path = [.. context.GamingPaths], outbound = Global.ProxyTag });
-                    _coreConfig.route.rules.Add(new() { inbound = ["tun"], outbound = Global.DirectTag });
-                }
-
                 // ICMP Routing
                 var icmpRouting = _config.TunModeItem.IcmpRouting ?? "";
                 if (!Global.TunIcmpRoutingPolicies.Contains(icmpRouting))
@@ -248,6 +241,11 @@ public partial class CoreConfigSingboxService
                 clash_mode = nameof(ERuleMode.Global)
             });
 
+            if (context.IsTunEnabled && context.SplitTunnel is { HasEntries: true } split)
+            {
+                ApplySplitTunnelRouteRules(split);
+            }
+
             var domainStrategy = _config.RoutingBasicItem.DomainStrategy4Singbox.NullIfEmpty();
             var routing = context.RoutingItem;
             if (routing.DomainStrategy4Singbox.IsNotEmpty())
@@ -315,6 +313,55 @@ public partial class CoreConfigSingboxService
         {
             Logging.SaveLog(_tag, ex);
         }
+    }
+
+    private void ApplySplitTunnelRouteRules(SplitTunnelSpec split)
+    {
+        if (split.IsExclude)
+        {
+            foreach (var rule in BuildSplitTunnelProcessRules(split, inboundTun: true))
+            {
+                rule.outbound = Global.DirectTag;
+                _coreConfig.route.rules.Add(rule);
+            }
+            return;
+        }
+
+        _coreConfig.route.rules.Add(new()
+        {
+            inbound = ["tun"],
+            ip_is_private = true,
+            outbound = Global.DirectTag
+        });
+        foreach (var rule in BuildSplitTunnelProcessRules(split, inboundTun: true))
+        {
+            rule.outbound = Global.ProxyTag;
+            _coreConfig.route.rules.Add(rule);
+        }
+        _coreConfig.route.rules.Add(new()
+        {
+            inbound = ["tun"],
+            outbound = Global.DirectTag
+        });
+    }
+
+    private static List<Rule4Sbox> BuildSplitTunnelProcessRules(SplitTunnelSpec split, bool inboundTun)
+    {
+        var list = new List<Rule4Sbox>(3);
+        List<string>? inbound = inboundTun ? ["tun"] : null;
+        if (split.ProcessNames.Length > 0)
+        {
+            list.Add(new() { inbound = inbound, process_name = [.. split.ProcessNames] });
+        }
+        if (split.ProcessPaths.Length > 0)
+        {
+            list.Add(new() { inbound = inbound, process_path = [.. split.ProcessPaths] });
+        }
+        if (split.ProcessPathRegexes.Length > 0)
+        {
+            list.Add(new() { inbound = inbound, process_path_regex = [.. split.ProcessPathRegexes] });
+        }
+        return list;
     }
 
     private static string ToSingleAddressPrefix(string address)

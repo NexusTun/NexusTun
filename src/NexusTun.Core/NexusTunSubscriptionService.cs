@@ -87,7 +87,7 @@ public sealed class NexusTunSubscriptionService
 {
     public const string AllGroupId = "__all__";
     public const string ManualGroupId = "__manual__";
-    public const string ManualGroupDisplayName = "کانفیگ‌های دستی";
+    public static string ManualGroupDisplayName => AppLanguage.T("کانفیگ‌های دستی", "Manual Configs");
 
     private static readonly string MetaFilePath = Utils.GetConfigPath("nexustun_sub_meta.json");
     private static readonly JsonSerializerOptions JsonOpts = new() { WriteIndented = true };
@@ -138,7 +138,7 @@ public sealed class NexusTunSubscriptionService
             var profiles = await ConfigDbQuery.ProfileItems(s.Id) ?? [];
             var realCount = profiles.Count(p => !ServerRemarkParser.IsDummyInfoNode(p));
             cache.TryGetValue(s.Id, out var quota);
-            list.Add(new NexusTunSubscriptionRecord(s.Id, s.Remarks ?? "اشتراک", s.Url ?? "", realCount, quota));
+            list.Add(new NexusTunSubscriptionRecord(s.Id, s.Remarks ?? AppLanguage.T("اشتراک", "Subscription"), s.Url ?? "", realCount, quota));
         }
 
         return list;
@@ -150,7 +150,9 @@ public sealed class NexusTunSubscriptionService
         if (!Uri.TryCreate(cleanUrl, UriKind.Absolute, out var uri) ||
             (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
         {
-            throw new ArgumentException("لینک اشتراک معتبر نیست. لینک باید با https:// یا http:// شروع شود.");
+            throw new ArgumentException(AppLanguage.T(
+                "لینک اشتراک معتبر نیست. لینک باید با https:// یا http:// شروع شود.",
+                "Invalid subscription URL. It must start with https:// or http://."));
         }
 
         var existingSubs = await ConfigDbQuery.SubscriptionSubItems() ?? [];
@@ -177,7 +179,9 @@ public sealed class NexusTunSubscriptionService
         var clean = (rawConfigText ?? string.Empty).Trim();
         if (string.IsNullOrWhiteSpace(clean))
         {
-            return new SingleConfigImportResult(false, "لطفاً لینک کانفیگ (مثل vless://، vmess://، trojan://، ss:// یا hysteria2://) را وارد کنید.", 0, null);
+            return new SingleConfigImportResult(false, AppLanguage.T(
+                "لطفاً لینک کانفیگ (مثل vless://، vmess://، trojan://، ss:// یا hysteria2://) را وارد کنید.",
+                "Please enter a config link (such as vless://, vmess://, trojan://, ss://, or hysteria2://)."), 0, null);
         }
 
         // Prevent accidentally pasting an http/https subscription URL into single config import
@@ -186,7 +190,9 @@ public sealed class NexusTunSubscriptionService
             (lines[0].StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
              lines[0].StartsWith("https://", StringComparison.OrdinalIgnoreCase)))
         {
-            return new SingleConfigImportResult(false, "این آدرس یک لینک اشتراک (HTTP/HTTPS) است. لطفاً آن را در بخش «مدیریت اشتراک» وارد کنید.", 0, null);
+            return new SingleConfigImportResult(false, AppLanguage.T(
+                "این آدرس یک لینک اشتراک (HTTP/HTTPS) است. لطفاً آن را در بخش «مدیریت اشتراک» وارد کنید.",
+                "This is a subscription URL (HTTP/HTTPS). Please add it under Subscription Management."), 0, null);
         }
 
         try
@@ -199,7 +205,9 @@ public sealed class NexusTunSubscriptionService
             var added = await ConfigDbHandler.AddBatchServers(clean, string.Empty, isSub: false);
             if (added <= 0)
             {
-                return new SingleConfigImportResult(false, "کانفیگ معتبری شناسایی نشد. فرمت لینک را بررسی کنید.", 0, null);
+                return new SingleConfigImportResult(false, AppLanguage.T(
+                    "کانفیگ معتبری شناسایی نشد. فرمت لینک را بررسی کنید.",
+                    "No valid config detected. Please check the link format."), 0, null);
             }
 
             var afterManual = (await ConfigDbQuery.ProfileItems(string.Empty) ?? [])
@@ -215,15 +223,15 @@ public sealed class NexusTunSubscriptionService
 
             var firstId = afterManual.FirstOrDefault()?.IndexId;
             var msg = added == 1
-                ? "تک کانفیگ با موفقیت به بخش «کانفیگ‌های دستی» اضافه شد."
-                : $"{added} کانفیگ با موفقیت به بخش «کانفیگ‌های دستی» اضافه شدند.";
+                ? AppLanguage.T("تک کانفیگ با موفقیت به بخش «کانفیگ‌های دستی» اضافه شد.", "Config added to Manual Configs.")
+                : AppLanguage.T($"{added} کانفیگ با موفقیت به بخش «کانفیگ‌های دستی» اضافه شدند.", $"{added} configs added to Manual Configs.");
 
             return new SingleConfigImportResult(true, msg, added, firstId);
         }
         catch (Exception ex)
         {
             Logging.SaveLog("NexusTunSubscriptionService.AddSingleConfigAsync", ex);
-            return new SingleConfigImportResult(false, $"خطا در افزودن کانفیگ: {ex.Message}", 0, null);
+            return new SingleConfigImportResult(false, AppLanguage.T($"خطا در افزودن کانفیگ: {ex.Message}", $"Failed to add config: {ex.Message}"), 0, null);
         }
     }
 
@@ -280,7 +288,7 @@ public sealed class NexusTunSubscriptionService
         var sub = await ConfigDbQuery.GetSubItem(subId);
         if (sub is null || string.IsNullOrWhiteSpace(sub.Url))
         {
-            return new SubscriptionRefreshResult(false, "اشتراک موردنظر یافت نشد.", 0, 0, null);
+            return new SubscriptionRefreshResult(false, AppLanguage.T("اشتراک موردنظر یافت نشد.", "Subscription not found."), 0, 0, null);
         }
 
         try
@@ -306,24 +314,28 @@ public sealed class NexusTunSubscriptionService
 
             if (resp is null)
             {
-                throw lastEx ?? new InvalidOperationException("عدم پاسخ از سرور اشتراک.");
+                throw lastEx ?? new InvalidOperationException(AppLanguage.T("عدم پاسخ از سرور اشتراک.", "No response from subscription server."));
             }
 
             using (resp)
             {
                 if ((int)resp.StatusCode == 404)
                 {
-                    return new SubscriptionRefreshResult(false, "این اشتراک در پنل حذف یا منقضی شده است (HTTP 404 Not Found). لطفاً لینک اشتراک معتبر وارد کنید.", 0, 0, null);
+                    return new SubscriptionRefreshResult(false, AppLanguage.T(
+                        "این اشتراک در پنل حذف یا منقضی شده است (HTTP 404 Not Found). لطفاً لینک اشتراک معتبر وارد کنید.",
+                        "This subscription was deleted or expired on the panel (HTTP 404 Not Found). Please enter a valid link."), 0, 0, null);
                 }
                 if (!resp.IsSuccessStatusCode)
                 {
-                    return new SubscriptionRefreshResult(false, $"خطای سرور اشتراک (HTTP {(int)resp.StatusCode})", 0, 0, null);
+                    return new SubscriptionRefreshResult(false, AppLanguage.T(
+                        $"خطای سرور اشتراک (HTTP {(int)resp.StatusCode})",
+                        $"Subscription server error (HTTP {(int)resp.StatusCode})"), 0, 0, null);
                 }
 
                 var body = await ReadBoundedStringAsync(resp.Content, MaxSubscriptionBytes, ct);
                 if (string.IsNullOrWhiteSpace(body))
                 {
-                    return new SubscriptionRefreshResult(false, "پاسخ لینک اشتراک خالی است.", 0, 0, null);
+                    return new SubscriptionRefreshResult(false, AppLanguage.T("پاسخ لینک اشتراک خالی است.", "Subscription response is empty."), 0, 0, null);
                 }
 
                 var added = await ConfigDbHandler.AddBatchServers(body, sub.Id, true);
@@ -334,8 +346,8 @@ public sealed class NexusTunSubscriptionService
 
                 if (!HasUsableImport(added, realCount))
                     return new(false, added <= 0
-                        ? "پاسخ جدید اشتراک معتبر نیست. سرورهای قبلی حفظ شدند."
-                        : "هیچ سرور قابل اتصالی در اشتراک یافت نشد.", 0, dummyCount, null);
+                        ? AppLanguage.T("پاسخ جدید اشتراک معتبر نیست. سرورهای قبلی حفظ شدند.", "New subscription response is invalid. Previous servers were kept.")
+                        : AppLanguage.T("هیچ سرور قابل اتصالی در اشتراک یافت نشد.", "No connectable servers found in this subscription."), 0, dummyCount, null);
 
                 // Parse PasarGuard / Marzban / 3x-ui subscription-userinfo, profile-title & Content-Disposition headers
                 var quota = ParseQuotaHeaders(resp.Headers, resp.Content.Headers, sub.Url);
@@ -361,7 +373,7 @@ public sealed class NexusTunSubscriptionService
 
                 return new SubscriptionRefreshResult(
                     Success: true,
-                    Message: $"{realCount} سرور با موفقیت دریافت شد.",
+                    Message: AppLanguage.T($"{realCount} سرور با موفقیت دریافت شد.", $"{realCount} servers imported successfully."),
                     ImportedCount: realCount,
                     FilteredDummyCount: dummyCount,
                     Quota: quota);
@@ -369,12 +381,12 @@ public sealed class NexusTunSubscriptionService
         }
         catch (TaskCanceledException)
         {
-            return new SubscriptionRefreshResult(false, "زمان دریافت اشتراک به پایان رسید (Timeout).", 0, 0, null);
+            return new SubscriptionRefreshResult(false, AppLanguage.T("زمان دریافت اشتراک به پایان رسید (Timeout).", "Subscription request timed out."), 0, 0, null);
         }
         catch (Exception ex)
         {
             Logging.SaveLog("NexusTunSubscriptionService.RefreshSubscriptionAsync", ex);
-            return new SubscriptionRefreshResult(false, $"خطا در دریافت اشتراک: {ex.Message}", 0, 0, null);
+            return new SubscriptionRefreshResult(false, AppLanguage.T($"خطا در دریافت اشتراک: {ex.Message}", $"Failed to fetch subscription: {ex.Message}"), 0, 0, null);
         }
     }
 
@@ -384,7 +396,7 @@ public sealed class NexusTunSubscriptionService
     internal static async Task<string> ReadBoundedStringAsync(HttpContent content, int maxBytes, CancellationToken ct)
     {
         if (content.Headers.ContentLength is long len && len > maxBytes)
-            throw new InvalidDataException("حجم پاسخ لینک اشتراک بیش از حد مجاز است.");
+            throw new InvalidDataException(AppLanguage.T("حجم پاسخ لینک اشتراک بیش از حد مجاز است.", "Subscription response exceeds size limit."));
 
         await using var stream = await content.ReadAsStreamAsync(ct);
         using var ms = new MemoryStream();
@@ -393,7 +405,7 @@ public sealed class NexusTunSubscriptionService
         while ((read = await stream.ReadAsync(buffer, ct)) > 0)
         {
             if (ms.Length + read > maxBytes)
-                throw new InvalidDataException("حجم پاسخ لینک اشتراک بیش از حد مجاز است.");
+                throw new InvalidDataException(AppLanguage.T("حجم پاسخ لینک اشتراک بیش از حد مجاز است.", "Subscription response exceeds size limit."));
             ms.Write(buffer, 0, read);
         }
         return Encoding.UTF8.GetString(ms.ToArray());
@@ -435,7 +447,7 @@ public sealed class NexusTunSubscriptionService
             Timeout = TimeSpan.FromSeconds(18)
         };
         var version = Assembly.GetEntryAssembly()?.GetName().Version;
-        http.DefaultRequestHeaders.UserAgent.ParseAdd($"NexusTun/{version?.ToString(3) ?? "0.3.0"} (Windows)");
+        http.DefaultRequestHeaders.UserAgent.ParseAdd($"NexusTun/{version?.ToString(3) ?? "0.4.0"} (Windows)");
         http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("*/*"));
 
         var currentUri = new Uri(url);
@@ -448,13 +460,13 @@ public sealed class NexusTunSubscriptionService
                 var nextUri = loc.IsAbsoluteUri ? loc : new Uri(currentUri, loc);
                 resp.Dispose();
                 if (!IsSafeRedirect(currentUri, nextUri))
-                    throw new InvalidOperationException("تغییر مسیر ناامن در لینک اشتراک مسدود شد.");
+                    throw new InvalidOperationException(AppLanguage.T("تغییر مسیر ناامن در لینک اشتراک مسدود شد.", "Unsafe redirect blocked in subscription URL."));
                 currentUri = nextUri;
                 continue;
             }
             return resp;
         }
-        throw new InvalidOperationException("تعداد تغییر مسیرهای لینک اشتراک بیش از حد مجاز است.");
+        throw new InvalidOperationException(AppLanguage.T("تعداد تغییر مسیرهای لینک اشتراک بیش از حد مجاز است.", "Too many redirects in subscription URL."));
     }
 
     public async Task<SubItem?> GetSubscriptionAsync(string subId) =>
@@ -465,14 +477,16 @@ public sealed class NexusTunSubscriptionService
         var sub = await ConfigDbQuery.GetSubItem(subId);
         if (sub is null)
         {
-            return (false, "اشتراک موردنظر یافت نشد.");
+            return (false, AppLanguage.T("اشتراک موردنظر یافت نشد.", "Subscription not found."));
         }
 
         var cleanUrl = (newUrl ?? string.Empty).Trim();
         if (!Uri.TryCreate(cleanUrl, UriKind.Absolute, out var uri) ||
             (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
         {
-            return (false, "لینک اشتراک معتبر نیست. لینک باید با https:// یا http:// شروع شود.");
+            return (false, AppLanguage.T(
+                "لینک اشتراک معتبر نیست. لینک باید با https:// یا http:// شروع شود.",
+                "Invalid subscription URL. It must start with https:// or http://."));
         }
 
         var urlChanged = !string.Equals(sub.Url?.Trim(), cleanUrl, StringComparison.OrdinalIgnoreCase);
@@ -502,11 +516,11 @@ public sealed class NexusTunSubscriptionService
         {
             var refresh = await RefreshSubscriptionAsync(sub.Id, ct, fallbackProxyPort);
             return (refresh.Success, refresh.Success
-                ? $"اشتراک ویرایش و بروزرسانی شد ({refresh.ImportedCount} سرور)."
-                : $"اشتراک ذخیره شد اما بروزرسانی ناموفق بود: {refresh.Message}");
+                ? AppLanguage.T($"اشتراک ویرایش و بروزرسانی شد ({refresh.ImportedCount} سرور).", $"Subscription updated ({refresh.ImportedCount} servers).")
+                : AppLanguage.T($"اشتراک ذخیره شد اما بروزرسانی ناموفق بود: {refresh.Message}", $"Subscription saved, but refresh failed: {refresh.Message}"));
         }
 
-        return (true, "اطلاعات اشتراک با موفقیت ویرایش شد.");
+        return (true, AppLanguage.T("اطلاعات اشتراک با موفقیت ویرایش شد.", "Subscription details updated."));
     }
 
     public async Task DeleteSubscriptionAsync(string subId)
@@ -524,7 +538,7 @@ public sealed class NexusTunSubscriptionService
         var subs = await ConfigDbQuery.SubscriptionSubItems() ?? [];
         var subNameMap = subs.ToDictionary(
             s => s.Id,
-            s => string.IsNullOrWhiteSpace(s.Remarks) ? "اشتراک" : s.Remarks.Trim());
+            s => string.IsNullOrWhiteSpace(s.Remarks) ? AppLanguage.T("اشتراک", "Subscription") : s.Remarks.Trim());
         var subOrderMap = subs
             .Select((s, idx) => (s.Id, idx))
             .ToDictionary(x => x.Id, x => x.idx);
@@ -558,7 +572,7 @@ public sealed class NexusTunSubscriptionService
             var isManual = string.IsNullOrEmpty(p.Subid);
             var groupName = isManual
                 ? ManualGroupDisplayName
-                : (subNameMap.TryGetValue(p.Subid, out var gName) ? gName : "سایر اشتراک‌ها");
+                : (subNameMap.TryGetValue(p.Subid, out var gName) ? gName : AppLanguage.T("سایر اشتراک‌ها", "Other Subscriptions"));
 
             var meta = ServerRemarkParser.Parse(p.Remarks);
             result.Add(new NexusTunServerNode(
