@@ -3,103 +3,98 @@
 </p>
 
 <h1 align="center">NexusTun</h1>
-<p align="center"><strong>One Windows client for everyday browsing, system-wide tunneling, and game-only routing.</strong></p>
-<p align="center">Windows 10/11 x64 · Portable · Xray &amp; sing-box · Persian interface</p>
+<p align="center" dir="rtl"><strong>کلاینت مدرن ویندوز برای Xray و sing-box — اتصال راحت TUN، حالت گیمینگ و Kill Switch</strong></p>
+<p align="center" dir="rtl">ویندوز ۱۰ و ۱۱ نسخهٔ ۶۴ بیتی · پرتابل و بدون نصب · رابط فارسی</p>
 <p align="center">
-  <a href="README.fa.md">راهنمای فارسی</a> ·
-  <a href="#quick-start">Quick start</a> ·
-  <a href="https://github.com/NexusTun/NexusTun/releases">Releases</a> ·
-  <a href="https://t.me/NexusTun">Telegram</a>
+  <a href="https://github.com/NexusTun/NexusTun/releases">📥 دانلود آخرین نسخه</a> ·
+  <a href="https://t.me/NexusTun">📢 تلگرام</a> ·
+  <a href="README.en.md">English</a>
 </p>
 
-![NexusTun home screen showing connection controls, servers, and live traffic](docs/screenshots/home.png)
+![صفحهٔ اصلی، فهرست سرورها و وضعیت اتصال](docs/screenshots/home.png)
 
-Import your subscription, pick a server, and choose which apps use the tunnel. NexusTun checks whether the connection works, remembers settings that worked on your network, and helps restore Windows network settings when you disconnect.
+<div dir="rtl">
 
-## Choose where your traffic goes
+با **NexusTun** می‌توانید اشتراک‌هایتان را یک‌جا مدیریت کنید، پینگ واقعی سرورها را مقایسه کنید و فقط با یک کلیک وصل شوید. برنامه هنگام راه‌اندازی تونل، اتصال را بررسی می‌کند و تنظیماتی را که روی شبکهٔ شما بهتر جواب داده‌اند برای دفعات بعد نگه می‌دارد.
 
-| Mode | Use it for | What happens |
+## 🔀 کدام حالت اتصال برای شما مناسب است؟
+
+| حالت | کاربرد | مسیر ترافیک |
 | --- | --- | --- |
-| **System Proxy** | Browsing and desktop apps | Apps that follow the Windows proxy use the selected server. Other apps can connect directly. |
-| **TUN** | System-wide routing | A virtual adapter handles traffic according to your routing rules. Optional Kill Switch protection is available in this mode. |
-| **Gaming** | Playing while other apps stay online | Select game executables to tunnel only those processes, or use a gaming profile across the system. |
+| **پراکسی (Proxy)** | وب‌گردی و استفادهٔ روزمره | برنامه‌هایی که از پراکسی ویندوز پیروی می‌کنند از سرور انتخابی عبور می‌کنند و بقیه مستقیم وصل می‌شوند. |
+| **تونل سراسری (TUN)** | پوشش کل سیستم | کل ترافیک ویندوز طبق قوانین مسیریابی از کارت شبکهٔ مجازی عبور می‌کند. در این حالت می‌توانید Kill Switch را فعال کنید. |
+| **گیمینگ (Gaming)** | بازی آنلاین | می‌توانید فقط بازی‌های منتخب را از تونل عبور دهید یا تنظیمات بهینهٔ گیمینگ را برای کل سیستم به کار ببرید. |
 
-## Quick start
+## 🚀 شروع سریع
 
-You'll need a subscription URL or a compatible server configuration. NexusTun does not supply a VPN service.
+برای اتصال به لینک اشتراک یا کانفیگ معتبر نیاز دارید. برنامه به‌همراه سرور یا اشتراک ارائه نمی‌شود.
 
-1. Check [Releases](https://github.com/NexusTun/NexusTun/releases) for a Windows x64 portable ZIP. If a package isn't available yet, [build from source](#build-from-source).
-2. Extract the entire archive to a writable folder. Keep the `bin` folder next to `NexusTun.exe`.
-3. Run `NexusTun.exe`, add your subscription or paste a configuration link, then select a server.
-4. Choose a mode and connect. Allow administrator access for TUN. Check the active mode and exit IP on the home screen.
+۱. از [صفحهٔ انتشارها (Releases)](https://github.com/NexusTun/NexusTun/releases) آخرین نسخهٔ پرتابل ویندوز (فایل ZIP) را دانلود کنید.
 
-## What NexusTun handles for you
+۲. فایل ZIP را کامل استخراج (Extract) کنید. پوشهٔ `bin` باید کنار `NexusTun.exe` بماند.
 
-### TUN setup and verification
+۳. روی `NexusTun.exe` راست‌کلیک کنید و گزینهٔ **Run as administrator** را بزنید *(برای فعال شدن حالت **TUN** و **Gaming** اجرای برنامه با دسترسی مدیر ضروری است؛ در غیر این صورت فقط حالت Proxy کار می‌کند)*. سپس لینک اشتراک یا کانفیگ تکی را اضافه کرده و یک سرور انتخاب کنید.
 
-**TunAutoPilot** tries compatible combinations of core, network stack, and MTU. It checks the core process, virtual adapter, and network reachability before saving a working profile for future connections.
+۴. حالت اتصال را انتخاب کنید و روی «اتصال» بزنید. بعد از برقراری اتصال، وضعیت و آی‌پی خروجی در صفحهٔ اصلی نمایش داده می‌شود.
 
-If TUN cannot start, optional fallback can switch to System Proxy and show a warning. **Enabling the Kill Switch disables that fallback**, so a failed TUN attempt cannot silently reduce coverage to proxy-aware apps.
+> **💡 نکته دربارهٔ هشدار آبی ویندوز (`Windows protected your PC`):**
+> در اولین اجرا ممکن است سیستم امنیتی ویندوز (SmartScreen) پنجرهٔ آبی هشدار نمایش دهد؛ این مورد برای نرم‌افزارهای متن‌باز بدون گواهی امضای پولی مایکروسافت کاملاً طبیعی است. برای اجرا، روی **More info** کلیک کنید و سپس **Run anyway** را بزنید. تمام سورس‌کد برنامه همین‌جا قابل بررسی است.
 
-### Network recovery
+## ⚡ تنظیم خودکار تونل و بازیابی شبکه
 
-- **DNS and proxy recovery** saves the previous Windows settings before changing them, restores them on disconnect, and checks for unfinished recovery at the next launch after an interruption.
-- **Port conflicts** are handled by temporarily picking a free local port when the configured one is busy. Your saved port stays unchanged.
-- **Routing presets** let you tunnel public traffic globally or reach Iranian destinations directly. Direct routes use your regular connection.
-- **DNS options** include remote DNS over HTTPS, fallback resolvers, and Windows DNS cache clearing.
+**راه‌اندازی خودکار TUN** ترکیب‌های سازگار هسته، پشتهٔ شبکه (Stack) و MTU را امتحان می‌کند؛ اجرای هسته، فعال شدن کارت شبکهٔ مجازی و دسترسی واقعی به اینترنت را بررسی می‌کند و پروفایل موفق را برای اتصال‌های بعدی نگه می‌دارد.
 
-### Kill Switch scope
+اگر تونل راه‌اندازی نشود و گزینهٔ جایگزین فعال باشد، برنامه با نمایش هشدار به پراکسی ویندوز برمی‌گردد. **با روشن بودن Kill Switch این تغییر خودکار انجام نمی‌شود.**
 
-The optional TUN Kill Switch uses Windows Filtering Platform (WFP) to block direct IPv4 and IPv6 internet traffic if the tunnel core stops while NexusTun is running.
+- **بازیابی خودکار تنظیمات ویندوز:** قبل از تغییر DNS و پراکسی، تنظیمات قبلی ذخیره می‌شود و هنگام قطع اتصال به حالت اول برمی‌گردد. اگر برنامه ناگهانی بسته شود، در اجرای بعدی بازیابی ناتمام به‌صورت خودکار انجام می‌شود.
+- **رفع تداخل پورت:** اگر پورت `10808` در اختیار برنامهٔ دیگری (مثل v2rayN) باشد، برای همان اتصال به‌صورت موقت از یک پورت آزاد استفاده می‌شود و تنظیم اصلی شما تغییر نمی‌کند.
+- **مسیریابی آماده برای ایران:** می‌توانید تمام ترافیک را از تونل عبور دهید یا سایت‌های ایرانی را مستقیم باز کنید.
+- **مدیریت DNS:** پشتیبانی از DNS رمزنگاری‌شده (DoH)، سرورهای جایگزین و پاک‌سازی خودکار کش DNS ویندوز.
 
-> [!IMPORTANT]
-> Protection requires a server endpoint that resolves to IPv4. It applies only to standard TUN mode. The rules belong to the desktop process and are removed when it exits, including after a forced shutdown. They do not persist across reboots.
+## 🛡️ محافظت Kill Switch در حالت TUN
 
-## Gaming Mode
+با فعال بودن **Kill Switch** در حالت TUN، اگر هستهٔ VPN وسط کار ناگهانی متوقف شود، فیلترهای بومی فایروال ویندوز (WFP) جلوی دسترسی مستقیم به اینترنت (IPv4 و IPv6) را می‌گیرند تا آی‌پی واقعی شما لو نرود.
 
-![Gaming profile and game routing controls](docs/screenshots/gaming.png)
+> **⚠️ نکته مهم:**
+> این قابلیت مخصوص حالت عادی **TUN** است و سرور باید آدرس IPv4 داشته باشد. فیلترها متعلق به پردازش خود برنامه هستند؛ بنابراین با خروج کامل یا بسته شدن اجباری برنامه حذف می‌شوند و پس از ری‌استارت ویندوز باقی نمی‌مانند تا اینترنت سیستم قفل نشود.
 
-- **Game-only routing** lets you select game executables while downloads, voice chat, and other apps keep their usual route. Add launchers separately if they also need the tunnel.
-- **Profile comparison** evaluates core, stack, and MTU combinations on the current network and remembers the preferred profile.
-- **Live jitter and latency spikes** help you spot an unstable connection even when average response time looks good.
-- **Native UDP** is available for compatible Shadowsocks servers.
-- **Optional background limits** reduce competition from Windows BITS and Delivery Optimization downloads during play.
+## 🎮 حالت گیمینگ و پایش نوسان پینگ
 
-Profile measurements use network probes. Actual in-game latency depends on the game server and route.
+![تنظیمات حالت گیمینگ و انتخاب بازی‌ها](docs/screenshots/gaming.png)
 
-## See what the connection is doing
+- **تونل اختصاصی بازی:** با انتخاب فایل اجرایی (`.exe`) بازی، فقط ترافیک همان بازی از تونل عبور می‌کند و مرورگر، دیسکورد یا دانلودها روی مسیر عادی می‌مانند *(اگر لانچر بازی هم به تونل نیاز دارد، آن را هم اضافه کنید)*.
+- **انتخاب خودکار بهترین پروفایل:** ترکیب‌های مختلف هسته، Stack و MTU روی اینترنت شما مقایسه می‌شوند و بهترین حالت برای اتصال‌های بعدی ذخیره می‌شود.
+- **پایش زندهٔ Jitter و جهش پینگ:** حتی وقتی میانگین پینگ خوب است، بی‌ثباتی‌ها و لگ‌های لحظه‌ای اتصال قابل مشاهده هستند.
+- **پشتیبانی از UDP بومی** برای سرورهای سازگار Shadowsocks.
+- **محدود کردن دانلودهای پس‌زمینهٔ ویندوز:** امکان محدودسازی اختیاری پهنای باند سرویس‌های BITS و Delivery Optimization ویندوز در طول بازی.
 
-![Live traffic and connection statistics](docs/screenshots/dashboard.png)
+## 📊 داشبورد زنده و رابط کاربری
 
-Track download and upload rates over **30 seconds or 2 minutes**, test speed, and compare server response times with latency measured through the tunnel. Check the exit country and hide the IP address before sharing a screenshot.
+![داشبورد زندهٔ سرعت و وضعیت شبکه](docs/screenshots/dashboard.png)
 
-The Persian right-to-left interface adapts to the window size. The live chart expands when maximized and folds away in compact windows. Tray controls, optional Windows startup, and a motion toggle keep everyday controls close at hand.
+نمودار زنده، سرعت دانلود و آپلود را در بازه‌های **۳۰ ثانیه‌ای و ۲ دقیقه‌ای** نمایش می‌دهد و با بزرگ کردن پنجره به‌صورت خودکار باز می‌شود.
 
-## Servers and subscriptions
+از داشبورد می‌توانید تست سرعت بگیرید، پینگ واقعی از داخل تونل را ببینید و کشور و آی‌پی خروجی را بررسی کنید. همچنین پیش از گرفتن اسکرین‌شات می‌توانید آی‌پی را با یک کلیک مخفی کنید. کنترل سریع از کنار ساعت ویندوز (System Tray)، اجرای اختیاری با شروع ویندوز و دکمهٔ خاموش‌کردن انیمیشن‌ها نیز در برنامه قرار دارند.
 
-- Manage multiple subscriptions and individual configurations in one searchable, grouped server list.
-- Refresh subscriptions on a schedule and filter out informational entries that aren't usable servers.
-- Check traffic allowance and expiration when supplied by the provider.
-- Get notified when a new NexusTun release is published on GitHub.
+## 📦 مدیریت اشتراک‌ها و سرورها
 
-**Protocol compatibility** includes VLESS (REALITY, XTLS, XHTTP), VMess, Trojan, Shadowsocks, Hysteria2, TUIC, AnyTLS, Naive, and WireGuard. Available transports and features depend on the selected core and server configuration.
+- چند اشتراک و کانفیگ تکی در یک فهرست گروه‌بندی‌شده و قابل جست‌وجو مدیریت می‌شوند.
+- اشتراک‌ها به‌صورت خودکار و طبق زمان‌بندی به‌روزرسانی می‌شوند و کانفیگ‌های نمایشی (اطلاعات اشتراک) به‌طور خودکار از لیست سرورها فیلتر می‌شوند.
+- در صورت ارسال اطلاعات مصرف از سوی پنل، حجم باقی‌مانده و تاریخ انقضای اشتراک مستقیماً داخل برنامه نمایش داده می‌شود.
+- با انتشار نسخهٔ جدید در گیت‌هاب، اعلان به‌روزرسانی به‌صورت خودکار داخل برنامه ظاهر می‌شود.
 
-## Build from source
+## ⚙️ هسته‌ها و پروتکل‌های پشتیبانی‌شده
 
-On Windows x64, install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). From the repository root, run these commands in PowerShell.
+برنامه از هسته‌های **Xray** و **sing-box** استفاده می‌کند و به‌صورت خودکار هستهٔ مناسب هر پروتکل را انتخاب می‌کند:
 
-```powershell
-.\scripts\fetch-assets.ps1
-dotnet build src\NexusTun.sln -c Release
-.\publish-portable.ps1
-```
+<p dir="ltr">VLESS (REALITY, XTLS, XHTTP) · VMess · Trojan · Shadowsocks · Hysteria2 · TUIC · AnyTLS · Naive · WireGuard</p>
 
-The first script downloads the network cores, Wintun, and routing data. The last script checks the required files and creates the portable ZIP.
+## 💻 ساخت از سورس و مشارکت
 
-## Project and credits
+این پروژه بر پایهٔ کتابخانهٔ `ServiceLib` از [v2rayN](https://github.com/2dust/v2rayN) ساخته شده است. [رابط ویندوز](src/NexusTun.Desktop) با WPF پیاده‌سازی شده و [لایهٔ هسته](src/NexusTun.Core) مسئول مدیریت اتصال، پروفایل‌های گیمینگ، بازیابی شبکه و فیلترهای WFP است.
 
-NexusTun builds on [v2rayN](https://github.com/2dust/v2rayN)'s `ServiceLib`. The WPF interface lives in [NexusTun.Desktop](src/NexusTun.Desktop), while [NexusTun.Core](src/NexusTun.Core) handles connection checks, gaming profiles, network recovery, and WFP rules. Networking is powered by [Xray-core](https://github.com/XTLS/Xray-core) and [sing-box](https://github.com/SagerNet/sing-box).
+برای [گزارش مشکل](https://github.com/NexusTun/NexusTun/issues)، نسخهٔ ویندوز، نسخهٔ برنامه، حالت اتصال و مراحل تکرار مشکل را بنویسید *(پیش از ارسال، لینک اشتراک و آی‌پی شخصی را از اسکرین‌شات و لاگ‌ها حذف کنید)*.
 
-[Report a bug](https://github.com/NexusTun/NexusTun/issues) with your Windows version, NexusTun version, connection mode, and steps to reproduce. Remove subscription links, credentials, and personal IP addresses from logs and screenshots.
+[راهنمای ساخت از سورس (English)](README.en.md#build-from-source) · [مجوز GPL-3.0](LICENSE) · [Xray-core](https://github.com/XTLS/Xray-core) · [sing-box](https://github.com/SagerNet/sing-box)
 
-Licensed under [GPL-3.0](LICENSE).
+</div>
