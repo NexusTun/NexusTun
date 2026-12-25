@@ -1,0 +1,88 @@
+<Window UseLayoutRounding="True" SnapsToDevicePixels="True"
+        x:Class="NexusTun.Desktop.Windows.AddSingleConfigWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="520"
+        SizeToContent="Height"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner"
+        FlowDirection="RightToLeft"
+        FontFamily="{StaticResource VazirmatnFont}"
+        Foreground="{StaticResource TextPrimaryBrush}">
+
+    <Border Background="{StaticResource VioletCardBrush}" BorderBrush="#634791" BorderThickness="1" CornerRadius="19" Margin="10">
+        <Border.Effect>
+            <DropShadowEffect Color="#000000" BlurRadius="24" ShadowDepth="6" Opacity="0.7" />
+        </Border.Effect>
+        <StackPanel>
+            <!-- Header -->
+            <Border FlowDirection="LeftToRight" Background="#211735" BorderBrush="#443159" BorderThickness="0,0,0,1" CornerRadius="19,19,0,0" Padding="18,13">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="افزودن اشتراک یا تک کانفیگ" FontSize="15" FontWeight="Bold" FlowDirection="RightToLeft" HorizontalAlignment="Left" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" Style="{StaticResource CloseWindowButton}" Width="28" Height="26" Click="Cancel_Click">
+                        <Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconClose}" Width="12" Height="12" />
+                    </Button>
+                </Grid>
+            </Border>
+
+            <!-- Body -->
+            <StackPanel Margin="24,20">
+                <TextBlock Text="لینک اشتراک (https://...) یا تک کانفیگ (vless:// ، vmess:// ، trojan:// ، ss:// ، hysteria2://) را وارد کنید — نوع آن به‌صورت خودکار تشخیص داده می‌شود."
+                           FontSize="12"
+                           Foreground="{StaticResource TextMutedBrush}"
+                           TextWrapping="Wrap"
+                           LineHeight="18"
+                           Margin="0,0,0,12" />
+
+                <TextBlock Text="نام دلخواه (اختیاری — برای لینک اشتراک خالی بگذارید تا نام کاربری خودکار خوانده شود)" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" TextWrapping="Wrap" />
+                <TextBox x:Name="CustomNameBox"
+                         Style="{StaticResource NexusTunInputBox}"
+                         Tag="خالی = خواندن خودکار نام کاربری از اشتراک"
+                         Height="36"
+                         Margin="0,0,0,12" />
+
+                <Grid Margin="0,0,0,5">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="لینک اشتراک یا کانفیگ (قابل ورود به‌صورت تک‌خط یا چندخط)" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" Style="{StaticResource DarkPillButton}" Padding="10,3" Content="📋 چسباندن از کلیپ‌بورد" FontSize="12" Click="PasteClipboard_Click" />
+                </Grid>
+
+                <TextBox x:Name="ConfigUriBox"
+                         Style="{StaticResource NexusTunInputBox}"
+                         Tag="https://... یا vless://... یا vmess://... یا trojan://..."
+                         FlowDirection="LeftToRight"
+                         AcceptsReturn="True"
+                         TextWrapping="Wrap"
+                         VerticalScrollBarVisibility="Auto"
+                         VerticalContentAlignment="Top"
+                         Padding="10,8"
+                         Height="110" />
+
+                <TextBlock x:Name="ErrorText"
+                           FontSize="11.5"
+                           Foreground="{StaticResource DangerRedBrush}"
+                           TextWrapping="Wrap"
+                           Margin="0,8,0,0"
+                           Visibility="Collapsed" />
+            </StackPanel>
+
+            <!-- Footer -->
+            <Border Background="#171126" BorderBrush="#382A50" BorderThickness="0,1,0,0" CornerRadius="0,0,19,19" Padding="20,15">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                    <Button Style="{StaticResource PurplePillButton}" Padding="18,7" Content="+ افزودن" Click="Confirm_Click" />
+                    <Button Style="{StaticResource DarkPillButton}" Padding="16,7" Margin="8,0,0,0" Content="انصراف" Click="Cancel_Click" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </Border>
+</Window>

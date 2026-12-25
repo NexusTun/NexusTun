@@ -1,0 +1,170 @@
+<Window UseLayoutRounding="True" SnapsToDevicePixels="True"
+        x:Class="NexusTun.Desktop.Windows.ServerEditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="ویرایش کانفیگ سرور"
+        Width="620"
+        Height="560"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner"
+        FlowDirection="RightToLeft"
+        FontFamily="{StaticResource VazirmatnFont}"
+        Foreground="{StaticResource TextPrimaryBrush}">
+
+    <Border Background="{StaticResource VioletCardBrush}" BorderBrush="#634791" BorderThickness="1" CornerRadius="19">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="50" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- Top Bar (Standard Windows Close on Top-Right) -->
+            <Border Grid.Row="0" FlowDirection="LeftToRight" Background="#211735" BorderBrush="#241E3F" BorderThickness="0,0,0,1" CornerRadius="19,19,0,0" MouseLeftButtonDown="Header_MouseLeftButtonDown">
+                <Grid Margin="16,0,10,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" FlowDirection="RightToLeft" HorizontalAlignment="Left">
+                        <TextBlock x:Name="ProtocolBadge" Text="VLESS" FontSize="12" FontWeight="Bold" Foreground="{StaticResource AccentGoldBrush}" Margin="0,0,10,0" VerticalAlignment="Center" />
+                        <TextBlock Text="ویرایش مشخصات کانفیگ سرور" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Style="{StaticResource CloseWindowButton}" Width="34" Height="30" Click="Cancel_Click">
+                        <Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconClose}" Width="12" Height="12" />
+                    </Button>
+                </Grid>
+            </Border>
+
+            <!-- Scrollable Fields -->
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="18,14">
+                <StackPanel>
+                    <!-- Remarks -->
+                    <TextBlock Text="نام نمایشی سرور" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                    <TextBox x:Name="RemarksBox" Style="{StaticResource NexusTunInputBox}" Height="36" Margin="0,0,0,12" />
+
+                    <!-- Address + Port -->
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="2.5*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="آدرس سرور — Address" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                            <TextBox x:Name="AddressBox" Style="{StaticResource NexusTunInputBox}" FlowDirection="LeftToRight" Height="36" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="پورت — Port" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                            <TextBox x:Name="PortBox" Style="{StaticResource NexusTunInputBox}" FlowDirection="LeftToRight" Height="36" />
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Password / UUID -->
+                    <TextBlock Text="شناسه کاربری یا رمز — UUID / Password" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                    <TextBox x:Name="PasswordBox" Style="{StaticResource NexusTunInputBox}" FlowDirection="LeftToRight" Height="36" Margin="0,0,0,12" />
+
+                    <!-- Network + StreamSecurity + Fingerprint -->
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="نوع انتقال — Network" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                            <ComboBox x:Name="NetworkCombo">
+                                <ComboBoxItem Content="raw" />
+                                <ComboBoxItem Content="ws" />
+                                <ComboBoxItem Content="xhttp" />
+                                <ComboBoxItem Content="grpc" />
+                                <ComboBoxItem Content="httpupgrade" />
+                                <ComboBoxItem Content="kcp" />
+                            </ComboBox>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="امنیت انتقال — TLS" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                            <ComboBox x:Name="StreamSecCombo">
+                                <ComboBoxItem Content="خالی (none)" Tag="" />
+                                <ComboBoxItem Content="tls" />
+                                <ComboBoxItem Content="reality" />
+                            </ComboBox>
+                        </StackPanel>
+                        <StackPanel Grid.Column="4">
+                            <TextBlock Text="اثرانگشت Fingerprint" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                            <ComboBox x:Name="FingerprintCombo">
+                                <ComboBoxItem Content="پیش‌فرض" Tag="" />
+                                <ComboBoxItem Content="chrome" />
+                                <ComboBoxItem Content="firefox" />
+                                <ComboBoxItem Content="safari" />
+                                <ComboBoxItem Content="ios" />
+                                <ComboBoxItem Content="edge" />
+                                <ComboBoxItem Content="randomized" />
+                            </ComboBox>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Request Host + Path -->
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="هاست درخواست — Request Host" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                            <TextBox x:Name="HostBox" Style="{StaticResource NexusTunInputBox}" FlowDirection="LeftToRight" Height="36" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="مسیر — Path" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                            <TextBox x:Name="PathBox" Style="{StaticResource NexusTunInputBox}" FlowDirection="LeftToRight" Height="36" />
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- SNI + ALPN -->
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="SNI" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                            <TextBox x:Name="SniBox" Style="{StaticResource NexusTunInputBox}" FlowDirection="LeftToRight" Height="36" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="ALPN" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                            <TextBox x:Name="AlpnBox" Style="{StaticResource NexusTunInputBox}" FlowDirection="LeftToRight" Height="36" Tag="h2,http/1.1" />
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Allow Insecure -->
+                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                        <CheckBox x:Name="AllowInsecureToggle" Style="{StaticResource NexusTunToggleSwitch}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                        <TextBlock Text="اجازه گواهی SSL نامعتبر — Allow Insecure" FontSize="12" VerticalAlignment="Center" />
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- Footer Buttons -->
+            <Border Grid.Row="2" Background="#171126" BorderBrush="#443159" BorderThickness="0,1,0,0" CornerRadius="0,0,19,19" Padding="20,15">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Button Grid.Column="0" Style="{StaticResource DarkPillButton}" HorizontalAlignment="Left" Content="کپی لینک کانفیگ" Click="CopyUri_Click" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                        <Button Style="{StaticResource DarkPillButton}" Padding="14,7" Margin="0,0,8,0" Content="انصراف" Click="Cancel_Click" />
+                        <Button Style="{StaticResource PurplePillButton}" Padding="18,7" Content="ذخیره تغییرات" Click="Save_Click" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

@@ -1,0 +1,1952 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Threading;
+using NexusTun.Core;
+using NexusTun.Desktop.Controls;
+using NexusTun.Desktop.Helpers;
+using NexusTun.Desktop.Models;
+using NexusTun.Desktop.Windows;
+using ServiceLib.Common;
+using ServiceLib.Enums;
+using ServiceLib.Handler.Data;
+using ServiceLib.Helper;
+using ServiceLib.Models.Configs;
+using ServiceLib.Models.Entities;
+
+namespace NexusTun.Desktop;
+
+public partial class MainWindow : Window
+{
+    private readonly EnvironmentCheckResult _envCheck;
+    private readonly NexusTunSubscriptionService _subService = new();
+    private readonly NexusTunConnectionService _connService = new();
+    private readonly NexusTunTelemetryService _telemetry = new();
+
+    private readonly ObservableCollection<ServerItemVm> _allServers = [];
+    private readonly ObservableCollection<ServerItemVm> _filteredServers = [];
+    private readonly ObservableCollection<SubscriptionItemVm> _subscriptions = [];
+    private readonly ObservableCollection<ServerGroupTabVm> _groupTabs = [];
+    private readonly ICollectionView _serversCollectionView;
+    private readonly List<double> _dlHistory = [];
+    private readonly List<double> _ulHistory = [];
+    private readonly List<TrafficChartSample> _trafficHistory = [];
+    private readonly Stopwatch _trafficClock = Stopwatch.StartNew();
+    private static readonly TimeSpan ShortTrafficRange = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan LongTrafficRange = TimeSpan.FromMinutes(2);
+    private readonly DispatcherTimer _uiTimer;
+    private readonly DispatcherTimer _subAutoUpdateTimer;
+    private bool _subAutoUpdateInFlight;
+
+    private string? _activeSubId;
+    private string _selectedGroupFilterId = NexusTunSubscriptionService.AllGroupId;
+    private bool _isSyncingQuotaCombo;
+    private ServerItemVm? _selectedServer;
+    private CancellationTokenSource? _connectCts;
+    private CancellationTokenSource? _pingCts;
+    private bool _isConnected;
+    private bool _isConnecting;
+    private bool _motionEnabled = SystemParameters.ClientAreaAnimation;
+    private bool _isTunMode = true;
+    private bool _isIpMasked;
+    private bool _homeChartAutoExpanded;
+    private bool _homeChartExpandedInWindow;
+    private bool _forceExit;
+    private bool _exitRequested;
+    private Task _autoUpdateTask = Task.CompletedTask;
+    private Task _pingTask = Task.CompletedTask;
+    private readonly List<double> _pingHistory = [];
+    private bool _startupStarted;
+    private readonly CancellationTokenSource _lifetime = new();
+    private int _connectedPingMs = -1;
+    private int _livePingTickCounter;
+    private bool _livePingInFlight;
+    private bool _speedTestInFlight;
+    private bool _updateCheckInFlight;
+    private string _latestReleaseUrl = NexusTunUpdateService.ReleasesUrl;
+    private string _latestVersionText = string.Empty;
+    private string? _directBaselineIp;
+    private IpIdentityResult? _currentIpIdentity;
+    private DateTime _connectedAt;
+    private double _peakMbps;
+
+    public MainWindow(EnvironmentCheckResult check)
+    {
+        InitializeComponent();
+        HomePage.SizeChanged += (_, _) => UpdateHomeLayout();
+        VersionLabel.Text = $"V{typeof(MainWindow).Assembly.GetName().Version?.ToString(3)}";
+        WindowWorkAreaHelper.Attach(this);
+        _envCheck = check;
+
+        CoreDiagnosticsText.Text =
+            $"موتور ServiceLib: {check.ServiceLibVersion}  |  " +
+            $"Xray: {(check.HasXrayBinary ? "آماده" : "ناقص")}  |  " +
+            $"sing-box: {(check.HasSingboxBinary ? "آماده" : "ناقص")}  |  " +
+            $"Wintun: {(check.HasWintunDll ? "آماده" : "ناقص")}  |  " +
+            $"Geo/SRS: {(check.HasGeoIpDat && check.HasSrsRulesets ? "آماده" : "ناقص")}  |  " +
+            $"Admin: {(check.IsAdministrator ? "بله (دسترسی کامل TUN)" : "خیر (نیاز به Admin برای TUN)")}";
+
+        _connService.OnCoreLog += _ =>
+        {
+            Dispatcher.BeginInvoke(() =>
+            {
+                CoreLogsBox.Text = _connService.GetRecentLogsText();
+                CoreLogsBox.ScrollToEnd();
+            });
+        };
+
+        _serversCollectionView = CollectionViewSource.GetDefaultView(_filteredServers);
+        _serversCollectionView.GroupDescriptions.Add(new PropertyGroupDescription(nameof(ServerItemVm.GroupName)));
+        ServerListControl.ItemsSource = _serversCollectionView;
+        ServerGroupTabsControl.ItemsSource = _groupTabs;
+        SubscriptionListControl.ItemsSource = _subscriptions;
+        HomeQuotaSubCombo.ItemsSource = _subscriptions;
+        DashQuotaSubCombo.ItemsSource = _subscriptions;
+
+        ResetChartBars();
+
+        _uiTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _uiTimer.Tick += UiTimer_Tick;
+        _uiTimer.Start();
+
+        _subAutoUpdateTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(1) };
+        _subAutoUpdateTimer.Tick += (_, _) =>
+        {
+            if (_autoUpdateTask.IsCompleted) _autoUpdateTask = RunAutoSubscriptionUpdateAsync();
+        };
+
+
+        Loaded += async (_, _) =>
+        {
+            UpdateMotion();
+            if (_startupStarted) return;
+            _startupStarted = true;
+            await InitializeWorkspaceAsync();
+        };
+        IsVisibleChanged += (_, _) => UpdateMotion();
+    }
+
+    private void ResetChartBars()
+    {
+        _dlHistory.Clear();
+        _ulHistory.Clear();
+        _pingHistory.Clear();
+        _trafficHistory.Clear();
+        HomePingText.Text = "—";
+        for (var i = 0; i < 24; i++)
+        {
+            _dlHistory.Add(0);
+            _ulHistory.Add(0);
+            _pingHistory.Add(0);
+        }
+        PushChartsToUi();
+    }
+
+    private void PushChartsToUi()
+    {
+        HomeDlSpark.SetSingleSeries(_dlHistory);
+        HomeUlSpark.SetSingleSeries(_ulHistory);
+        HomePingSpark.SetSingleSeries(_pingHistory);
+        PushHomeTraffic();
+        DashTraffic.SetTrafficSeries(_trafficHistory, ShortTrafficRange);
+    }
+
+    private void PushHomeTraffic() => HomeTraffic?.SetTrafficSeries(_trafficHistory,
+        HomeTrafficRange.SelectedIndex == 1 ? LongTrafficRange : ShortTrafficRange);
+
+    private void HomeTrafficRangeChanged(object sender, SelectionChangedEventArgs e) => PushHomeTraffic();
+
+    private async Task InitializeWorkspaceAsync()
+    {
+        if (!await _connService.InitializeAsync())
+            NexusTunDialogWindow.ShowInfo(this, "بازیابی شبکه", NexusTunConnectionService.RecoveryWarning);
+        await LoadCoreSettingsIntoUiAsync();
+        await LoadFromDatabaseAsync();
+        _ = RefreshIpIdentityAsync(useProxy: false, explicitPort: null, captureAsDirectBaseline: true);
+        _ = CheckForAppUpdateAsync(manual: false);
+
+        if (_exitRequested) return;
+        if (!_envCheck.IsAdministrator && _isTunMode)
+        {
+            if (await PromptRestartAsAdministratorAsync())
+            {
+                return;
+            }
+        }
+
+        // Test cached profiles immediately, even if a subscription provider is unavailable.
+        var existing = _allServers.Select(PingIdentity).ToHashSet();
+        await RunPingAsync(_allServers.ToArray());
+        if (_exitRequested || _forceExit) return;
+        _subAutoUpdateTimer.Start();
+        _autoUpdateTask = RunAutoSubscriptionUpdateAsync(startup: true);
+        await _autoUpdateTask;
+        if (!_isConnected && !_exitRequested)
+            await RunPingAsync(_allServers.Where(s => !existing.Contains(PingIdentity(s))).ToArray());
+    }
+
+    private async Task RunAutoSubscriptionUpdateAsync(bool startup = false)
+    {
+        if ((_gamingMode && _isConnected) || _exitRequested || _subAutoUpdateInFlight || _isConnecting || !_pingTask.IsCompleted || _subscriptions.Count == 0) return;
+        _subAutoUpdateInFlight = true;
+        try
+        {
+            int? proxyPort = (_isConnected && !_connService.IsTunActive) ? _connService.ActiveLocalPort : null;
+            var (attempted, updated) = await _subService.RefreshScheduledAsync(startup, proxyPort, _lifetime.Token);
+            if (_exitRequested || attempted == 0) return;
+            if (updated > 0) await LoadFromDatabaseAsync();
+            DashAutoUpdateStatus.Text = updated == attempted
+                ? $"به‌روزرسانی خودکار: {DateTime.Now:HH:mm}"
+                : $"به‌روزرسانی خودکار: {updated} از {attempted} موفق";
+        }
+        catch (OperationCanceledException) when (_exitRequested) { }
+        catch (Exception ex)
+        {
+            Logging.SaveLog("NexusTun.AutoUpdate", ex);
+            DashAutoUpdateStatus.Text = "به‌روزرسانی خودکار ناموفق بود";
+        }
+        finally
+        {
+            _subAutoUpdateInFlight = false;
+        }
+    }
+
+    private async Task<bool> PromptRestartAsAdministratorAsync()
+    {
+        var restart = NexusTunDialogWindow.ShowConfirm(
+            this,
+            "دسترسی مدیر سیستم (Administrator)",
+            "برای اجرای حالت TUN یا Gaming، برنامه به دسترسی مدیر نیاز دارد.\n\nبا تأیید شما، برنامه بسته می‌شود و با دسترسی مدیر دوباره باز می‌شود.",
+            isDanger: false,
+            confirmText: "اجرا با دسترسی مدیر",
+            cancelText: "ادامه با حالت Proxy");
+
+        if (restart)
+        {
+            return await DisconnectAndRelaunchAsAdministratorAsync();
+        }
+        else
+        {
+            _isTunMode = false;
+            ModeProxyBtn.Style = (Style)FindResource("PurplePillButton");
+            ModeTunBtn.Style = (Style)FindResource("GhostIconButton");
+            RefreshBoundUi();
+        }
+
+        return false;
+    }
+
+    private async Task<bool> DisconnectAndRelaunchAsAdministratorAsync()
+    {
+        if (_isConnected || _isConnecting)
+        {
+            _connectCts?.Cancel();
+            await _connService.DisconnectAsync();
+            _isConnected = false;
+        }
+        if (NexusTunConnectionService.RelaunchAsAdministrator())
+        {
+            _forceExit = true;
+            TrayIcon.Dispose();
+            Application.Current.Shutdown();
+            return true;
+        }
+        return false;
+    }
+
+    private async Task LoadCoreSettingsIntoUiAsync()
+    {
+        var cfg = ConfigState.Instance.Current;
+        var inbound = cfg.Inbound.FirstOrDefault();
+
+        try
+        {
+            var options = ConnectionOptions.Load();
+            AutoDnsToggle.IsChecked = options.AutoDns;
+            AutoTunFallbackToggle.IsChecked = options.AutoTunFallback;
+            LoadGaming(options.Gaming ?? new());
+            TunKillSwitchToggle.IsChecked = options.TunKillSwitch;
+        }
+        catch (Exception ex) { Logging.SaveLog("NexusTun.LoadOptions", ex); }
+        AutoStartToggle.IsChecked = cfg.GuiItem.AutoRun;
+        CfgLocalPortBox.Text = (inbound?.LocalPort ?? NexusTunBootstrap.DefaultNexusTunLocalPort).ToString();
+        CfgUdpToggle.IsChecked = inbound?.UdpEnabled ?? true;
+        CfgSniffingToggle.IsChecked = inbound?.SniffingEnabled ?? true;
+        CfgRouteOnlyToggle.IsChecked = inbound?.RouteOnly ?? false;
+        CfgAllowLanToggle.IsChecked = inbound?.AllowLANConn ?? false;
+
+        SelectComboByString(CfgLogLevelCombo, cfg.CoreBasicItem.Loglevel ?? "warning");
+        SelectComboByString(CfgFingerprintCombo, cfg.CoreBasicItem.DefFingerprint ?? "");
+        SelectComboByString(CfgSboxMuxCombo, cfg.Mux4SboxItem.Protocol ?? "");
+
+        CfgFragmentToggle.IsChecked = cfg.CoreBasicItem.EnableFragment;
+        SelectComboByString(CfgFragPacketsCombo, cfg.Fragment4RayItem?.Packets ?? "tlshello");
+        var fragLens = Utils.List2String(cfg.Fragment4RayItem?.Lengths);
+        var fragDels = Utils.List2String(cfg.Fragment4RayItem?.Delays);
+        CfgFragLenBox.Text = string.IsNullOrWhiteSpace(fragLens) ? "50-100" : fragLens;
+        CfgFragDelayBox.Text = string.IsNullOrWhiteSpace(fragDels) ? "10-20" : fragDels;
+
+        CfgTunAutoRoute.IsChecked = cfg.TunModeItem.AutoRoute;
+        CfgTunStrictRoute.IsChecked = cfg.TunModeItem.StrictRoute;
+        CfgTunLegacyProtect.IsChecked = cfg.TunModeItem.EnableLegacyProtect;
+        CfgTunIpv6.IsChecked = cfg.TunModeItem.EnableIPv6Address;
+        SelectComboByString(CfgTunStackCombo, cfg.TunModeItem.Stack ?? "gvisor");
+        SelectComboByString(CfgTunMtuCombo, (cfg.TunModeItem.Mtu > 0 ? cfg.TunModeItem.Mtu : 1408).ToString());
+        SelectComboByString(CfgTunIcmpCombo, cfg.TunModeItem.IcmpRouting ?? "rule");
+        CfgTunExcludeBox.Text = Utils.List2String(cfg.TunModeItem.RouteExcludeAddress, false);
+
+        var routings = await SQLiteHelper.Instance.TableAsync<RoutingItem>().ToListAsync() ?? [];
+        var activeRouting = routings.FirstOrDefault(r => r.IsActive);
+        RoutingModeCombo.SelectedIndex = activeRouting?.Remarks == NexusTunBootstrap.IranRoutingRemark ? 1 : 0;
+
+        SelectComboByString(CoreVlessCombo, GetCoreTypeFor(cfg, EConfigType.VLESS));
+        SelectComboByString(CoreVmessCombo, GetCoreTypeFor(cfg, EConfigType.VMess));
+        SelectComboByString(CoreTrojanCombo, GetCoreTypeFor(cfg, EConfigType.Trojan));
+        SelectComboByString(CoreSsCombo, GetCoreTypeFor(cfg, EConfigType.Shadowsocks));
+        SelectComboByString(CoreHy2Combo, GetCoreTypeFor(cfg, EConfigType.Hysteria2));
+
+        CfgPingUrlBox.Text = string.IsNullOrWhiteSpace(cfg.SpeedTestItem.SpeedPingTestUrl)
+            ? "https://www.gstatic.com/generate_204"
+            : cfg.SpeedTestItem.SpeedPingTestUrl;
+        CfgNotProxyLocalToggle.IsChecked = cfg.SystemProxyItem.NotProxyLocalAddress;
+    }
+
+    private async void SaveAllCoreSettings_Click(object sender, RoutedEventArgs e)
+    {
+        try { ReadGaming().Validate(); }
+        catch (InvalidOperationException ex) { ShowSettingsToast(ex.Message, true); return; }
+        var cfg = ConfigState.Instance.Current;
+        var inbound = cfg.Inbound.First();
+
+        inbound.UdpEnabled = CfgUdpToggle.IsChecked == true;
+        inbound.SniffingEnabled = CfgSniffingToggle.IsChecked == true;
+        inbound.DestOverride = inbound.SniffingEnabled ? ["http", "tls", "quic"] : [];
+        inbound.RouteOnly = CfgRouteOnlyToggle.IsChecked == true;
+        inbound.AllowLANConn = CfgAllowLanToggle.IsChecked == true;
+
+        cfg.CoreBasicItem.Loglevel = GetComboString(CfgLogLevelCombo, "warning");
+        cfg.CoreBasicItem.DefFingerprint = GetComboString(CfgFingerprintCombo, "");
+        cfg.Mux4SboxItem.Protocol = GetComboString(CfgSboxMuxCombo, "");
+
+        cfg.CoreBasicItem.EnableFragment = CfgFragmentToggle.IsChecked == true;
+        cfg.Fragment4RayItem ??= new();
+        cfg.Fragment4RayItem.Packets = GetComboString(CfgFragPacketsCombo, "tlshello");
+        cfg.Fragment4RayItem.Lengths = Utils.String2List(CfgFragLenBox.Text.Trim()) ?? ["50-100"];
+        cfg.Fragment4RayItem.Delays = Utils.String2List(CfgFragDelayBox.Text.Trim()) ?? ["10-20"];
+
+        cfg.TunModeItem.AutoRoute = CfgTunAutoRoute.IsChecked == true;
+        cfg.TunModeItem.StrictRoute = CfgTunStrictRoute.IsChecked == true;
+        cfg.TunModeItem.EnableLegacyProtect = CfgTunLegacyProtect.IsChecked == true;
+        cfg.TunModeItem.EnableIPv6Address = CfgTunIpv6.IsChecked == true;
+        cfg.TunModeItem.Stack = GetComboString(CfgTunStackCombo, "gvisor");
+        cfg.TunModeItem.Mtu = int.TryParse(GetComboString(CfgTunMtuCombo, "1408"), out var mtu) ? mtu : 1408;
+        cfg.TunModeItem.IcmpRouting = GetComboString(CfgTunIcmpCombo, "rule");
+        cfg.TunModeItem.RouteExcludeAddress = Utils.String2List(CfgTunExcludeBox.Text.Trim()) ?? [];
+
+        SetCoreTypeFor(cfg, EConfigType.VLESS, GetComboString(CoreVlessCombo, "Xray"));
+        SetCoreTypeFor(cfg, EConfigType.VMess, GetComboString(CoreVmessCombo, "Xray"));
+        SetCoreTypeFor(cfg, EConfigType.Trojan, GetComboString(CoreTrojanCombo, "Xray"));
+        SetCoreTypeFor(cfg, EConfigType.Shadowsocks, GetComboString(CoreSsCombo, "Xray"));
+        SetCoreTypeFor(cfg, EConfigType.Hysteria2, GetComboString(CoreHy2Combo, "sing_box"));
+
+        cfg.SpeedTestItem.SpeedPingTestUrl = string.IsNullOrWhiteSpace(CfgPingUrlBox.Text)
+            ? "https://www.gstatic.com/generate_204"
+            : CfgPingUrlBox.Text.Trim();
+        cfg.SystemProxyItem.NotProxyLocalAddress = CfgNotProxyLocalToggle.IsChecked == true;
+
+        var routings = await SQLiteHelper.Instance.TableAsync<RoutingItem>().ToListAsync() ?? [];
+        var targetRemark = RoutingModeCombo.SelectedIndex == 1 ? NexusTunBootstrap.IranRoutingRemark : NexusTunBootstrap.GlobalRoutingRemark;
+        var targetRouting = routings.FirstOrDefault(r => r.Remarks == targetRemark);
+        if (targetRouting is not null)
+        {
+            await ConfigDbHandler.SetDefaultRouting(targetRouting);
+        }
+
+        try
+        {
+            new ConnectionOptions(AutoDnsToggle.IsChecked == true, AutoTunFallbackToggle.IsChecked == true, ReadGaming(), TunKillSwitchToggle.IsChecked == true).Save();
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog("NexusTun.SaveOptions", ex);
+            ShowSettingsToast("ذخیرهٔ تنظیمات خودکار انجام نشد.", true);
+            return;
+        }
+        await ConfigTextHandler.SaveConfig();
+
+        if (_isConnected && _selectedServer is not null)
+        {
+            ShowSettingsToast("تنظیمات ذخیره شد — در حال اعمال روی اتصال فعال...", isError: false);
+            await ExecuteConnectToSelectedServerAsync();
+        }
+        else
+        {
+            ShowSettingsToast("تمام تنظیمات هسته، TUN و مسیریابی با موفقیت ذخیره شدند.", isError: false);
+        }
+    }
+
+    private void ShowSettingsToast(string text, bool isError)
+    {
+        SettingsSaveToast.Text = text;
+        SettingsSaveToast.Foreground = isError ? BrushFromHex("#F43F5E") : BrushFromHex("#10B981");
+    }
+
+    private async Task LoadFromDatabaseAsync(string? preferSelectServerId = null)
+    {
+        try
+        {
+            var subs = await _subService.GetSubscriptionsAsync();
+            var manualCount = await _subService.GetManualConfigCountAsync();
+
+            _isSyncingQuotaCombo = true;
+            _subscriptions.Clear();
+
+            foreach (var s in subs)
+            {
+                var q = s.Quota;
+                _subscriptions.Add(new SubscriptionItemVm
+                {
+                    Id = s.Id,
+                    Name = s.Name,
+                    Url = s.Url,
+                    ServerCount = s.ServerCount,
+                    UsedGb = q?.UsedGb ?? 0,
+                    TotalGb = q?.TotalGb ?? 0,
+                    RemainingGb = q?.RemainingGb ?? 0,
+                    UsedPercent = q?.UsedPercent ?? 0,
+                    RemainingDays = q?.RemainingDays,
+                    HasValidQuota = q is { TotalBytes: > 0 },
+                    IsActive = false
+                });
+            }
+            _isSyncingQuotaCombo = false;
+
+            // Rebuild multi-subscription & manual group filter tabs
+            _groupTabs.Clear();
+            var totalServerCount = _subscriptions.Sum(s => s.ServerCount) + manualCount;
+            _groupTabs.Add(new ServerGroupTabVm
+            {
+                Id = NexusTunSubscriptionService.AllGroupId,
+                Name = "همه",
+                IsAll = true,
+                ServerCount = totalServerCount
+            });
+
+            foreach (var s in _subscriptions)
+            {
+                _groupTabs.Add(new ServerGroupTabVm
+                {
+                    Id = s.Id,
+                    Name = s.Name,
+                    ServerCount = s.ServerCount
+                });
+            }
+
+            if (manualCount > 0)
+            {
+                _groupTabs.Add(new ServerGroupTabVm
+                {
+                    Id = NexusTunSubscriptionService.ManualGroupId,
+                    Name = NexusTunSubscriptionService.ManualGroupDisplayName,
+                    IsManual = true,
+                    ServerCount = manualCount
+                });
+            }
+
+            if (_groupTabs.All(t => t.Id != _selectedGroupFilterId))
+            {
+                _selectedGroupFilterId = NexusTunSubscriptionService.AllGroupId;
+            }
+            foreach (var tab in _groupTabs)
+            {
+                tab.IsSelected = tab.Id == _selectedGroupFilterId;
+            }
+
+            // Show filter tabs whenever there are multiple sources (2+ subs or sub + manual configs)
+            ServerGroupTabsScroller.Visibility = _groupTabs.Count > 2 ? Visibility.Visible : Visibility.Collapsed;
+
+            await LoadAllServersAsync(preferSelectServerId);
+
+            // Sync active quota subscription (auto-follows selected server's subscription)
+            SyncQuotaToActiveContext();
+
+            RefreshBoundUi();
+        }
+        catch (Exception ex)
+        {
+            _isSyncingQuotaCombo = false;
+            ShowSubStatus($"خطا در خواندن دیتابیس: {ex.Message}", isError: true);
+        }
+    }
+
+    private static (string, string, string, int, string, string) PingIdentity(ServerItemVm s) =>
+        (s.SubId, s.DisplayName, s.Address, s.Port, s.ProtocolTag, s.TransportTag);
+
+    private async Task LoadAllServersAsync(string? preferSelectServerId = null)
+    {
+        var nodes = await _subService.GetServersAsync(null);
+        var prevSelectedId = preferSelectServerId ?? _selectedServer?.Id ?? ConfigState.Instance.Current.IndexId;
+        var prevSelectedName = _selectedServer?.DisplayName;
+        var prevSubId = _selectedServer?.SubId;
+
+        // Imports may regenerate profile IDs. Never carry latency between subscriptions.
+        var previousPings = _allServers.GroupBy(PingIdentity)
+            .Where(g => g.Count() == 1).ToDictionary(g => g.Key, g => g.First().PingMs);
+        _allServers.Clear();
+        _filteredServers.Clear();
+
+        foreach (var n in nodes)
+        {
+            var vm = new ServerItemVm
+            {
+                Id = n.IndexId,
+                SubId = n.SubId,
+                GroupName = n.GroupName,
+                IsManual = n.IsManual,
+                DisplayName = n.DisplayName,
+                CountryCode = n.CountryCode,
+                CountryNameFa = n.CountryNameFa,
+                IsIranTunnel = n.IsIranTunnel,
+                ProtocolTag = n.Protocol,
+                TransportTag = n.Transport,
+                Address = n.Address,
+                Port = n.Port
+            };
+            vm.PingMs = previousPings.GetValueOrDefault(PingIdentity(vm));
+            _allServers.Add(vm);
+        }
+
+        ApplyServerFilter();
+
+        _selectedServer = _allServers.FirstOrDefault(s => s.Id == prevSelectedId)
+            ?? (!string.IsNullOrWhiteSpace(prevSelectedName)
+                ? _allServers.FirstOrDefault(s => s.SubId == prevSubId && string.Equals(s.DisplayName, prevSelectedName, StringComparison.OrdinalIgnoreCase))
+                : null)
+            ?? _filteredServers.FirstOrDefault()
+            ?? _allServers.FirstOrDefault();
+
+        if (_selectedServer is not null)
+        {
+            _selectedServer.IsSelected = true;
+        }
+
+        EmptyServersPanel.Visibility = _allServers.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        RefreshBoundUi();
+    }
+
+    private void SyncQuotaToActiveContext(string? explicitSubId = null)
+    {
+        SubscriptionItemVm? targetSub = null;
+        var isManualSelected = _selectedServer is { IsManual: true } && explicitSubId is null;
+
+        if (!string.IsNullOrEmpty(explicitSubId))
+        {
+            targetSub = _subscriptions.FirstOrDefault(x => x.Id == explicitSubId);
+        }
+        else if (_selectedServer is { IsManual: false } && !string.IsNullOrEmpty(_selectedServer.SubId))
+        {
+            targetSub = _subscriptions.FirstOrDefault(x => x.Id == _selectedServer.SubId);
+        }
+
+        targetSub ??= _subscriptions.FirstOrDefault(x => x.Id == _activeSubId) ?? _subscriptions.FirstOrDefault();
+
+        _activeSubId = targetSub?.Id;
+        foreach (var s in _subscriptions)
+        {
+            s.IsActive = targetSub is not null && s.Id == targetSub.Id;
+        }
+
+        _isSyncingQuotaCombo = true;
+        HomeQuotaSubCombo.SelectedItem = targetSub;
+        DashQuotaSubCombo.SelectedItem = targetSub;
+        _isSyncingQuotaCombo = false;
+
+        var hasSubs = _subscriptions.Count > 0;
+        var hasMultiSubs = _subscriptions.Count > 1;
+
+        HomeQuotaSubCombo.Visibility = hasSubs && !isManualSelected ? Visibility.Visible : Visibility.Collapsed;
+        HomeManualConfigLabel.Visibility = isManualSelected || !hasSubs ? Visibility.Visible : Visibility.Collapsed;
+        HomeManualConfigLabel.Text = isManualSelected ? "تک کانفیگ دستی" : "بدون اشتراک";
+
+        DashQuotaSubCombo.Visibility = hasMultiSubs ? Visibility.Visible : Visibility.Collapsed;
+        DashAccountName.Visibility = hasMultiSubs ? Visibility.Collapsed : Visibility.Visible;
+
+        if (isManualSelected)
+        {
+            UpdateQuotaDisplay(null, isManualConfig: true);
+        }
+        else
+        {
+            UpdateQuotaDisplay(targetSub, isManualConfig: false);
+        }
+    }
+
+    private async Task RefreshIpIdentityAsync(bool useProxy, int? explicitPort, bool captureAsDirectBaseline = false)
+    {
+        HomeIpText.Text = "در حال استعلام...";
+        DashIpAddressText.Text = "در حال استعلام...";
+
+        var detected = await _telemetry.DetectIpIdentityAsync(useProxy, explicitPort);
+        if (detected is not null)
+        {
+            _currentIpIdentity = detected;
+            if (captureAsDirectBaseline && !_isConnected)
+            {
+                _directBaselineIp = detected.IpAddress;
+            }
+        }
+        RefreshBoundUi();
+    }
+
+    private async void RefreshIpManual_Click(object sender, RoutedEventArgs e)
+    {
+        var useProxy = _isConnected && (!_connService.IsTunActive || _connService.SplitGaming);
+        int? explicitPort = useProxy ? _connService.ActiveLocalPort : null;
+        await RefreshIpIdentityAsync(useProxy, explicitPort, captureAsDirectBaseline: !_isConnected);
+    }
+
+    private void UpdateQuotaDisplay(SubscriptionItemVm? sub, bool isManualConfig = false)
+    {
+        if (sub is null)
+        {
+            DashAccountName.Text = isManualConfig ? "تک کانفیگ دستی" : "بدون اشتراک";
+            HomeRemainingGbText.Text = isManualConfig ? "دستی" : "—";
+            HomeRemainingDaysText.Text = isManualConfig ? "نامحدود" : "—";
+            HomeSubStatusBadgeText.Text = "دستی";
+            HomeSubStatusBadge.Visibility = isManualConfig ? Visibility.Visible : Visibility.Collapsed;
+            DashSubStatusBadge.Visibility = HomeSubStatusBadge.Visibility;
+            HomeQuotaTrack.Value = 0;
+            DashDonut.Percentage = 0;
+            DashDonutPct.Text = "—";
+            DashUsedGb.Text = "—";
+            DashRemGb.Text = "—";
+            DashTotalGb.Text = "—";
+            DashExpiryText.Text = isManualConfig ? "حالت اتصال: کانفیگ دستی مستقل" : "اعتبار باقی‌مانده: نامشخص";
+            return;
+        }
+
+        HomeSubStatusBadge.Visibility = Visibility.Visible;
+        DashSubStatusBadge.Visibility = Visibility.Visible;
+        HomeSubStatusBadgeText.Text = sub.RemainingDays switch { 0 => "منقضی", null => "نامشخص", _ => "فعال" };
+        var badgeColor = sub.RemainingDays is > 0 ? "#2210B981" : "#38BE8738";
+        HomeSubStatusBadge.Background = BrushFromHex(badgeColor);
+        DashSubStatusBadge.Background = BrushFromHex(badgeColor);
+        DashAccountName.Text = sub.Name;
+        if (sub.HasValidQuota)
+        {
+            HomeRemainingGbText.Text = $"{sub.RemainingGb:0.#} / {sub.TotalGb:0.#} GB";
+            HomeQuotaTrack.Value = 100 - sub.UsedPercent;
+            DashDonut.Percentage = sub.UsedPercent;
+            DashDonutPct.Text = $"{Math.Round(sub.UsedPercent)}%";
+            DashUsedGb.Text = $"{sub.UsedGb:0.0} GB";
+            DashRemGb.Text = $"{sub.RemainingGb:0.0} GB";
+            DashTotalGb.Text = $"{sub.TotalGb:0.0} GB";
+        }
+        else
+        {
+            HomeRemainingGbText.Text = "نامحدود / نامشخص";
+            HomeQuotaTrack.Value = 0;
+            DashDonut.Percentage = 0;
+            DashDonutPct.Text = "—";
+            DashUsedGb.Text = "—";
+            DashRemGb.Text = "—";
+            DashTotalGb.Text = "—";
+        }
+
+        var daysStr = sub.RemainingDays switch { null => "نامحدود / نامشخص", 0 => "منقضی شده", var d => $"{d} روز" };
+        HomeRemainingDaysText.Text = daysStr;
+        DashExpiryText.Text = $"اعتبار باقی‌مانده: {daysStr}";
+    }
+
+    private void UpdatePowerButtonVisualState()
+    {
+        if (_isConnecting)
+        {
+            var amber = BrushFromHex("#F59E0B");
+            ConnectButton.BorderBrush = amber;
+            ConnectButton.Foreground = amber;
+            PowerMidRing.Stroke = BrushFromHex("#66F59E0B");
+            PowerOuterRing.Stroke = BrushFromHex("#44F59E0B");
+            PowerOuterRing.Fill = BrushFromHex("#12F59E0B");
+            HeroGlowStopInner.Color = (Color)ColorConverter.ConvertFromString("#F59E0B");
+            PowerSweepStop1.Color = (Color)ColorConverter.ConvertFromString("#FFFBBF24");
+            PowerSweepStop2.Color = (Color)ColorConverter.ConvertFromString("#00F59E0B");
+        }
+        else if (_isConnected)
+        {
+            // Violet power ring indicates an established connection.
+            var emerald = BrushFromHex("#9E69F7");
+            var brightEmerald = BrushFromHex("#E7D3FF");
+            ConnectButton.BorderBrush = emerald;
+            ConnectButton.Foreground = brightEmerald;
+            PowerMidRing.Stroke = BrushFromHex("#77AC7CFF");
+            PowerOuterRing.Stroke = BrushFromHex("#4D9E69F7");
+            PowerOuterRing.Fill = BrushFromHex("#16AC7CFF");
+            HeroGlowStopInner.Color = (Color)ColorConverter.ConvertFromString("#9E69F7");
+            PowerSweepStop1.Color = (Color)ColorConverter.ConvertFromString("#FFE7D3FF");
+            PowerSweepStop2.Color = (Color)ColorConverter.ConvertFromString("#009E69F7");
+
+        }
+        else
+        {
+            // Signature Gold + Royal Violet when ready/disconnected
+            var gold = BrushFromHex("#FFC42E");
+            ConnectButton.BorderBrush = gold;
+            ConnectButton.Foreground = gold;
+            PowerMidRing.Stroke = BrushFromHex("#4DFFC42E");
+            PowerOuterRing.Stroke = BrushFromHex("#388B5CF6");
+            PowerOuterRing.Fill = BrushFromHex("#0D8B5CF6");
+            HeroGlowStopInner.Color = (Color)ColorConverter.ConvertFromString("#FFC42E");
+            PowerSweepStop1.Color = (Color)ColorConverter.ConvertFromString("#FFFFE27A");
+            PowerSweepStop2.Color = (Color)ColorConverter.ConvertFromString("#00FFC42E");
+
+        }
+        PlexusBg.SetConnectionState(_isConnected, _isConnecting);
+    }
+
+    private void RefreshBoundUi()
+    {
+        TunKillSwitchPanel.Visibility = _isTunMode && !_gamingMode ? Visibility.Visible : Visibility.Collapsed;
+        TunKillSwitchToggle.IsEnabled = !_isConnecting;
+        UpdatePowerButtonVisualState();
+
+        if (_selectedServer is not null)
+        {
+            HomeServerFlag.CountryCode = _selectedServer.CountryCode;
+            HomeServerName.Text = _selectedServer.DisplayName;
+            HomeTunnelBadge.Visibility = _selectedServer.IsIranTunnel ? Visibility.Visible : Visibility.Collapsed;
+            HomeServerProtocolText.Text = string.IsNullOrWhiteSpace(_selectedServer.ProtocolTag) ? "—" : _selectedServer.ProtocolTag;
+        }
+        else
+        {
+            HomeServerFlag.CountryCode = "UN";
+            HomeServerName.Text = "سروری انتخاب نشده";
+            HomeTunnelBadge.Visibility = Visibility.Collapsed;
+            HomeServerProtocolText.Text = "—";
+        }
+
+        var rawIp = _currentIpIdentity?.IpAddress ?? "در حال بررسی...";
+        var shownIp = _isIpMasked && _currentIpIdentity is not null ? MaskIp(rawIp) : rawIp;
+        var flagCode = _currentIpIdentity?.CountryCode ?? "UN";
+        var countryOnly = _currentIpIdentity?.CountryNameFa ?? "نامشخص";
+
+        HomeIpFlag.CountryCode = flagCode;
+        HomeIpText.Text = shownIp;
+        HomeIpDot.Fill = _isConnected ? BrushFromHex("#10B981") : BrushFromHex("#FFC42E");
+
+        DashIpFlag.CountryCode = flagCode;
+        DashCountryOnlyText.Text = countryOnly;
+        DashIpAddressText.Text = shownIp;
+        DashProtectionText.Text = _connService.SplitGaming ? "فقط بازی‌های انتخابی" : _isConnected ? "محافظت‌شده (آی‌پی مخفی)" : "محافظت‌نشده";
+        DashProtectionText.Foreground = _isConnected ? BrushFromHex("#10B981") : BrushFromHex("#FFC42E");
+        DashProtectionBadge.Background = _isConnected ? BrushFromHex("#2210B981") : BrushFromHex("#22FFC42E");
+
+        var activePing = _isConnected && _connectedPingMs > 0 ? _connectedPingMs : (_selectedServer?.PingMs ?? 0);
+        RefreshGameStatus();
+        var modeLabel = _gamingMode ? "Gaming" : _isConnected ? (_connService.IsTunActive ? "TUN" : "Proxy") : (_isTunMode ? "TUN" : "Proxy");
+        DashModeChipText.Text = $"حالت {modeLabel}";
+
+        if (activePing > 0)
+        {
+            DashPingChipText.Text = $"پینگ: {activePing} ms";
+
+            if (activePing <= 130)
+            {
+                HomePerfText.Text = _isConnected ? "عملکرد عالی! اتصال پایدار" : "سرور آماده و پرسرعت";
+                HomePerfDot.Fill = BrushFromHex("#10B981");
+            }
+            else if (activePing <= 230)
+            {
+                HomePerfText.Text = _isConnected ? "اتصال پایدار و مناسب" : "سرور آماده اتصال";
+                HomePerfDot.Fill = BrushFromHex("#FFC42E");
+            }
+            else
+            {
+                HomePerfText.Text = "پینگ بالا — پیشنهاد تغییر سرور";
+                HomePerfDot.Fill = BrushFromHex("#F43F5E");
+            }
+        }
+        else
+        {
+            HomePerfText.Text = _isConnected ? "متصل و ایمن" : "آماده اتصال پایدار";
+            HomePerfDot.Fill = _isConnected ? BrushFromHex("#10B981") : BrushFromHex("#FFC42E");
+            DashPingChipText.Text = "پینگ: —";
+        }
+
+        var activeModeTag = _gamingMode ? "Gaming" : _isConnected ? (_connService.IsTunActive ? "TUN" : "Proxy") : (_isTunMode ? "TUN" : "Proxy");
+        HeaderStatusText.Text = _isConnecting ? "در حال اتصال..." : _isConnected ? $"متصل • {activeModeTag}" : $"آماده اتصال • {activeModeTag}";
+        HeaderStatusDot.Fill = _isConnecting ? BrushFromHex("#FFC42E") : _isConnected ? BrushFromHex("#10B981") : BrushFromHex("#8E88A8");
+
+        if (!_isConnecting)
+        {
+            HeroStatusLabel.Text = _isConnected
+                ? (_gamingMode ? (_connService.SplitGaming ? "متصل • فقط بازی‌ها" : "متصل • حالت بازی") : _connService.IsTunActive ? "متصل و ایمن (TUN)" : $"متصل (حالت Proxy:{_connService.ActiveLocalPort})")
+                : "آماده اتصال";
+            HeroStatusDot.Fill = _isConnected ? BrushFromHex("#10B981") : BrushFromHex("#8E88A8");
+            ConnectButton.Content = _isConnected ? "قطع اتصال" : "اتصال";
+        }
+
+        if (_connService.TunTrafficBlocked && !_isConnecting)
+        {
+            HeaderStatusText.Text = "اینترنت مسدود است";
+            HeroStatusLabel.Text = "تونل قطع است • اینترنت مسدود است";
+        }
+
+        TrayIcon.ToolTipText = _isConnected && _selectedServer is not null
+            ? $"NexusTun — متصل ({_selectedServer.DisplayName})"
+            : "NexusTun — آماده اتصال";
+        TrayToggleMenu.Header = _isConnected ? "قطع اتصال" : "اتصال سریع";
+    }
+
+    private void UiTimer_Tick(object? sender, EventArgs e)
+    {
+        if (_isConnecting || !_isConnected || _selectedServer is null)
+        {
+            return;
+        }
+
+        if (_connService.TunTrafficBlocked)
+        {
+            RefreshBoundUi();
+            return;
+        }
+
+        if (_gamingMode && _connService.GamingCoreStopped)
+        {
+            ConnectButton_Click(ConnectButton, new RoutedEventArgs());
+            return;
+        }
+
+        var elapsed = DateTime.Now - _connectedAt;
+        HeroTimerText.Text = elapsed.ToString(@"hh\:mm\:ss");
+
+        var sample = _telemetry.SampleTraffic(_connService.IsTunActive);
+
+        // Periodically refresh live tunnel RTT ping every 3 seconds without blocking UI.
+        _livePingTickCounter++;
+        if (_livePingTickCounter >= 3 && !_livePingInFlight)
+        {
+            _livePingTickCounter = 0;
+            _ = RefreshLivePingAsync();
+        }
+
+        if (sample.DownloadMbps > _peakMbps && sample.DownloadMbps <= 2000)
+        {
+            _peakMbps = sample.DownloadMbps;
+            PeakSpeedText.Text = $"{_peakMbps:0.0} Mbps";
+            PeakSpeedBar.Width = Math.Clamp((_peakMbps / 100.0) * 320.0, 14, 320);
+        }
+
+        _dlHistory.RemoveAt(0);
+        _dlHistory.Add(sample.DownloadMbps);
+        _ulHistory.RemoveAt(0);
+        _ulHistory.Add(sample.UploadMbps);
+        var sampleTime = _trafficClock.Elapsed;
+        var historyCutoff = sampleTime - LongTrafficRange;
+        while (_trafficHistory.Count > 0 && _trafficHistory[0].Time < historyCutoff)
+            _trafficHistory.RemoveAt(0);
+        _trafficHistory.Add(new(sampleTime, sample.DownloadMbps, sample.UploadMbps));
+        var ping = _connectedPingMs > 0 ? _connectedPingMs : Math.Max(0, _selectedServer.PingMs);
+        _pingHistory.RemoveAt(0);
+        _pingHistory.Add(ping);
+        HomePingText.Text = ping > 0 ? $"{ping} ms" : "—";
+        PushChartsToUi();
+
+        var dlFormatted = GlowingWaveChart.FormatSpeed(sample.DownloadMbps);
+        var ulFormatted = GlowingWaveChart.FormatSpeed(sample.UploadMbps);
+        HomeDlText.Text = dlFormatted;
+        HomeUlText.Text = ulFormatted;
+        DashDlText.Text = dlFormatted;
+        DashUlText.Text = ulFormatted;
+        DashSessionUsage.Text = $"مصرف این نشست: {sample.TotalSessionMb:0.0} MB";
+    }
+
+    private async Task RefreshLivePingAsync()
+    {
+        _livePingInFlight = true;
+        try
+        {
+            var session = _quality;
+            var useProxy = !_connService.IsTunActive || _connService.SplitGaming;
+            int? port = useProxy ? _connService.ActiveLocalPort : null;
+            var measured = await _telemetry.MeasureLiveTunnelPingAsync(useProxy, port);
+            if (session != _quality || _isConnecting || !_isConnected) return;
+            if (_gamingMode) { session.Add(measured); RefreshGameStatus(); }
+            if (measured > 0 && _isConnected)
+            {
+                _connectedPingMs = measured;
+                RefreshBoundUi();
+            }
+        }
+        finally
+        {
+            _livePingInFlight = false;
+        }
+    }
+
+    private async void ConnectButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_isConnecting)
+        {
+            if (_connectCts != null)
+            {
+                HeroStatusLabel.Text = "در حال لغو اتصال...";
+                _connectCts.Cancel();
+            }
+            return;
+        }
+
+        if (_isConnected)
+        {
+            _isConnecting = true;
+            ConnectButton.Content = "در حال قطع...";
+            UpdatePowerButtonVisualState();
+            await DisconnectWithFeedbackAsync();
+            _isConnected = false;
+            _isConnecting = false;
+            _connectedPingMs = -1;
+            _peakMbps = 0;
+            PeakSpeedText.Text = "0.0 Mbps";
+            PeakSpeedBar.Width = 12;
+            HeroTimerText.Text = "00:00:00";
+            var zeroSpeed = GlowingWaveChart.FormatSpeed(0);
+            HomeDlText.Text = HomeUlText.Text = DashDlText.Text = DashUlText.Text = zeroSpeed;
+            ResetChartBars();
+            TunFallbackBanner.Visibility = Visibility.Collapsed;
+            RefreshBoundUi();
+            _ = RefreshIpIdentityAsync(useProxy: false, explicitPort: null, captureAsDirectBaseline: true);
+            return;
+        }
+
+        await ExecuteConnectToSelectedServerAsync();
+    }
+
+    private async Task DisconnectWithFeedbackAsync()
+    {
+        if (!await _connService.DisconnectAsync())
+            NexusTunDialogWindow.ShowInfo(this, "بازیابی شبکه", NexusTunConnectionService.RecoveryWarning);
+    }
+
+    private async Task ExecuteConnectToSelectedServerAsync()
+    {
+        if (_isConnecting || _forceExit || _exitRequested) return;
+        if (_selectedServer is null)
+        {
+            SubscriptionsTab.IsChecked = true;
+            NavSettings.IsChecked = true;
+            ShowSubStatus("ابتدا یک لینک اشتراک اضافه کنید تا لیست سرورها بارگذاری شود.", isError: false);
+            return;
+        }
+
+        if (_isTunMode && !_envCheck.IsAdministrator)
+        {
+            if (await PromptRestartAsAdministratorAsync())
+            {
+                return;
+            }
+        }
+
+        // Cancel any ongoing ping test so SpeedtestService never collides with CoreManager
+        try { _pingCts?.Cancel(); } catch { }
+        _connectCts = new CancellationTokenSource();
+        var ct = _connectCts.Token;
+
+        _isConnecting = true;
+        TunFallbackBanner.Visibility = Visibility.Collapsed;
+        ConnectButton.Content = "لغو اتصال";
+        HeroStatusDot.Fill = BrushFromHex("#FFC42E");
+        HeroStatusLabel.Text = "در حال اتصال…";
+        RefreshBoundUi();
+
+        ConnectionAttemptResult result;
+        try
+        {
+            if (!_pingTask.IsCompleted)
+            {
+                try { await _pingTask.WaitAsync(ct); }
+                catch (OperationCanceledException) when (!ct.IsCancellationRequested) { }
+                catch (Exception ex) when (ex is not OperationCanceledException) { Logging.SaveLog("NexusTun.StopPing", ex); }
+            }
+            ct.ThrowIfCancellationRequested();
+            _quality = new();
+            result = await _connService.ConnectAsync(
+                serverIndexId: _selectedServer.Id,
+                wantTunMode: _isTunMode,
+                enableAutoTunFallback: AutoTunFallbackToggle.IsChecked == true,
+                enableAutoDns: AutoDnsToggle.IsChecked == true,
+                preConnectDirectIp: _directBaselineIp,
+                onProgress: msg => Dispatcher.BeginInvoke(() =>
+                {
+                    if (_connectCts?.Token == ct && !ct.IsCancellationRequested) HeroStatusLabel.Text = msg;
+                }),
+                ct: ct, gaming: _gamingMode ? ReadGaming() with { Calibrate = _recalibrate } : null,
+                useTunKillSwitch: TunKillSwitchToggle.IsChecked == true);
+        }
+        catch (OperationCanceledException)
+        {
+            result = new(false, false, false, -1, 0, "اتصال لغو شد.");
+        }
+        catch (Exception ex)
+        {
+            result = new(false, false, false, -1, 0, $"خطای غیرمنتظره: {ex.Message}");
+        }
+        finally
+        {
+            _connectCts.Dispose();
+            _connectCts = null;
+        }
+
+        _isConnecting = false;
+        if (_exitRequested) return;
+        _isConnected = result.Success;
+        if (_gamingMode && result.Success) _recalibrate = false;
+        _connectedPingMs = result.VerifiedPingMs;
+
+
+        if (!string.IsNullOrWhiteSpace(result.WarningBanner))
+        {
+            TunFallbackBannerText.Text = result.WarningBanner;
+            TunFallbackBanner.Visibility = Visibility.Visible;
+        }
+
+        if (result.Success)
+        {
+            _connectedAt = DateTime.Now;
+            _peakMbps = 0;
+            _livePingTickCounter = 0;
+            PeakSpeedText.Text = "0.0 Mbps";
+            PeakSpeedBar.Width = 12;
+            _telemetry.ResetSession();
+            ResetChartBars();
+            RefreshBoundUi();
+
+            var useProxyForIpCheck = !result.IsTunActive || _connService.SplitGaming;
+            int? explicitPort = useProxyForIpCheck ? result.ActiveLocalPort : null;
+            _ = RefreshIpIdentityAsync(useProxy: useProxyForIpCheck, explicitPort: explicitPort);
+            _ = RefreshLivePingAsync();
+        }
+        else
+        {
+            ConnectButton.Content = "اتصال";
+            RefreshBoundUi();
+            HeroStatusLabel.Text = "اتصال برقرار نشد";
+            TunFallbackBannerText.Text = string.IsNullOrWhiteSpace(result.WarningBanner)
+                ? result.StatusMessage : $"{result.StatusMessage}\n{result.WarningBanner}";
+            TunFallbackBanner.Visibility = Visibility.Visible;
+            HeroStatusDot.Fill = BrushFromHex("#F43F5E");
+        }
+    }
+
+    private async void ServerItem_Click(object sender, MouseButtonEventArgs e)
+    {
+        if (_isConnecting) return;
+
+        if (sender is FrameworkElement fe && fe.DataContext is ServerItemVm clicked)
+        {
+            var changed = !ReferenceEquals(_selectedServer, clicked);
+            foreach (var s in _allServers)
+            {
+                s.IsSelected = ReferenceEquals(s, clicked);
+            }
+
+            _selectedServer = clicked;
+            SyncQuotaToActiveContext();
+            RefreshBoundUi();
+
+            if (changed && _isConnected)
+            {
+                await ExecuteConnectToSelectedServerAsync();
+            }
+        }
+    }
+
+    private void ServerGroupTab_Click(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is FrameworkElement fe && fe.DataContext is ServerGroupTabVm tab)
+        {
+            _selectedGroupFilterId = tab.Id;
+            foreach (var t in _groupTabs) t.IsSelected = t.Id == tab.Id;
+            ApplyServerFilter();
+
+            if (!tab.IsAll && !tab.IsManual)
+            {
+                SyncQuotaToActiveContext(explicitSubId: tab.Id);
+            }
+        }
+    }
+
+    private void ServerGroupTab_ContextMenuOpening(object sender, ContextMenuEventArgs e)
+    {
+        if (sender is FrameworkElement fe && fe.DataContext is ServerGroupTabVm tab && !tab.CanManage)
+        {
+            e.Handled = true;
+        }
+    }
+
+    private async void SubTabCtxRefresh_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem mi && mi.CommandParameter is ServerGroupTabVm tab && tab.CanManage)
+        {
+            await RefreshSubscriptionByIdAsync(tab.Id);
+        }
+    }
+
+    private async void SubTabCtxEdit_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem mi && mi.CommandParameter is ServerGroupTabVm tab && tab.CanManage)
+        {
+            await EditSubscriptionByIdAsync(tab.Id);
+        }
+    }
+
+    private async void SubTabCtxCopyUrl_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem mi && mi.CommandParameter is ServerGroupTabVm tab && tab.CanManage)
+        {
+            var sub = await _subService.GetSubscriptionAsync(tab.Id);
+            if (!string.IsNullOrWhiteSpace(sub?.Url))
+            {
+                Clipboard.SetText(sub.Url);
+            }
+        }
+    }
+
+    private async void SubTabCtxDelete_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem mi && mi.CommandParameter is ServerGroupTabVm tab && tab.CanManage)
+        {
+            await DeleteSubscriptionByIdAsync(tab.Id, tab.Name);
+        }
+    }
+
+    private void QuotaSubCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_isSyncingQuotaCombo) return;
+        if (sender is ComboBox combo && combo.SelectedItem is SubscriptionItemVm selectedSub)
+        {
+            SyncQuotaToActiveContext(explicitSubId: selectedSub.Id);
+        }
+    }
+
+    private void ServerSearchBox_TextChanged(object sender, TextChangedEventArgs e) => ApplyServerFilter();
+
+    private void ApplyServerFilter()
+    {
+        var q = ServerSearchBox.Text.Trim();
+        _filteredServers.Clear();
+        foreach (var s in _allServers)
+        {
+            var matchesGroup = _selectedGroupFilterId == NexusTunSubscriptionService.AllGroupId
+                || (_selectedGroupFilterId == NexusTunSubscriptionService.ManualGroupId && s.IsManual)
+                || (!s.IsManual && s.SubId == _selectedGroupFilterId);
+
+            if (!matchesGroup) continue;
+
+            if (string.IsNullOrEmpty(q) ||
+                s.DisplayName.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                s.CountryNameFa.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                s.CountryCode.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                s.GroupName.Contains(q, StringComparison.OrdinalIgnoreCase))
+            {
+                _filteredServers.Add(s);
+            }
+        }
+
+        _serversCollectionView.Refresh();
+    }
+
+    private async void PingAll_Click(object sender, RoutedEventArgs e) => await RunPingAsync(_filteredServers.ToArray());
+
+    private async Task RunPingAsync(ServerItemVm[] targets)
+    {
+        if (_exitRequested || targets.Length == 0 || !PingAllBtn.IsEnabled || _isConnecting) return;
+
+        try { _pingCts?.Cancel(); _pingCts?.Dispose(); } catch { }
+        _pingCts = new CancellationTokenSource();
+        var ct = _pingCts.Token;
+
+        PingAllBtn.IsEnabled = false;
+        PingAllBtnText.Text = "در حال تست…";
+        foreach (var s in targets)
+        {
+            s.PingMs = 0;
+            s.IsTestingPing = true;
+        }
+
+        try
+        {
+            var ids = targets.Select(s => s.Id).ToArray();
+            _pingTask = NexusTunPingService.RunRealTunnelPingAllAsync(ids, (id, ms) =>
+            {
+                Dispatcher.BeginInvoke(() =>
+                {
+                    if (ct.IsCancellationRequested || _exitRequested) return;
+                    var vm = _allServers.FirstOrDefault(x => x.Id == id);
+                    if (vm is not null)
+                    {
+                        vm.IsTestingPing = false;
+                        vm.PingMs = ms;
+                        if (ReferenceEquals(vm, _selectedServer))
+                        {
+                            RefreshBoundUi();
+                        }
+                    }
+                });
+            }, ct);
+            await _pingTask;
+            await Dispatcher.Yield(DispatcherPriority.Background);
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) { Logging.SaveLog("NexusTun.Ping", ex); }
+        finally
+        {
+            foreach (var s in _allServers) s.IsTestingPing = false;
+            PingAllBtnText.Text = "تست پینگ";
+            PingAllBtn.IsEnabled = true;
+            RefreshBoundUi();
+        }
+    }
+
+    private async void ServerCtxConnect_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem mi && mi.CommandParameter is ServerItemVm vm)
+        {
+            foreach (var s in _allServers) s.IsSelected = ReferenceEquals(s, vm);
+            _selectedServer = vm;
+            SyncQuotaToActiveContext();
+            RefreshBoundUi();
+            await ExecuteConnectToSelectedServerAsync();
+        }
+    }
+
+    private async void ServerCtxEdit_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem mi && mi.CommandParameter is ServerItemVm vm)
+        {
+            var raw = await _subService.GetRawProfileAsync(vm.Id);
+            if (raw is null) return;
+
+            var editor = new ServerEditorWindow(raw) { Owner = this };
+            if (editor.ShowDialog() == true)
+            {
+                await _subService.SaveProfileAsync(editor.Profile);
+                await LoadFromDatabaseAsync(preferSelectServerId: vm.Id);
+                if (_isConnected && _selectedServer?.Id == vm.Id)
+                {
+                    await ExecuteConnectToSelectedServerAsync();
+                }
+            }
+        }
+    }
+
+    private async void ServerCtxCopyUri_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem mi && mi.CommandParameter is ServerItemVm vm)
+        {
+            var raw = await _subService.GetRawProfileAsync(vm.Id);
+            if (raw is null) return;
+            var uri = NexusTunSubscriptionService.GetShareUri(raw);
+            if (!string.IsNullOrWhiteSpace(uri))
+            {
+                Clipboard.SetText(uri);
+            }
+        }
+    }
+
+    private async void ServerCtxDelete_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem mi && mi.CommandParameter is ServerItemVm vm)
+        {
+            var confirm = NexusTunDialogWindow.ShowConfirm(
+                this,
+                "حذف سرور",
+                $"آیا از حذف سرور «{vm.DisplayName}» مطمئن هستید؟",
+                isDanger: true,
+                confirmText: "بله، حذف شود");
+
+            if (!confirm) return;
+
+            if (_isConnected && _selectedServer?.Id == vm.Id)
+            {
+                await DisconnectWithFeedbackAsync();
+                _isConnected = false;
+                ResetChartBars();
+            }
+
+            await _subService.DeleteServerAsync(vm.Id);
+            await LoadFromDatabaseAsync();
+        }
+    }
+
+    private async void RefreshServers_Click(object sender, RoutedEventArgs e)
+    {
+        if (_subscriptions.Count == 0) return;
+        int? proxyPort = (_isConnected && !_connService.IsTunActive) ? _connService.ActiveLocalPort : null;
+
+        if (_selectedGroupFilterId != NexusTunSubscriptionService.AllGroupId &&
+            _selectedGroupFilterId != NexusTunSubscriptionService.ManualGroupId)
+        {
+            ShowSubStatus("در حال بروزرسانی اشتراک انتخاب‌شده...", isError: false);
+            var res = await _subService.RefreshSubscriptionAsync(_selectedGroupFilterId, fallbackProxyPort: proxyPort);
+            ShowSubStatus(res.Message, isError: !res.Success);
+            if (!res.Success)
+            {
+                TunFallbackBannerText.Text = res.Message;
+                TunFallbackBanner.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                DashAutoUpdateStatus.Text = $"بروزرسانی: {DateTime.Now:HH:mm}";
+            }
+        }
+        else
+        {
+            ShowSubStatus("در حال بروزرسانی تمام اشتراک‌ها...", isError: false);
+            var updated = await _subService.RefreshAllEnabledSubscriptionsAsync(fallbackProxyPort: proxyPort);
+            if (updated > 0)
+            {
+                ShowSubStatus($"{updated} اشتراک با موفقیت بروزرسانی شد.", isError: false);
+                DashAutoUpdateStatus.Text = $"بروزرسانی: {DateTime.Now:HH:mm}";
+            }
+            else
+            {
+                ShowSubStatus("بروزرسانی اشتراک‌ها ناموفق بود.", isError: true);
+            }
+        }
+
+        await LoadFromDatabaseAsync();
+    }
+
+    private async void OpenAddSingleConfig_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new AddSingleConfigWindow { Owner = this };
+        if (dialog.ShowDialog() != true) return;
+
+        if (dialog.IsSubscriptionUrl)
+        {
+            ShowSubStatus("در حال دریافت و پردازش لینک اشتراک...", isError: false);
+            try
+            {
+                int? proxyPort = (_isConnected && !_connService.IsTunActive) ? _connService.ActiveLocalPort : null;
+                var (sub, refresh) = await _subService.AddAndFetchSubscriptionAsync(
+                    dialog.CustomServerName ?? string.Empty,
+                    dialog.ConfigUriText,
+                    fallbackProxyPort: proxyPort);
+
+                _activeSubId = sub.Id;
+                _selectedGroupFilterId = NexusTunSubscriptionService.AllGroupId;
+                var filteredNote = refresh.FilteredDummyCount > 0 ? $" ({refresh.FilteredDummyCount} نود نمایشی فیلتر شد)" : "";
+                ShowSubStatus(refresh.Message + filteredNote, isError: !refresh.Success);
+                await LoadFromDatabaseAsync();
+                SyncQuotaToActiveContext(explicitSubId: sub.Id);
+
+                if (!refresh.Success)
+                {
+                    NexusTunDialogWindow.ShowInfo(this, "وضعیت افزودن اشتراک", refresh.Message);
+                }
+            }
+            catch (Exception ex)
+            {
+                ShowSubStatus(ex.Message, isError: true);
+                NexusTunDialogWindow.ShowInfo(this, "خطا در افزودن اشتراک", ex.Message);
+            }
+            return;
+        }
+
+        var res = await _subService.AddSingleConfigAsync(dialog.ConfigUriText, dialog.CustomServerName);
+        if (res.Success)
+        {
+            await LoadFromDatabaseAsync(preferSelectServerId: res.FirstAddedIndexId);
+            ShowSingleConfigStatus(res.Message, isError: false);
+        }
+        else
+        {
+            NexusTunDialogWindow.ShowInfo(this, "خطا در افزودن تک کانفیگ", res.Message);
+        }
+    }
+
+    private void PasteSingleConfigSettings_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (Clipboard.ContainsText())
+            {
+                SingleConfigUriBox.Text = Clipboard.GetText().Trim();
+            }
+        }
+        catch { }
+    }
+
+    private async void AddSingleConfigSettings_Click(object sender, RoutedEventArgs e)
+    {
+        var raw = SingleConfigUriBox.Text.Trim();
+        var customName = SingleConfigNameBox.Text.Trim();
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            ShowSingleConfigStatus("لطفاً لینک کانفیگ (vless://، vmess://، trojan:// و...) را وارد کنید.", isError: true);
+            return;
+        }
+
+        AddSingleConfigBtn.IsEnabled = false;
+        try
+        {
+            var res = await _subService.AddSingleConfigAsync(raw, customName);
+            ShowSingleConfigStatus(res.Message, isError: !res.Success);
+            if (res.Success)
+            {
+                SingleConfigNameBox.Clear();
+                SingleConfigUriBox.Clear();
+                await LoadFromDatabaseAsync(preferSelectServerId: res.FirstAddedIndexId);
+            }
+        }
+        finally
+        {
+            AddSingleConfigBtn.IsEnabled = true;
+        }
+    }
+
+    private void ShowSingleConfigStatus(string message, bool isError)
+    {
+        SingleConfigStatusText.Text = message;
+        SingleConfigStatusText.Foreground = isError ? BrushFromHex("#F43F5E") : BrushFromHex("#10B981");
+        SingleConfigStatusText.Visibility = Visibility.Visible;
+    }
+
+    private void OpenTelegramChannel_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo("https://t.me/NexusTun") { UseShellExecute = true });
+        }
+        catch { }
+    }
+
+    private void OpenGitHubRepo_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(NexusTunUpdateService.RepoUrl) { UseShellExecute = true });
+        }
+        catch { }
+    }
+
+    private void OpenUpdateRelease_Click(object sender, RoutedEventArgs e)
+    {
+        var current = typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "0.3.0";
+        var open = NexusTunDialogWindow.ShowConfirm(
+            this,
+            "نسخه جدید منتشر شد",
+            $"نسخه جدید NexusTun (V{_latestVersionText}) روی گیت‌هاب منتشر شده است.\nنسخه فعلی شما: V{current}\n\nبرای آپدیت، برنامه را ببندید و فایل فشرده جدید را روی پوشه فعلی جایگزین کنید؛ اشتراک‌ها و تنظیمات شما حفظ می‌شوند.",
+            isDanger: false,
+            confirmText: "دریافت از گیت‌هاب",
+            cancelText: "بعداً");
+        if (open)
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo(_latestReleaseUrl) { UseShellExecute = true });
+            }
+            catch { }
+        }
+    }
+
+    private async void CheckUpdates_Click(object sender, MouseButtonEventArgs e)
+    {
+        await CheckForAppUpdateAsync(manual: true);
+    }
+
+    private async Task CheckForAppUpdateAsync(bool manual)
+    {
+        if (_updateCheckInFlight || _exitRequested) return;
+        _updateCheckInFlight = true;
+        try
+        {
+            int? proxyPort = (_isConnected && !_connService.IsTunActive) ? _connService.ActiveLocalPort : null;
+            var result = await NexusTunUpdateService.CheckForUpdateAsync(fallbackProxyPort: proxyPort, ct: _lifetime.Token);
+            if (_exitRequested) return;
+
+            if (result is { HasUpdate: true })
+            {
+                _latestReleaseUrl = result.ReleaseUrl;
+                _latestVersionText = result.LatestVersion;
+                UpdateAvailableText.Text = $"آپدیت جدید V{result.LatestVersion}";
+                UpdateAvailableBtn.Visibility = Visibility.Visible;
+                if (manual)
+                {
+                    OpenUpdateRelease_Click(this, new RoutedEventArgs());
+                }
+            }
+            else if (manual)
+            {
+                var msg = result is null
+                    ? "بررسی نسخه جدید انجام نشد. اتصال اینترنت را بررسی کنید."
+                    : $"شما از آخرین نسخه NexusTun (V{result.CurrentVersion}) استفاده می‌کنید.";
+                NexusTunDialogWindow.ShowInfo(this, "بررسی به‌روزرسانی", msg);
+            }
+        }
+        catch (OperationCanceledException) when (_exitRequested) { }
+        catch (Exception ex)
+        {
+            Logging.SaveLog("NexusTun.UpdateCheck", ex);
+        }
+        finally
+        {
+            _updateCheckInFlight = false;
+        }
+    }
+
+    private async void AddSubscription_Click(object sender, RoutedEventArgs e)
+    {
+        var url = NewSubUrlBox.Text.Trim();
+        var name = NewSubNameBox.Text.Trim();
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            ShowSubStatus("لطفاً آدرس اشتراک (https://...) را وارد کنید.", isError: true);
+            return;
+        }
+
+        AddSubBtn.IsEnabled = false;
+        ShowSubStatus("در حال دریافت و پردازش لینک اشتراک...", isError: false);
+        try
+        {
+            int? proxyPort = (_isConnected && !_connService.IsTunActive) ? _connService.ActiveLocalPort : null;
+            var (sub, refresh) = await _subService.AddAndFetchSubscriptionAsync(name, url, fallbackProxyPort: proxyPort);
+            _activeSubId = sub.Id;
+            _selectedGroupFilterId = NexusTunSubscriptionService.AllGroupId;
+            NewSubNameBox.Clear();
+            NewSubUrlBox.Clear();
+            var filteredNote = refresh.FilteredDummyCount > 0 ? $" ({refresh.FilteredDummyCount} نود نمایشی فیلتر شد)" : "";
+            ShowSubStatus(refresh.Message + filteredNote, isError: !refresh.Success);
+            await LoadFromDatabaseAsync();
+            SyncQuotaToActiveContext(explicitSubId: sub.Id);
+        }
+        catch (Exception ex)
+        {
+            ShowSubStatus(ex.Message, isError: true);
+        }
+        finally
+        {
+            AddSubBtn.IsEnabled = true;
+        }
+    }
+
+    private void SelectSub_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button btn && btn.Tag is string id)
+        {
+            _activeSubId = id;
+            _selectedGroupFilterId = id;
+            foreach (var t in _groupTabs) t.IsSelected = t.Id == id;
+            ApplyServerFilter();
+            SyncQuotaToActiveContext(explicitSubId: id);
+            NavHome.IsChecked = true;
+        }
+    }
+
+    private async void EditSub_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button btn && btn.Tag is string id)
+        {
+            await EditSubscriptionByIdAsync(id);
+        }
+    }
+
+    private async void RefreshSub_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button btn && btn.Tag is string id)
+        {
+            await RefreshSubscriptionByIdAsync(id);
+        }
+    }
+
+    private async void DeleteSub_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button btn && btn.Tag is string id)
+        {
+            var subName = _subscriptions.FirstOrDefault(x => x.Id == id)?.Name ?? "این اشتراک";
+            await DeleteSubscriptionByIdAsync(id, subName);
+        }
+    }
+
+    private async Task RefreshSubscriptionByIdAsync(string id)
+    {
+        ShowSubStatus("در حال بروزرسانی اشتراک...", isError: false);
+        int? proxyPort = (_isConnected && !_connService.IsTunActive) ? _connService.ActiveLocalPort : null;
+        var res = await _subService.RefreshSubscriptionAsync(id, fallbackProxyPort: proxyPort);
+        ShowSubStatus(res.Message, isError: !res.Success);
+        if (res.Success) DashAutoUpdateStatus.Text = $"بروزرسانی: {DateTime.Now:HH:mm}";
+        await LoadFromDatabaseAsync();
+    }
+
+    private async Task EditSubscriptionByIdAsync(string id)
+    {
+        var sub = await _subService.GetSubscriptionAsync(id);
+        if (sub is null) return;
+
+        var dialog = new EditSubscriptionWindow(sub.Remarks ?? string.Empty, sub.Url ?? string.Empty) { Owner = this };
+        if (dialog.ShowDialog() != true) return;
+
+        ShowSubStatus("در حال ذخیره تغییرات اشتراک...", isError: false);
+        int? proxyPort = (_isConnected && !_connService.IsTunActive) ? _connService.ActiveLocalPort : null;
+        var (ok, msg) = await _subService.UpdateSubscriptionAsync(id, dialog.SubName, dialog.SubUrl, fallbackProxyPort: proxyPort);
+        ShowSubStatus(msg, isError: !ok);
+        await LoadFromDatabaseAsync();
+        SyncQuotaToActiveContext(explicitSubId: id);
+    }
+
+    private async Task DeleteSubscriptionByIdAsync(string id, string displayName)
+    {
+        var confirm = NexusTunDialogWindow.ShowConfirm(
+            this,
+            "حذف اشتراک",
+            $"آیا از حذف اشتراک «{displayName}» و تمام سرورهای آن مطمئن هستید؟",
+            isDanger: true,
+            confirmText: "بله، حذف شود");
+
+        if (!confirm) return;
+
+        if (_isConnected && _selectedServer is not null && _selectedServer.SubId == id)
+        {
+            await DisconnectWithFeedbackAsync();
+            _isConnected = false;
+            ResetChartBars();
+        }
+
+        await _subService.DeleteSubscriptionAsync(id);
+        if (_activeSubId == id) _activeSubId = null;
+        if (_selectedGroupFilterId == id) _selectedGroupFilterId = NexusTunSubscriptionService.AllGroupId;
+        ShowSubStatus($"اشتراک «{displayName}» حذف شد.", isError: false);
+        await LoadFromDatabaseAsync();
+    }
+
+    private async void AutoStartToggle_Click(object sender, RoutedEventArgs e)
+    {
+        var enabled = AutoStartToggle.IsChecked == true;
+        await _connService.SetAutoStartupAsync(enabled);
+    }
+
+    private async void RecoverNetwork_Click(object sender, RoutedEventArgs e)
+    {
+        _connectCts?.Cancel();
+        var msg = await _connService.RecoverNetworkAsync();
+        _isConnected = false;
+        ResetChartBars();
+        RefreshBoundUi();
+        NexusTunDialogWindow.ShowInfo(this, "بازیابی شبکه", msg);
+    }
+
+    private async void SpeedTest_Click(object sender, RoutedEventArgs e)
+    {
+        if (_speedTestInFlight) return;
+        _speedTestInFlight = true;
+        try
+        {
+            PeakSpeedText.Text = "در حال تست...";
+            var useProxy = _isConnected && (!_connService.IsTunActive || _connService.SplitGaming);
+            int? port = useProxy ? _connService.ActiveLocalPort : null;
+            var speed = await _telemetry.RunDownloadSpeedTestAsync(useProxy, port);
+            if (speed > 0)
+            {
+                _peakMbps = Math.Max(_peakMbps, speed);
+                PeakSpeedText.Text = $"{_peakMbps:0.0} Mbps";
+                PeakSpeedBar.Width = Math.Clamp((_peakMbps / 100.0) * 320.0, 16, 320);
+            }
+            else
+            {
+                PeakSpeedText.Text = _peakMbps > 0 ? $"{_peakMbps:0.0} Mbps" : "ناموفق";
+            }
+        }
+        finally
+        {
+            _speedTestInFlight = false;
+        }
+    }
+
+    private async void RelaunchAdmin_Click(object sender, RoutedEventArgs e)
+    {
+        await DisconnectAndRelaunchAsAdministratorAsync();
+    }
+
+    private void DismissWarning_Click(object sender, RoutedEventArgs e) => TunFallbackBanner.Visibility = Visibility.Collapsed;
+
+    private void ShowSubStatus(string message, bool isError)
+    {
+        SubStatusText.Text = message;
+        SubStatusText.Foreground = isError ? BrushFromHex("#F43F5E") : BrushFromHex("#10B981");
+        SubStatusText.Visibility = Visibility.Visible;
+    }
+
+    private void ToggleIpMask_Click(object sender, RoutedEventArgs e)
+    {
+        _isIpMasked = !_isIpMasked;
+        RefreshBoundUi();
+    }
+
+    private void CopyIp_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentIpIdentity is null) return;
+        try
+        {
+            Clipboard.SetText(_currentIpIdentity.IpAddress);
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog("NexusTun.CopyIp", ex);
+        }
+    }
+
+    private void ToggleMotion_Click(object sender, RoutedEventArgs e)
+    {
+        _motionEnabled = !_motionEnabled;
+        UpdateMotion();
+    }
+
+    private void UpdateMotion()
+    {
+        if (!IsLoaded || MotionButton is null) return;
+        var animate = _motionEnabled && !_gamingMode && IsVisible && WindowState != WindowState.Minimized;
+        PlexusBg.SetPaused(!animate);
+        MotionIcon.Data = Geometry.Parse(_motionEnabled
+            ? "M6,4 H9 V20 H6 Z M15,4 H18 V20 H15 Z"
+            : "M6,3 L21,12 L6,21 Z");
+        var motionLabel = _motionEnabled ? "توقف جلوه‌های متحرک" : "پخش جلوه‌های متحرک";
+        MotionButton.ToolTip = motionLabel;
+        System.Windows.Automation.AutomationProperties.SetName(MotionButton, motionLabel);
+
+        static DoubleAnimation LimitFrames(DoubleAnimation animation)
+        {
+            Timeline.SetDesiredFrameRate(animation, 24);
+            return animation;
+        }
+
+        var easing = new SineEase { EasingMode = EasingMode.EaseInOut };
+        BrandFloat.BeginAnimation(TranslateTransform.YProperty, animate ? LimitFrames(new DoubleAnimation(0, -3, TimeSpan.FromSeconds(2.5))
+        {
+            AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = easing,
+        }) : null);
+        PowerSweepRotate.BeginAnimation(RotateTransform.AngleProperty, animate && HomePage.IsVisible
+            ? LimitFrames(new DoubleAnimation(0, 360, TimeSpan.FromSeconds(7)) { RepeatBehavior = RepeatBehavior.Forever }) : null);
+        HeroAmbientStateGlow.BeginAnimation(OpacityProperty, animate && HomePage.IsVisible
+            ? LimitFrames(new DoubleAnimation(.18, .38, TimeSpan.FromSeconds(2.2))
+            {
+                AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = easing,
+            }) : null);
+
+        if (BrandTitle.Foreground is LinearGradientBrush gradient)
+        {
+            var brush = gradient.IsFrozen ? gradient.Clone() : gradient;
+            BrandTitle.Foreground = brush;
+            brush.GradientStops[1].BeginAnimation(GradientStop.OffsetProperty, animate
+                ? LimitFrames(new DoubleAnimation(.15, .81, TimeSpan.FromSeconds(3.1))
+                {
+                    AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = easing,
+                }) : null);
+        }
+    }
+
+    private void Nav_Checked(object sender, RoutedEventArgs e)
+    {
+        if (HomePage is null || DashboardPage is null || SettingsPage is null) return;
+        HomePage.Visibility = NavHome.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        DashboardPage.Visibility = NavDashboard.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        SettingsPage.Visibility = NavSettings.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        UpdateMotion();
+
+        FrameworkElement page = NavHome.IsChecked == true ? HomePage : NavDashboard.IsChecked == true ? DashboardPage : SettingsPage;
+        page.BeginAnimation(OpacityProperty, _motionEnabled && IsLoaded
+            ? new DoubleAnimation(.5, 1, TimeSpan.FromMilliseconds(210)) : null);
+
+    }
+
+    private void GoToDashboard_Click(object sender, RoutedEventArgs e) => NavDashboard.IsChecked = true;
+    private void GoToSettings_Click(object sender, RoutedEventArgs e)
+    {
+        SubscriptionsTab.IsChecked = true;
+        NavSettings.IsChecked = true;
+    }
+
+    private void BackToHome_Click(object sender, RoutedEventArgs e) => NavHome.IsChecked = true;
+
+    private void MainWindow_PreviewMouseMove(object sender, MouseEventArgs e)
+    {
+        PlexusBg?.UpdatePointer(e.GetPosition(PlexusBg));
+    }
+
+    private void MainWindow_MouseLeave(object sender, MouseEventArgs e)
+    {
+        PlexusBg?.UpdatePointer(null);
+    }
+
+    private void MainWindow_StateChanged(object? sender, EventArgs e)
+    {
+        var isMax = WindowState == WindowState.Maximized;
+        RootFrame.CornerRadius = isMax ? new CornerRadius(0) : new CornerRadius(18);
+        TopBarBorder.CornerRadius = isMax ? new CornerRadius(0) : new CornerRadius(18, 18, 0, 0);
+        MaxBtnGlyph.Data = Geometry.Parse(isMax ? "M1 4 H10 V13 H1 Z M4 4 V1 H13 V10 H10" : "M1 1 H12 V12 H1 Z");
+        UpdateMotion();
+        UpdateHomeLayout();
+    }
+
+    private void UpdateHomeLayout()
+    {
+        if (HomePage.ActualWidth <= 0 || WindowState == WindowState.Minimized) return;
+
+        var sidebarWidth = Math.Clamp(HomePage.ActualWidth - 670, 280, 334);
+        HomeServerColumn.Width = new GridLength(sidebarWidth);
+        var contentWidth = HomePage.ActualWidth - sidebarWidth - 18;
+        var compact = contentWidth < 660 || HomePage.ActualHeight < 600;
+        HeroSurface.MinHeight = compact ? 305 : 365;
+        HomeConnectionContent.Margin = compact ? new Thickness(14, 26, 14, 9) : new Thickness(14, 42, 14, 14);
+        HomeConnectionGraphic.Height = compact ? 146 : 184;
+        HomeNetworkSummary.Margin = new Thickness(0, compact ? 10 : 13, 0, 0);
+        HomeNetworkSummary.Padding = new Thickness(16, compact ? 8 : 12, 16, compact ? 8 : 12);
+        HomeDlSpark.Height = HomeUlSpark.Height = HomePingSpark.Height = compact ? 22 : 32;
+        var autoExpand = WindowState == WindowState.Maximized ||
+            (contentWidth >= 700 && HomePage.ActualHeight >= 775);
+        if (_homeChartAutoExpanded != autoExpand)
+        {
+            _homeChartAutoExpanded = autoExpand;
+            HomeTrafficExpander.IsExpanded = autoExpand || _homeChartExpandedInWindow;
+        }
+
+        HomeTrafficRow.Height = HomeTrafficExpander.IsExpanded ? new GridLength(1, GridUnitType.Star) : GridLength.Auto;
+        HomeTrafficExpander.Margin = new Thickness(0, compact ? 9 : 13, 0, 0);
+    }
+
+    private void HomeTrafficExpansionChanged(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Expander expander || !ReferenceEquals(e.OriginalSource, expander)) return;
+        if (!_homeChartAutoExpanded)
+            _homeChartExpandedInWindow = expander.IsExpanded;
+        UpdateHomeLayout();
+    }
+
+    private void TopBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ClickCount == 2) { Maximize_Click(sender, e); return; }
+        DragMove();
+    }
+
+    private void Minimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
+    private void Maximize_Click(object sender, RoutedEventArgs e) =>
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+
+    private void Exit_Click(object sender, RoutedEventArgs e) => Close();
+
+    private void TrayIcon_LeftClick(object sender, RoutedEventArgs e) => RestoreFromTray();
+
+    public void RestoreFromTray()
+    {
+        if (_exitRequested) return;
+        Show();
+        WindowState = WindowState.Normal;
+        UpdateMotion();
+        Activate();
+    }
+
+    public void ShutdownGracefullyOnSystemExit()
+    {
+        _forceExit = true;
+        _connectCts?.Cancel();
+        try
+        {
+            Task.Run(() => _connService.DisconnectAsync()).Wait(TimeSpan.FromSeconds(3));
+        }
+        catch { }
+        try { TrayIcon.Dispose(); } catch { }
+    }
+
+    private void TrayShow_Click(object sender, RoutedEventArgs e) => TrayIcon_LeftClick(sender, e);
+
+    private async void MainWindow_Closing(object? sender, CancelEventArgs e)
+    {
+        if (_forceExit) return;
+        e.Cancel = true;
+        if (_exitRequested) return;
+        _exitRequested = true;
+        // Let WPF finish the cancelled Closing event before Shutdown closes this window.
+        await Task.Yield();
+        _uiTimer.Stop();
+        _subAutoUpdateTimer.Stop();
+        _lifetime.Cancel();
+        IsEnabled = false;
+        HeroStatusLabel.Text = "در حال خروج…";
+        try
+        {
+            try { _connectCts?.Cancel(); }
+            catch (Exception ex) { Logging.SaveLog("NexusTun.CancelConnect", ex); }
+            try
+            {
+                _pingCts?.Cancel();
+                await Task.WhenAll(_pingTask, _autoUpdateTask).WaitAsync(TimeSpan.FromSeconds(3));
+            }
+            catch (OperationCanceledException) { }
+            catch (Exception ex) { Logging.SaveLog("NexusTun.StopPing", ex); }
+
+            // Disconnect waits for the active connection transition and restores DNS and proxy.
+            await DisconnectWithFeedbackAsync();
+        }
+        catch (Exception ex) { Logging.SaveLog("NexusTun.Shutdown", ex); }
+        finally
+        {
+            _forceExit = true;
+            _pingCts?.Dispose();
+            try { TrayIcon.Dispose(); }
+            finally { Application.Current.Shutdown(); }
+        }
+    }
+
+    private static string GetCoreTypeFor(Config cfg, EConfigType type) =>
+        cfg.CoreTypeItem?.FirstOrDefault(x => x.ConfigType == type)?.CoreType.ToString() ?? "Xray";
+
+    private static void SetCoreTypeFor(Config cfg, EConfigType type, string coreName)
+    {
+        cfg.CoreTypeItem ??= [];
+        var parsed = Enum.TryParse<ECoreType>(coreName, true, out var c) ? c : ECoreType.Xray;
+        var existing = cfg.CoreTypeItem.FirstOrDefault(x => x.ConfigType == type);
+        if (existing is not null) existing.CoreType = parsed;
+        else cfg.CoreTypeItem.Add(new CoreTypeItem { ConfigType = type, CoreType = parsed });
+    }
+
+    private static void SelectComboByString(ComboBox combo, string value)
+    {
+        for (var i = 0; i < combo.Items.Count; i++)
+        {
+            if (combo.Items[i] is ComboBoxItem item)
+            {
+                var itemVal = item.Tag as string ?? item.Content?.ToString() ?? "";
+                if (string.Equals(itemVal, value, StringComparison.OrdinalIgnoreCase))
+                {
+                    combo.SelectedIndex = i;
+                    return;
+                }
+            }
+        }
+        if (combo.Items.Count > 0) combo.SelectedIndex = 0;
+    }
+
+    private static string GetComboString(ComboBox combo, string fallback)
+    {
+        if (combo.SelectedItem is ComboBoxItem item)
+        {
+            return item.Tag as string ?? item.Content?.ToString() ?? fallback;
+        }
+        return fallback;
+    }
+
+    private static string MaskIp(string ip)
+    {
+        var parts = ip.Split('.');
+        return parts.Length == 4 ? $"{parts[0]}.{parts[1]}.•••.•••" : "•••.•••.•••.•••";
+    }
+
+    private static SolidColorBrush BrushFromHex(string hex) =>
+        new((Color)ColorConverter.ConvertFromString(hex));
+}
