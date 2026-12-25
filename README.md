@@ -97,4 +97,8 @@
 
 [راهنمای ساخت از سورس (English)](README.en.md#build-from-source) · [مجوز GPL-3.0](LICENSE) · [Xray-core](https://github.com/XTLS/Xray-core) · [sing-box](https://github.com/SagerNet/sing-box)
 
+---
+
+⭐ اگر **NexusTun** براتون مفید بود، با دادن **Star** در بالای صفحه از توسعه و آپدیت‌های بعدی پروژه حمایت کنید.
+
 </div>

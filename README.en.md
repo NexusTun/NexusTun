@@ -103,3 +103,7 @@ NexusTun builds on [v2rayN](https://github.com/2dust/v2rayN)'s `ServiceLib`. The
 [Report a bug](https://github.com/NexusTun/NexusTun/issues) with your Windows version, NexusTun version, connection mode, and steps to reproduce. Remove subscription links, credentials, and personal IP addresses from logs and screenshots.
 
 Licensed under [GPL-3.0](LICENSE).
+
+---
+
+⭐ If you find **NexusTun** useful, consider giving the repository a **Star** to support future updates.
