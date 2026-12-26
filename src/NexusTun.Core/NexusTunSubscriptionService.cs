@@ -447,7 +447,7 @@ public sealed class NexusTunSubscriptionService
             Timeout = TimeSpan.FromSeconds(18)
         };
         var version = Assembly.GetEntryAssembly()?.GetName().Version;
-        http.DefaultRequestHeaders.UserAgent.ParseAdd($"NexusTun/{version?.ToString(3) ?? "0.4.0"} (Windows)");
+        http.DefaultRequestHeaders.UserAgent.ParseAdd($"NexusTun/{version?.ToString(3) ?? "0.4.1"} (Windows)");
         http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("*/*"));
 
         var currentUri = new Uri(url);

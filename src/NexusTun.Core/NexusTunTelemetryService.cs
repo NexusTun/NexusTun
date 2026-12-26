@@ -29,7 +29,7 @@ public sealed class NexusTunTelemetryService
     private bool _warmPingWarmedUp;
     private string _warmPingKey = string.Empty;
     private static readonly string AppUserAgent =
-        $"NexusTun/{System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "0.4.0"}";
+        $"NexusTun/{System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "0.4.1"}";
 
     private static readonly Dictionary<string, string> CountryNamesFa = new(StringComparer.OrdinalIgnoreCase)
     {

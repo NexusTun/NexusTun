@@ -1523,7 +1523,7 @@ public partial class MainWindow : Window
 
     private void OpenUpdateRelease_Click(object sender, RoutedEventArgs e)
     {
-        var current = typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "0.4.0";
+        var current = typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "0.4.1";
         var open = NexusTunDialogWindow.ShowConfirm(
             this,
             Loc.T("نسخه جدید منتشر شد", "New Version Available"),

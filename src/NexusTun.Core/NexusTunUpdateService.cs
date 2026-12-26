@@ -19,7 +19,7 @@ public static class NexusTunUpdateService
 
     public static async Task<int?> FetchGitHubStarsAsync(int? fallbackProxyPort = null, CancellationToken ct = default)
     {
-        var current = Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "0.4.0";
+        var current = Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "0.4.1";
         string? json = null;
         try
         {
@@ -60,7 +60,7 @@ public static class NexusTunUpdateService
         CancellationToken ct = default)
     {
         var current = string.IsNullOrWhiteSpace(currentVersion)
-            ? (Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "0.4.0")
+            ? (Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "0.4.1")
             : currentVersion.Trim();
 
         string? json = null;
