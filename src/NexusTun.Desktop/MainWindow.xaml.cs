@@ -524,7 +524,9 @@ public partial class MainWindow : Window
                 TransportTag = n.Transport,
                 Address = n.Address,
                 Port = n.Port,
-                RouteKind = ServerRouteClassifier.ClassifyImmediate(n.Address, n.IsIranTunnel)
+                RouteKind = string.Equals(n.CountryCode, "IR", StringComparison.OrdinalIgnoreCase)
+                    ? ServerRouteKind.Unknown
+                    : ServerRouteClassifier.ClassifyImmediate(n.Address, remarkSuggestsTunnel: false)
             };
             vm.PingMs = previousPings.GetValueOrDefault(PingIdentity(vm));
             _allServers.Add(vm);
@@ -555,12 +557,14 @@ public partial class MainWindow : Window
     private async Task ResolveServerRoutesAsync(ServerItemVm[] servers, CancellationToken ct)
     {
         var tasks = servers
-            .Where(s => !string.IsNullOrWhiteSpace(s.Address) && !System.Net.IPAddress.TryParse(s.Address.Trim('[', ']'), out _))
+            .Where(s => !string.Equals(s.CountryCode, "IR", StringComparison.OrdinalIgnoreCase) &&
+                        !string.IsNullOrWhiteSpace(s.Address) &&
+                        !System.Net.IPAddress.TryParse(s.Address.Trim('[', ']'), out _))
             .Select(async vm =>
             {
                 try
                 {
-                    var kind = await ServerRouteClassifier.ClassifyAsync(vm.Address, vm.IsIranTunnel, ct);
+                    var kind = await ServerRouteClassifier.ClassifyAsync(vm.Address, remarkSuggestsTunnel: false, ct);
                     if (ct.IsCancellationRequested || kind == vm.RouteKind) return;
                     await Dispatcher.InvokeAsync(() =>
                     {
