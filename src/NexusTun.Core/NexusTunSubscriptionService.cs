@@ -254,13 +254,13 @@ public sealed class NexusTunSubscriptionService
         return updatedCount;
     }
 
-    internal static bool IsRefreshDue(SubItem sub, long now, bool startup) =>
+    internal static bool IsRefreshDue(SubItem sub, long now, bool startup, int intervalMultiplier = 1) =>
         sub.Enabled && !string.IsNullOrWhiteSpace(sub.Url) && sub.AutoUpdateInterval > 0 &&
-        (startup || sub.UpdateTime <= 0 || sub.UpdateTime > now || now - sub.UpdateTime >= sub.AutoUpdateInterval * 60L);
+        (startup || sub.UpdateTime <= 0 || sub.UpdateTime > now || now - sub.UpdateTime >= sub.AutoUpdateInterval * 60L * Math.Max(1, intervalMultiplier));
 
     private readonly Dictionary<string, long> _retryAfter = new();
 
-    public async Task<(int Attempted, int Updated)> RefreshScheduledAsync(bool startup, int? proxyPort, CancellationToken ct)
+    public async Task<(int Attempted, int Updated)> RefreshScheduledAsync(bool startup, int? proxyPort, CancellationToken ct, int intervalMultiplier = 1)
     {
         var subs = await ConfigDbQuery.SubscriptionSubItems() ?? [];
         var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
@@ -268,7 +268,7 @@ public sealed class NexusTunSubscriptionService
         foreach (var sub in subs)
         {
             ct.ThrowIfCancellationRequested();
-            if (!IsRefreshDue(sub, now, startup) || _retryAfter.GetValueOrDefault(sub.Id) > now) continue;
+            if (!IsRefreshDue(sub, now, startup, intervalMultiplier) || _retryAfter.GetValueOrDefault(sub.Id) > now) continue;
             attempted++;
             var result = await RefreshSubscriptionAsync(sub.Id, ct, proxyPort);
             if (result.Success)

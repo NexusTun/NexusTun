@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using System.Windows;
 using System.Windows.Media;
 using NexusTun.Core;
 using NexusTun.Desktop.Localization;
@@ -11,6 +12,20 @@ public sealed class ServerItemVm : INotifyPropertyChanged
     private bool _isSelected;
     private int _pingMs;
     private bool _isTestingPing;
+    private ServerRouteKind _routeKind;
+
+    private static readonly SolidColorBrush TunnelBrush = Freeze(0x34, 0xD3, 0x99);
+    private static readonly SolidColorBrush CloudflareBrush = Freeze(0xFD, 0xBA, 0x74);
+    private static readonly SolidColorBrush FastlyBrush = Freeze(0xFC, 0xA5, 0xA5);
+    private static readonly SolidColorBrush CloudFrontBrush = Freeze(0x7D, 0xD3, 0xFC);
+    private static readonly SolidColorBrush DirectBrush = Freeze(0x6E, 0xE7, 0xB7);
+
+    private static SolidColorBrush Freeze(byte r, byte g, byte b)
+    {
+        var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
+        brush.Freeze();
+        return brush;
+    }
 
     public required string Id { get; init; }
     public string SubId { get; init; } = string.Empty;
@@ -49,6 +64,28 @@ public sealed class ServerItemVm : INotifyPropertyChanged
         }
     }
 
+    public ServerRouteKind RouteKind
+    {
+        get => _routeKind;
+        set
+        {
+            if (_routeKind == value) return;
+            _routeKind = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(RouteTagText));
+            OnPropertyChanged(nameof(RouteTagVisibility));
+            OnPropertyChanged(nameof(RouteTagBrush));
+        }
+    }
+
+    public string RouteTagText => _routeKind == ServerRouteKind.Tunnel
+        ? Loc.T("تانل", "Tunnel")
+        : string.Empty;
+
+    public Visibility RouteTagVisibility => _routeKind == ServerRouteKind.Tunnel ? Visibility.Visible : Visibility.Collapsed;
+
+    public Brush RouteTagBrush => TunnelBrush;
+
     public string LocalizedCountryName => ServerRemarkParser.GetLocalizedCountryName(CountryCode);
 
     public string PingText => IsTestingPing ? "⏳ ..." : PingMs > 0 ? $"{PingMs} ms" : PingMs < 0 ? Loc.T("خطا", "Error") : "—";
@@ -57,6 +94,7 @@ public sealed class ServerItemVm : INotifyPropertyChanged
     {
         OnPropertyChanged(nameof(LocalizedCountryName));
         OnPropertyChanged(nameof(PingText));
+        OnPropertyChanged(nameof(RouteTagText));
     }
 
     public SolidColorBrush PingBrush => IsTestingPing

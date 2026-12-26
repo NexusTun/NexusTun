@@ -149,7 +149,21 @@ public partial class MainWindow
 
     private void SplitTunnelIconsBar_Click(object sender, MouseButtonEventArgs e)
     {
+        e.Handled = true;
         if (!_isConnecting) OpenSplitTunnelDialog_Click(sender, e);
+    }
+
+    private void SplitTunnelPanel_Click(object sender, MouseButtonEventArgs e)
+    {
+        if (_isConnecting) return;
+        if (e.OriginalSource is DependencyObject d)
+        {
+            for (var cur = d; cur is not null && !ReferenceEquals(cur, SplitTunnelPanel); cur = VisualTreeHelper.GetParent(cur))
+            {
+                if (cur is System.Windows.Controls.Primitives.ButtonBase) return;
+            }
+        }
+        OpenSplitTunnelDialog_Click(sender, e);
     }
 
     private void PersistQuickToggles()

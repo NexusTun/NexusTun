@@ -87,6 +87,12 @@
     <sys:String x:Key="Str_SplitTunnelBadgeTooltip">&#x200E;Manage Split Tunnel apps and mode&#x200E;</sys:String>
     <sys:String x:Key="Str_SplitTunnelIconsTooltip">&#x200E;Click to edit selected apps&#x200E;</sys:String>
     <sys:String x:Key="Str_HomePerfReady">&#x200E;Ready for stable connection&#x200E;</sys:String>
+    <sys:String x:Key="Str_StarGitHub">&#x200E;Star on GitHub&#x200E;</sys:String>
+    <sys:String x:Key="Str_StarGitHubTooltip">&#x200E;Enjoying NexusTun? Give us a Star on GitHub to support the project!&#x200E;</sys:String>
+    <sys:String x:Key="Str_StarCardTitle">&#x200E;Enjoying NexusTun?&#x200E;</sys:String>
+    <sys:String x:Key="Str_StarCardSubtitle">&#x200E;Support the project with a star on GitHub.&#x200E;</sys:String>
+    <sys:String x:Key="Str_StarCardBtn">&#x200E;Star on GitHub&#x200E;</sys:String>
+    <sys:String x:Key="Str_Dismiss">&#x200E;Dismiss&#x200E;</sys:String>
 
     <!-- Home Network & Quota -->
     <sys:String x:Key="Str_FullDashboard">&#x200E;Full Dashboard ←&#x200E;</sys:String>

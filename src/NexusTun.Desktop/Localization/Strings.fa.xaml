@@ -87,6 +87,12 @@
     <sys:String x:Key="Str_SplitTunnelBadgeTooltip">مدیریت فهرست برنامه‌ها و حالت تونل اختصاصی</sys:String>
     <sys:String x:Key="Str_SplitTunnelIconsTooltip">کلیک برای ویرایش برنامه‌های انتخاب‌شده</sys:String>
     <sys:String x:Key="Str_HomePerfReady">آماده اتصال پایدار</sys:String>
+    <sys:String x:Key="Str_StarGitHub">حمایت با Star</sys:String>
+    <sys:String x:Key="Str_StarGitHubTooltip">اگر NexusTun براتون مفیده، با دادن Star در گیت‌هاب از پروژه حمایت کنید!</sys:String>
+    <sys:String x:Key="Str_StarCardTitle">از NexusTun راضی هستی؟</sys:String>
+    <sys:String x:Key="Str_StarCardSubtitle">با دادن Star در گیت‌هاب از توسعهٔ پروژه حمایت کن.</sys:String>
+    <sys:String x:Key="Str_StarCardBtn">حمایت در گیت‌هاب</sys:String>
+    <sys:String x:Key="Str_Dismiss">بستن</sys:String>
 
     <!-- Home Network & Quota -->
     <sys:String x:Key="Str_FullDashboard">داشبورد کامل ←</sys:String>

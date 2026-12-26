@@ -70,6 +70,9 @@ public partial class MainWindow : Window
     private bool _livePingInFlight;
     private bool _speedTestInFlight;
     private bool _updateCheckInFlight;
+    private int? _githubStarsCount;
+    private bool _starPromptDismissed;
+    private bool _hasConnectedOnce;
     private string _latestReleaseUrl = NexusTunUpdateService.ReleasesUrl;
     private string _latestVersionText = string.Empty;
     private string? _directBaselineIp;
@@ -167,6 +170,7 @@ public partial class MainWindow : Window
         await LoadFromDatabaseAsync();
         _ = RefreshIpIdentityAsync(useProxy: false, explicitPort: null, captureAsDirectBaseline: true);
         _ = CheckForAppUpdateAsync(manual: false);
+        _ = RefreshGitHubStarsAsync();
 
         if (_exitRequested) return;
         if (!_envCheck.IsAdministrator && _isTunMode)
@@ -190,12 +194,13 @@ public partial class MainWindow : Window
 
     private async Task RunAutoSubscriptionUpdateAsync(bool startup = false)
     {
-        if ((_gamingMode && _isConnected) || _exitRequested || _subAutoUpdateInFlight || _isConnecting || !_pingTask.IsCompleted || _subscriptions.Count == 0) return;
+        if (_exitRequested || _subAutoUpdateInFlight || _isConnecting || !_pingTask.IsCompleted || _subscriptions.Count == 0) return;
         _subAutoUpdateInFlight = true;
         try
         {
             int? proxyPort = (_isConnected && !_connService.IsTunActive) ? _connService.ActiveLocalPort : null;
-            var (attempted, updated) = await _subService.RefreshScheduledAsync(startup, proxyPort, _lifetime.Token);
+            var intervalMultiplier = (_gamingMode && _isConnected) ? 3 : 1;
+            var (attempted, updated) = await _subService.RefreshScheduledAsync(startup, proxyPort, _lifetime.Token, intervalMultiplier);
             if (_exitRequested || attempted == 0) return;
             if (updated > 0) await LoadFromDatabaseAsync();
             DashAutoUpdateStatus.Text = updated == attempted
@@ -272,6 +277,8 @@ public partial class MainWindow : Window
             LoadGaming(options.Gaming ?? new());
             LoadSplitTunnel(options.SplitTunnel);
             TunKillSwitchToggle.IsChecked = options.TunKillSwitch && !_splitTunnel.IsActive;
+            _starPromptDismissed = options.StarPromptDismissed;
+            UpdateGitHubStarPromptUi();
         }
         catch (Exception ex) { Logging.SaveLog("NexusTun.LoadOptions", ex); }
         AutoStartToggle.IsChecked = cfg.GuiItem.AutoRun;
@@ -370,7 +377,7 @@ public partial class MainWindow : Window
 
         try
         {
-            new ConnectionOptions(AutoDnsToggle.IsChecked == true, AutoTunFallbackToggle.IsChecked == true, ReadGaming(), TunKillSwitchToggle.IsChecked == true, _splitTunnel, Loc.CurrentLanguage).Save();
+            new ConnectionOptions(AutoDnsToggle.IsChecked == true, AutoTunFallbackToggle.IsChecked == true, ReadGaming(), TunKillSwitchToggle.IsChecked == true, _splitTunnel, Loc.CurrentLanguage, _starPromptDismissed).Save();
         }
         catch (Exception ex)
         {
@@ -516,7 +523,8 @@ public partial class MainWindow : Window
                 ProtocolTag = n.Protocol,
                 TransportTag = n.Transport,
                 Address = n.Address,
-                Port = n.Port
+                Port = n.Port,
+                RouteKind = ServerRouteClassifier.ClassifyImmediate(n.Address, n.IsIranTunnel)
             };
             vm.PingMs = previousPings.GetValueOrDefault(PingIdentity(vm));
             _allServers.Add(vm);
@@ -538,6 +546,34 @@ public partial class MainWindow : Window
 
         EmptyServersPanel.Visibility = _allServers.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         RefreshBoundUi();
+
+        // Resolve domain-based server routes asynchronously in the background without blocking UI
+        var snapshot = _allServers.ToArray();
+        _ = ResolveServerRoutesAsync(snapshot, _lifetime.Token);
+    }
+
+    private async Task ResolveServerRoutesAsync(ServerItemVm[] servers, CancellationToken ct)
+    {
+        var tasks = servers
+            .Where(s => !string.IsNullOrWhiteSpace(s.Address) && !System.Net.IPAddress.TryParse(s.Address.Trim('[', ']'), out _))
+            .Select(async vm =>
+            {
+                try
+                {
+                    var kind = await ServerRouteClassifier.ClassifyAsync(vm.Address, vm.IsIranTunnel, ct);
+                    if (ct.IsCancellationRequested || kind == vm.RouteKind) return;
+                    await Dispatcher.InvokeAsync(() =>
+                    {
+                        vm.RouteKind = kind;
+                        if (ReferenceEquals(vm, _selectedServer))
+                        {
+                            RefreshBoundUi();
+                        }
+                    });
+                }
+                catch { }
+            });
+        await Task.WhenAll(tasks);
     }
 
     private void SyncQuotaToActiveContext(string? explicitSubId = null)
@@ -617,7 +653,7 @@ public partial class MainWindow : Window
     {
         if (sub is null)
         {
-            DashAccountName.Text = isManualConfig ? Loc.T("تک کانفیگ دستی", "Manual Config") : Loc.T("بدون اشتراک", "No Subscription");
+            EmojiTextHelper.SetRichText(DashAccountName, isManualConfig ? Loc.T("تک کانفیگ دستی", "Manual Config") : Loc.T("بدون اشتراک", "No Subscription"));
             HomeRemainingGbText.Text = isManualConfig ? Loc.T("دستی", "Manual") : "—";
             HomeRemainingDaysText.Text = isManualConfig ? Loc.T("نامحدود", "Unlimited") : "—";
             HomeSubStatusBadgeText.Text = Loc.T("دستی", "Manual");
@@ -646,7 +682,7 @@ public partial class MainWindow : Window
         var badgeColor = sub.RemainingDays is > 0 ? "#2210B981" : "#38BE8738";
         HomeSubStatusBadge.Background = BrushFromHex(badgeColor);
         DashSubStatusBadge.Background = BrushFromHex(badgeColor);
-        DashAccountName.Text = sub.Name;
+        EmojiTextHelper.SetRichText(DashAccountName, sub.Name);
         if (sub.HasValidQuota)
         {
             HomeRemainingGbText.Text = $"{sub.RemainingGb:0.#} / {sub.TotalGb:0.#} GB";
@@ -734,14 +770,16 @@ public partial class MainWindow : Window
         if (_selectedServer is not null)
         {
             HomeServerFlag.CountryCode = _selectedServer.CountryCode;
-            HomeServerName.Text = _selectedServer.DisplayName;
-            HomeTunnelBadge.Visibility = _selectedServer.IsIranTunnel ? Visibility.Visible : Visibility.Collapsed;
+            EmojiTextHelper.SetRichText(HomeServerName, _selectedServer.DisplayName);
+            HomeTunnelBadge.Visibility = _selectedServer.RouteTagVisibility;
+            HomeTunnelBadgeText.Text = _selectedServer.RouteTagText;
+            HomeTunnelBadgeText.Foreground = _selectedServer.RouteTagBrush;
             HomeServerProtocolText.Text = string.IsNullOrWhiteSpace(_selectedServer.ProtocolTag) ? "—" : _selectedServer.ProtocolTag;
         }
         else
         {
             HomeServerFlag.CountryCode = "UN";
-            HomeServerName.Text = Loc.T("سروری انتخاب نشده", "No server selected");
+            EmojiTextHelper.SetRichText(HomeServerName, Loc.T("سروری انتخاب نشده", "No server selected"));
             HomeTunnelBadge.Visibility = Visibility.Collapsed;
             HomeServerProtocolText.Text = "—";
         }
@@ -1070,6 +1108,9 @@ public partial class MainWindow : Window
             int? explicitPort = useProxyForIpCheck ? result.ActiveLocalPort : null;
             _ = RefreshIpIdentityAsync(useProxy: useProxyForIpCheck, explicitPort: explicitPort);
             _ = RefreshLivePingAsync();
+            _hasConnectedOnce = true;
+            UpdateGitHubStarPromptUi();
+            if (_githubStarsCount is null) _ = RefreshGitHubStarsAsync();
         }
         else
         {
@@ -1500,6 +1541,60 @@ public partial class MainWindow : Window
             }
             catch { }
         }
+    }
+
+    private void UpdateGitHubStarPromptUi()
+    {
+        if (GitHubStarCard is null || GitHubStarPill is null) return;
+        var showCard = _hasConnectedOnce && !_starPromptDismissed;
+        GitHubStarCard.Visibility = showCard ? Visibility.Visible : Visibility.Collapsed;
+        GitHubStarPill.Visibility = showCard ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void PersistStarPromptDismissed()
+    {
+        _starPromptDismissed = true;
+        UpdateGitHubStarPromptUi();
+        try
+        {
+            var current = ConnectionOptions.Load();
+            (current with { StarPromptDismissed = true }).Save();
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog("NexusTun.SaveStarPrompt", ex);
+        }
+    }
+
+    private void StarCardSupport_Click(object sender, RoutedEventArgs e)
+    {
+        PersistStarPromptDismissed();
+        OpenGitHubRepo_Click(sender, e);
+        ShowHomeNotice(Loc.T("ممنون از حمایتت! ⭐", "Thank you for your support! ⭐"));
+    }
+
+    private void StarCardDismiss_Click(object sender, RoutedEventArgs e)
+    {
+        PersistStarPromptDismissed();
+    }
+
+    private async Task RefreshGitHubStarsAsync()
+    {
+        if (_exitRequested) return;
+        try
+        {
+            int? proxyPort = (_isConnected && !_connService.IsTunActive) ? _connService.ActiveLocalPort : null;
+            var stars = await NexusTunUpdateService.FetchGitHubStarsAsync(fallbackProxyPort: proxyPort, ct: _lifetime.Token);
+            if (_exitRequested || stars is null) return;
+
+            _githubStarsCount = stars;
+            var formatted = NexusTunUpdateService.FormatStarCount(stars.Value);
+            GitHubStarCountText.Text = formatted;
+            GitHubStarCountBadge.Visibility = Visibility.Visible;
+            GitHubStarCardCountText.Text = formatted;
+            GitHubStarCardCountBadge.Visibility = Visibility.Visible;
+        }
+        catch { }
     }
 
     private async void CheckUpdates_Click(object sender, RoutedEventArgs e)

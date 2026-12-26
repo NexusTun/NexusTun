@@ -15,6 +15,44 @@ public static class NexusTunUpdateService
     public const string RepoUrl = "https://github.com/NexusTun/NexusTun";
     public const string ReleasesUrl = RepoUrl + "/releases";
     private const string LatestReleaseApiUrl = "https://api.github.com/repos/NexusTun/NexusTun/releases/latest";
+    private const string RepoApiUrl = "https://api.github.com/repos/NexusTun/NexusTun";
+
+    public static async Task<int?> FetchGitHubStarsAsync(int? fallbackProxyPort = null, CancellationToken ct = default)
+    {
+        var current = Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "0.4.0";
+        string? json = null;
+        try
+        {
+            json = await FetchGitHubJsonAsync(RepoApiUrl, proxyPort: null, current, ct);
+        }
+        catch when (fallbackProxyPort is > 0 && !ct.IsCancellationRequested)
+        {
+            try
+            {
+                json = await FetchGitHubJsonAsync(RepoApiUrl, proxyPort: fallbackProxyPort, current, ct);
+            }
+            catch { return null; }
+        }
+        catch
+        {
+            return null;
+        }
+
+        if (string.IsNullOrWhiteSpace(json)) return null;
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            if (doc.RootElement.TryGetProperty("stargazers_count", out var prop) && prop.TryGetInt32(out var stars) && stars >= 0)
+            {
+                return stars;
+            }
+        }
+        catch { }
+        return null;
+    }
+
+    public static string FormatStarCount(int stars) =>
+        stars >= 1000 ? $"{stars / 1000.0:0.#}k" : stars.ToString();
 
     public static async Task<UpdateCheckResult?> CheckForUpdateAsync(
         string? currentVersion = null,
@@ -89,7 +127,10 @@ public static class NexusTunUpdateService
         return Version.TryParse(core, out version!);
     }
 
-    private static async Task<string?> FetchLatestReleaseJsonAsync(int? proxyPort, string currentVersion, CancellationToken ct)
+    private static Task<string?> FetchLatestReleaseJsonAsync(int? proxyPort, string currentVersion, CancellationToken ct) =>
+        FetchGitHubJsonAsync(LatestReleaseApiUrl, proxyPort, currentVersion, ct);
+
+    private static async Task<string?> FetchGitHubJsonAsync(string url, int? proxyPort, string currentVersion, CancellationToken ct)
     {
         var handler = new HttpClientHandler
         {
@@ -104,7 +145,7 @@ public static class NexusTunUpdateService
         http.DefaultRequestHeaders.UserAgent.ParseAdd($"NexusTun/{currentVersion}");
         http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
 
-        using var resp = await http.GetAsync(LatestReleaseApiUrl, ct);
+        using var resp = await http.GetAsync(url, ct);
         if (!resp.IsSuccessStatusCode) return null;
         return await resp.Content.ReadAsStringAsync(ct);
     }

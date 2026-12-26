@@ -9,7 +9,8 @@ public sealed record ConnectionOptions(
     GamingOptions? Gaming = null,
     bool TunKillSwitch = false,
     SplitTunnelOptions? SplitTunnel = null,
-    string? Language = null)
+    string? Language = null,
+    bool StarPromptDismissed = false)
 {
     private static string OptionsPath => Utils.GetConfigPath("nexustun_options.json");
 

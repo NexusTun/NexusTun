@@ -19,55 +19,45 @@ public static partial class ServerRemarkParser
 {
     private static readonly Dictionary<string, string> CountryNamesFa = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["FR"] = "فرانسه",
-        ["DE"] = "آلمان",
-        ["NL"] = "هلند",
-        ["US"] = "آمریکا",
-        ["FI"] = "فنلاند",
-        ["TR"] = "ترکیه",
-        ["AE"] = "امارات",
-        ["GB"] = "انگلستان",
-        ["UK"] = "انگلستان",
-        ["CA"] = "کانادا",
-        ["SG"] = "سنگاپور",
-        ["JP"] = "ژاپن",
-        ["SE"] = "سوئد",
-        ["CH"] = "سوئیس",
-        ["AT"] = "اتریش",
-        ["PL"] = "لهستان",
-        ["IR"] = "ایران",
-        ["RU"] = "روسیه",
-        ["IT"] = "ایتالیا",
-        ["ES"] = "اسپانیا",
-        ["AU"] = "استرالیا",
-        ["HK"] = "هنگ‌کنگ",
+        ["FR"] = "فرانسه", ["DE"] = "آلمان", ["NL"] = "هلند", ["US"] = "آمریکا",
+        ["FI"] = "فنلاند", ["TR"] = "ترکیه", ["AE"] = "امارات", ["GB"] = "انگلستان",
+        ["UK"] = "انگلستان", ["CA"] = "کانادا", ["SG"] = "سنگاپور", ["JP"] = "ژاپن",
+        ["SE"] = "سوئد", ["CH"] = "سوئیس", ["AT"] = "اتریش", ["PL"] = "لهستان",
+        ["IR"] = "ایران", ["RU"] = "روسیه", ["IT"] = "ایتالیا", ["ES"] = "اسپانیا",
+        ["AU"] = "استرالیا", ["HK"] = "هنگ‌کنگ", ["NO"] = "نروژ", ["DK"] = "دانمارک",
+        ["BE"] = "بلژیک", ["IE"] = "ایرلند", ["UA"] = "اوکراین", ["RO"] = "رومانی",
+        ["BG"] = "بلغارستان", ["CZ"] = "چک", ["HU"] = "مجارستان", ["EE"] = "استونی",
+        ["LV"] = "لتونی", ["LT"] = "لیتوانی", ["LU"] = "لوکزامبورگ", ["MD"] = "مولداوی",
+        ["RS"] = "صربستان", ["GR"] = "یونان", ["PT"] = "پرتغال", ["IN"] = "هند",
+        ["KR"] = "کره جنوبی", ["TW"] = "تایوان", ["BR"] = "برزیل", ["MX"] = "مکزیک",
+        ["AR"] = "آرژانتین", ["ZA"] = "آفریقای جنوبی", ["KZ"] = "قزاقستان", ["AM"] = "ارمنستان",
+        ["GE"] = "گرجستان", ["AZ"] = "آذربایجان", ["IQ"] = "عراق", ["QA"] = "قطر",
+        ["SA"] = "عربستان", ["BH"] = "بحرین", ["OM"] = "عمان", ["KW"] = "کویت",
+        ["CY"] = "قبرس", ["SK"] = "اسلواکی", ["SI"] = "اسلوونی", ["HR"] = "کرواسی",
+        ["IS"] = "ایسلند", ["VN"] = "ویتنام", ["TH"] = "تایلند", ["MY"] = "مالزی",
+        ["ID"] = "اندونزی", ["PH"] = "فیلیپین", ["NZ"] = "نیوزیلند", ["IL"] = "اسرائیل",
         ["UN"] = "بین‌المللی"
     };
 
     private static readonly Dictionary<string, string> CountryNamesEn = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["FR"] = "France",
-        ["DE"] = "Germany",
-        ["NL"] = "Netherlands",
-        ["US"] = "United States",
-        ["FI"] = "Finland",
-        ["TR"] = "Turkey",
-        ["AE"] = "UAE",
-        ["GB"] = "United Kingdom",
-        ["UK"] = "United Kingdom",
-        ["CA"] = "Canada",
-        ["SG"] = "Singapore",
-        ["JP"] = "Japan",
-        ["SE"] = "Sweden",
-        ["CH"] = "Switzerland",
-        ["AT"] = "Austria",
-        ["PL"] = "Poland",
-        ["IR"] = "Iran",
-        ["RU"] = "Russia",
-        ["IT"] = "Italy",
-        ["ES"] = "Spain",
-        ["AU"] = "Australia",
-        ["HK"] = "Hong Kong",
+        ["FR"] = "France", ["DE"] = "Germany", ["NL"] = "Netherlands", ["US"] = "United States",
+        ["FI"] = "Finland", ["TR"] = "Turkey", ["AE"] = "UAE", ["GB"] = "United Kingdom",
+        ["UK"] = "United Kingdom", ["CA"] = "Canada", ["SG"] = "Singapore", ["JP"] = "Japan",
+        ["SE"] = "Sweden", ["CH"] = "Switzerland", ["AT"] = "Austria", ["PL"] = "Poland",
+        ["IR"] = "Iran", ["RU"] = "Russia", ["IT"] = "Italy", ["ES"] = "Spain",
+        ["AU"] = "Australia", ["HK"] = "Hong Kong", ["NO"] = "Norway", ["DK"] = "Denmark",
+        ["BE"] = "Belgium", ["IE"] = "Ireland", ["UA"] = "Ukraine", ["RO"] = "Romania",
+        ["BG"] = "Bulgaria", ["CZ"] = "Czechia", ["HU"] = "Hungary", ["EE"] = "Estonia",
+        ["LV"] = "Latvia", ["LT"] = "Lithuania", ["LU"] = "Luxembourg", ["MD"] = "Moldova",
+        ["RS"] = "Serbia", ["GR"] = "Greece", ["PT"] = "Portugal", ["IN"] = "India",
+        ["KR"] = "South Korea", ["TW"] = "Taiwan", ["BR"] = "Brazil", ["MX"] = "Mexico",
+        ["AR"] = "Argentina", ["ZA"] = "South Africa", ["KZ"] = "Kazakhstan", ["AM"] = "Armenia",
+        ["GE"] = "Georgia", ["AZ"] = "Azerbaijan", ["IQ"] = "Iraq", ["QA"] = "Qatar",
+        ["SA"] = "Saudi Arabia", ["BH"] = "Bahrain", ["OM"] = "Oman", ["KW"] = "Kuwait",
+        ["CY"] = "Cyprus", ["SK"] = "Slovakia", ["SI"] = "Slovenia", ["HR"] = "Croatia",
+        ["IS"] = "Iceland", ["VN"] = "Vietnam", ["TH"] = "Thailand", ["MY"] = "Malaysia",
+        ["ID"] = "Indonesia", ["PH"] = "Philippines", ["NZ"] = "New Zealand", ["IL"] = "Israel",
         ["UN"] = "Global"
     };
 
@@ -83,7 +73,7 @@ public static partial class ServerRemarkParser
 
     private static readonly HashSet<string> DummyAddresses = new(StringComparer.OrdinalIgnoreCase)
     {
-        "", "0.0.0.0", "127.0.0.1", "::", "::1", "localhost", "1.1.1.1"
+        "", "0.0.0.0", "::"
     };
 
     public static bool IsDummyInfoNode(ProfileItem item)
@@ -94,26 +84,7 @@ public static partial class ServerRemarkParser
         }
 
         var addr = (item.Address ?? string.Empty).Trim();
-        if (DummyAddresses.Contains(addr) || item.Port <= 0 || item.Port > 65535)
-        {
-            return true;
-        }
-
-        var r = (item.Remarks ?? string.Empty).Trim();
-        if (r.Contains("زمان:", StringComparison.OrdinalIgnoreCase) ||
-            r.Contains("حجم:", StringComparison.OrdinalIgnoreCase) ||
-            r.Contains("ترافیک:", StringComparison.OrdinalIgnoreCase) ||
-            r.Contains("باقی‌مانده", StringComparison.OrdinalIgnoreCase) ||
-            r.Contains("expire", StringComparison.OrdinalIgnoreCase))
-        {
-            // Only treat as dummy if address also looks placeholder-like or remarks starts with info icon
-            if (r.StartsWith("✔") || r.StartsWith("⏳") || r.StartsWith("📊") || r.StartsWith("⚠"))
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return DummyAddresses.Contains(addr) || item.Port <= 0 || item.Port > 65535;
     }
 
     public static ParsedServerMeta Parse(string? rawRemark)
@@ -146,13 +117,17 @@ public static partial class ServerRemarkParser
         var cleaned = StripRegionalIndicators(input);
         cleaned = MultiSpaceRegex().Replace(cleaned, " ").Trim();
 
-        // Fallback country detection from server name tokens (e.g., NEXUSTUN-FR2, NL1, DE2, US1)
+        // Fallback country detection from server name tokens (case-sensitive so English words like "In" never match "IN")
         if (countryCode == "UN")
         {
-            var match = CountryTokenRegex().Match(cleaned.ToUpperInvariant());
+            var match = CountryTokenRegex().Match(cleaned);
+            if (!match.Success)
+            {
+                match = AmbiguousCountryTokenRegex().Match(cleaned);
+            }
             if (match.Success)
             {
-                var token = match.Groups[1].Value;
+                var token = match.Groups[1].Success ? match.Groups[1].Value : match.Groups[2].Value;
                 if (token == "UK") token = "GB";
                 if (CountryNamesFa.ContainsKey(token))
                 {
@@ -219,6 +194,12 @@ public static partial class ServerRemarkParser
     [GeneratedRegex(@"\s{2,}")]
     private static partial Regex MultiSpaceRegex();
 
-    [GeneratedRegex(@"(?:^|[\s\-_])(FR|DE|NL|US|FI|TR|AE|GB|UK|CA|SG|JP|SE|CH|AT|PL|RU|IT|ES|AU|HK)(?:\d|\b)")]
+    // Unambiguous 2-letter uppercase country codes (can appear standalone or with digits, e.g. "DE", "FR2", "NL-1")
+    [GeneratedRegex(@"(?:^|[\s\-_])(FR|DE|NL|FI|TR|AE|GB|UK|CA|SG|JP|SE|CH|PL|RU|ES|AU|HK|DK|IE|UA|RO|BG|CZ|HU|EE|LV|LT|LU|MD|RS|GR|PT|KR|TW|BR|MX|AR|ZA|KZ|GE|AZ|IQ|QA|SA|BH|OM|KW|CY|SK|SI|HR|VN|TH|PH|NZ|IL)(?:\d|\b)")]
     private static partial Regex CountryTokenRegex();
+
+    // Codes that collide with common English words (IN, IS, IT, US, NO, AT, BE, AM, ID, MY)
+    // require either a trailing digit (US1, IN2) or a dash/underscore prefix (NODE-US, VIP_IN)
+    [GeneratedRegex(@"(?:(?:[\-_])(US|IN|IS|IT|NO|AT|BE|AM|ID|MY)(?:\d|\b)|(?:^|\s)(US|IN|IS|IT|NO|AT|BE|AM|ID|MY)\d)")]
+    private static partial Regex AmbiguousCountryTokenRegex();
 }
