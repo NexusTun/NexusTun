@@ -19,6 +19,7 @@ public partial class App : Application
     {
         DispatcherUnhandledException += (_, e) =>
         {
+            if (UpdateCoordinator.CheckingHealth) { e.Handled = true; Shutdown(1); return; }
             Logging.SaveLog("NexusTun.DispatcherUnhandledException", e.Exception);
             e.Handled = true;
         };
@@ -44,9 +45,11 @@ public partial class App : Application
             return;
         }
 
+        var migration = UpdateCoordinator.CheckingHealth ? new MigrationCheck(AppContext.BaseDirectory) : null;
         var check = NexusTunBootstrap.InitializeAndInspect();
         if (check.ErrorMessage is not null)
         {
+            if (UpdateCoordinator.CheckingHealth) { Shutdown(1); return; }
             NexusTunDialogWindow.ShowInfo(null, "NexusTun", check.ErrorMessage, isWarning: true);
             Shutdown(1);
             return;
@@ -54,7 +57,9 @@ public partial class App : Application
 
         // First-run language selection (if user hasn't picked a language yet)
         var savedOptions = ConnectionOptions.Load();
-        if (string.IsNullOrWhiteSpace(savedOptions.Language))
+        if ((UpdateCoordinator.CheckingHealth || UpdateCoordinator.CheckingRollback) && string.IsNullOrWhiteSpace(savedOptions.Language))
+            Loc.Apply(AppLanguage.Normalize(null), notify: false);
+        else if (string.IsNullOrWhiteSpace(savedOptions.Language))
         {
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
             var picker = new LanguagePickerWindow();
@@ -76,14 +81,15 @@ public partial class App : Application
             Loc.Apply(savedOptions.Language, notify: false);
         }
 
-        AppManager.Instance.InitComponents();
+        if (!AppManager.Instance.InitComponents() && (UpdateCoordinator.CheckingHealth || UpdateCoordinator.CheckingRollback)) { Shutdown(1); return; }
 
         RxAppBuilder.CreateReactiveUIBuilder()
             .WithWpf()
             .BuildApp();
 
-        var mainWindow = new MainWindow(check);
+        var mainWindow = new MainWindow(check, migration);
         MainWindow = mainWindow;
+        if (UpdateCoordinator.CheckingHealth || UpdateCoordinator.CheckingRollback) mainWindow.IsEnabled = false;
         mainWindow.Show();
 
         // Listen for second-instance activation so clicking the app icon restores the window from System Tray

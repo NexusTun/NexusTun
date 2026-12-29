@@ -39,6 +39,7 @@ public static class ConfigTextHandler
         if (result.IsNotEmpty())
         {
             config = JsonUtils.Deserialize<Config>(result);
+            if (config == null) return null;
         }
         else
         {
@@ -394,7 +395,7 @@ public static class ConfigTextHandler
 
             Config?.ConstItem = null;
 
-            await SaveConfig();
+            if (await SaveConfig() != 0) throw new IOException("Cannot save migrated settings.");
         }
 
         if ((Config?.GuiItem?.AutoUpdateInterval ?? 0) != 0)
@@ -403,7 +404,7 @@ public static class ConfigTextHandler
 
             Config.GuiItem.AutoUpdateInterval = 0;
 
-            await SaveConfig();
+            if (await SaveConfig() != 0) throw new IOException("Cannot save migrated update interval.");
         }
     }
 

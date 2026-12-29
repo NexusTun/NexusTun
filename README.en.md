@@ -103,6 +103,22 @@ The clean dark interface adapts to your window size (available in both **English
 
 **Protocol compatibility** includes VLESS (REALITY, XTLS, XHTTP), VMess, Trojan, Shadowsocks, Hysteria2, TUIC, AnyTLS, Naive, and WireGuard. Available transports and features depend on the selected core and server configuration.
 
+### Recover from an interrupted update
+
+Automatic and manual downloads use the active connection. After a pause or unexpected exit, select the same package again. If the server accepts range requests, downloading resumes from the saved bytes. Later downloads remove inactive temporary files older than seven days.
+
+Reconnection is off by default. When enabled, NexusTun attempts to reconnect only to the same server in the previous mode. The request expires after 30 minutes and can be used once. After a failed installation, reconnection requires a verified rollback or an installation that stopped before replacing files.
+
+Start `NexusTun.exe` in the same folder, with the same account and administrator privileges used for the update. NexusTun checks for an interrupted installation before opening the database.
+
+After rollback, NexusTun keeps the original backup for at least 24 hours after verifying the restored data. On a subsequent launch, it compares the live data with the backup again before cleanup. If validation fails, the backup remains in place.
+
+Automatic reconnection also checks the previous Kill Switch state and Split Tunnel rules. If they cannot be restored, reconnect manually. After the 24-hour hold, **Settings → Backups** lets you remove old program files while keeping the original settings in `.nexustun-archive-<id>/original-config`. Keep that folder private. Move the Portable folder only after installation or recovery finishes. Verified backups moved with the folder are left untouched.
+
+If the main executable cannot start, close all instances of this installation. The updater keeps a copy of the previous version at `.nexustun-update-<id>/NexusTun-Recovery.exe` inside the installation folder. Run only the copy created by that update. If several folders exist and you cannot identify the correct one, avoid running an unknown executable.
+
+If recovery stops, keep the update folders, `guiConfigs` and `guiLogs` in place. After a successful rollback, any settings changed by the failed version are kept in `.nexustun-recovery-<id>/guiConfigs`. Keep these folders private as they may contain credentials and subscription links.
+
 ## Build from source
 
 On Windows x64, install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). From the repository root, run these commands in PowerShell.

@@ -1,0 +1,247 @@
+<Window UseLayoutRounding="True" SnapsToDevicePixels="True"
+        x:Class="NexusTun.Desktop.Windows.UpdateWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="574"
+        SizeToContent="Height"
+        MaxHeight="760"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner"
+        FlowDirection="{DynamicResource AppFlowDirection}"
+        FontFamily="{StaticResource VazirmatnFont}"
+        Foreground="{StaticResource TextPrimaryBrush}"
+        Closing="UpdateWindow_Closing">
+
+    <Window.Resources>
+        <Style x:Key="UpdateMethod" TargetType="RadioButton">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Frame" Background="#130E24" BorderBrush="#514069" BorderThickness="1.5" CornerRadius="12" Padding="12,10">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                <Ellipse x:Name="Dot" Width="16" Height="16" Margin="5,0,10,0" Stroke="#A596BD" StrokeThickness="2"/>
+                                <ContentPresenter Grid.Column="1" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="#9278C6"/></Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Frame" Property="BorderBrush" Value="#B484FF"/>
+                                <Setter TargetName="Frame" Property="Background" Value="#2C1A49"/>
+                                <Setter TargetName="Dot" Property="Stroke" Value="#9655FF"/>
+                                <Setter TargetName="Dot" Property="StrokeThickness" Value="4"/>
+                                <Setter TargetName="Dot" Property="Fill" Value="White"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Frame" Property="Opacity" Value="0.55"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+    <Border Background="{StaticResource VioletCardBrush}" BorderBrush="#634791" BorderThickness="1" CornerRadius="19" Margin="10">
+        <Border.Effect>
+            <DropShadowEffect Color="#000000" BlurRadius="24" ShadowDepth="6" Opacity="0.72" />
+        </Border.Effect>
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- Header -->
+            <Border Grid.Row="0" Background="#211735" BorderBrush="#443159" BorderThickness="0,0,0,1"
+                    CornerRadius="19,19,0,0" Padding="18,13" MouseLeftButtonDown="Header_MouseLeftButtonDown">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" FlowDirection="{DynamicResource AppFlowDirection}" HorizontalAlignment="Left" VerticalAlignment="Center">
+                        <Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconDown}" Width="16" Height="16" Stroke="#C4A4FF" Margin="0,0,8,0" />
+                        <TextBlock Text="{DynamicResource Str_UpdateDlgTitle}" FontSize="14.5" FontWeight="Bold" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <Button x:Name="CloseBtn" Grid.Column="1" Style="{StaticResource CloseWindowButton}" Width="28" Height="26" Click="LaterOrCancel_Click">
+                        <Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconClose}" Width="12" Height="12" />
+                    </Button>
+                </Grid>
+            </Border>
+
+            <!-- Body -->
+            <ScrollViewer Grid.Row="1" x:Name="BodyScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="18,12">
+                <!-- Version Summary Card -->
+                <Border Background="#130E24" BorderBrush="#332657" BorderThickness="1" CornerRadius="13" Padding="14,12">
+                    <Grid FlowDirection="LeftToRight">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0" Grid.ColumnSpan="3" HorizontalAlignment="Center" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border Background="#20183A" BorderBrush="#3A2D60" BorderThickness="1" CornerRadius="8" Padding="9,4">
+                                <TextBlock x:Name="CurrentVersionText" Text="V0.4.1" FontSize="12.5" FontWeight="SemiBold" Foreground="#C8BCDF" />
+                            </Border>
+                            <TextBlock Text="→" FontSize="15" FontWeight="Bold" Foreground="#9864FF" Margin="10,0" VerticalAlignment="Center" />
+                            <Border Background="#2D1D58" BorderBrush="#8B5CF6" BorderThickness="1" CornerRadius="8" Padding="10,4">
+                                <TextBlock x:Name="LatestVersionText" Text="V0.5.0" FontSize="12.5" FontWeight="Bold" Foreground="#FFDF87" />
+                            </Border>
+                        </StackPanel>
+
+
+                    </Grid>
+                </Border>
+
+                <!-- Release Notes -->
+                <TextBlock Text="{DynamicResource Str_UpdateDlgNotesHeader}" FontSize="12" FontWeight="SemiBold" Foreground="#CBBCE3" Margin="2,13,2,6" />
+                <Border Background="#100C1E" BorderBrush="#2C214A" BorderThickness="1" CornerRadius="12" Padding="12,10" MaxHeight="110">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <TextBlock x:Name="ReleaseNotesText"
+                                   FlowDirection="LeftToRight"
+                                   FontSize="12"
+                                   LineHeight="20"
+                                   Foreground="#DDD3F0"
+                                   TextWrapping="Wrap" />
+                    </ScrollViewer>
+                </Border>
+
+                <StackPanel x:Name="Methods">
+                    <TextBlock x:Name="MethodHeader" FontWeight="Bold" FontSize="13.5" Margin="2,12,2,8"/>
+                    <RadioButton x:Name="AutoChoice" GroupName="Method" Style="{StaticResource UpdateMethod}" Checked="MethodChanged" Margin="0,0,0,7">
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconDown}" Width="16" Height="16" Stroke="#C39AFF" Margin="4,0,6,0"/>
+                                    <TextBlock x:Name="AutoTitle" FontSize="13" FontWeight="Bold" Foreground="#F6F1FF"/>
+                                    <Border x:Name="Recommended" Background="#67E0BD" CornerRadius="7" Padding="7,1" Margin="9,0">
+                                        <TextBlock x:Name="RecommendedText" FontSize="10.5" FontWeight="Bold" Foreground="#09251F"/>
+                                    </Border>
+                                </StackPanel>
+                                <TextBlock x:Name="AutoDescription" Foreground="#D2C7E7" FontSize="11.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                            </StackPanel>
+                            <Border Grid.Column="1" Background="#2D2146" CornerRadius="7" Padding="8,4" Margin="8,0" VerticalAlignment="Center">
+                                <TextBlock x:Name="AutoSize" FlowDirection="LeftToRight" FontWeight="SemiBold" Foreground="#EEE7FF"/>
+                            </Border>
+                        </Grid>
+                    </RadioButton>
+                    <RadioButton x:Name="ManualChoice" GroupName="Method" Style="{StaticResource UpdateMethod}" Checked="MethodChanged" Margin="0,0,0,7">
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Style="{StaticResource VioletIcon}" Data="M12 2 L22 7 V17 L12 22 L2 17 V7 Z M2 7 L12 12 L22 7 M12 12 V22 M7 4.5 L17 9.5" Width="16" Height="16" Stroke="#C39AFF" Margin="4,0,6,0"/>
+                                    <TextBlock x:Name="ManualTitle" FontSize="13" FontWeight="Bold" Foreground="#F6F1FF"/>
+                                </StackPanel>
+                                <TextBlock x:Name="ManualDescription" Foreground="#D2C7E7" FontSize="11.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                            </StackPanel>
+                            <Border Grid.Column="1" Background="#2D2146" CornerRadius="7" Padding="8,4" Margin="8,0" VerticalAlignment="Center">
+                                <TextBlock x:Name="ManualSize" FlowDirection="LeftToRight" FontWeight="SemiBold" Foreground="#EEE7FF"/>
+                            </Border>
+                        </Grid>
+                    </RadioButton>
+                    <CheckBox x:Name="Reconnect" Margin="4,4,4,0" Foreground="#E8DFFD" FontSize="12" Cursor="Hand">
+                        <CheckBox.Template>
+                            <ControlTemplate TargetType="CheckBox">
+                                <StackPanel Orientation="Horizontal">
+                                    <Border x:Name="TickBox" Width="16" Height="16" CornerRadius="4" BorderThickness="1" BorderBrush="#A48CC8" Background="#211735">
+                                        <Path x:Name="Tick" Visibility="Hidden" Style="{StaticResource VioletIcon}" Data="{StaticResource IconCheck}" Width="11" Height="11" Stroke="White" FlowDirection="LeftToRight"/>
+                                    </Border>
+                                    <ContentPresenter VerticalAlignment="Center" Margin="7,0"/>
+                                </StackPanel>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsChecked" Value="True">
+                                        <Setter TargetName="Tick" Property="Visibility" Value="Visible"/>
+                                        <Setter TargetName="TickBox" Property="Background" Value="#8B50E8"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </CheckBox.Template>
+                    </CheckBox>
+                </StackPanel>
+                <Border Background="#112122" BorderBrush="#23544E" BorderThickness="1" CornerRadius="11" Padding="11,8" Margin="0,12,0,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Path Grid.Column="0" Style="{StaticResource VioletIcon}" Data="{StaticResource IconShield}"
+                              Width="15" Height="15" Stroke="#61DBBF" Margin="0,1,9,0" VerticalAlignment="Top" />
+                        <TextBlock Grid.Column="1" x:Name="SafetyNote"
+                                   FontSize="11.5" Foreground="#B5EDE0" TextWrapping="Wrap" LineHeight="18" />
+                    </Grid>
+                </Border>
+
+                <!-- Live Progress Section -->
+                <Border x:Name="ProgressPanel" Visibility="Collapsed" Background="#151028" BorderBrush="#3D2B6B"
+                        BorderThickness="1" CornerRadius="12" Padding="13,11" Margin="0,12,0,0">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,7">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="ProgressStatusText" Grid.Column="0" FontSize="12" FontWeight="SemiBold"
+                                       Foreground="#F0E8FF" TextTrimming="CharacterEllipsis" />
+                            <TextBlock x:Name="ProgressPercentText" Grid.Column="1" FlowDirection="LeftToRight" FontSize="12"
+                                       FontWeight="Bold" Foreground="#FFDF87" Margin="8,0,0,0" />
+                        </Grid>
+
+                        <Border Height="9" CornerRadius="4.5" Background="#251C42" ClipToBounds="True" FlowDirection="LeftToRight">
+                            <Grid>
+                                <Border x:Name="ProgressFill" HorizontalAlignment="Left" Width="0" CornerRadius="4.5"
+                                        Background="{StaticResource PurpleButtonGradient}" />
+                            </Grid>
+                        </Border>
+
+                        <TextBlock x:Name="ProgressDetailText" FlowDirection="LeftToRight" FontSize="11" Foreground="#B6A8D1"
+                                   Margin="0,6,0,0" HorizontalAlignment="Left" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Error Banner -->
+                <Border x:Name="ErrorBanner" Visibility="Collapsed" Background="#2A121C" BorderBrush="#7A243C"
+                        BorderThickness="1" CornerRadius="11" Padding="12,9" Margin="0,12,0,0">
+                    <TextBlock x:Name="ErrorText" FontSize="11.5" Foreground="#FDA4AF" TextWrapping="Wrap" LineHeight="18" />
+                </Border>
+            </StackPanel>
+
+            </ScrollViewer>
+            <!-- Footer -->
+            <Border Grid.Row="2" Background="#171128" BorderBrush="#352754" BorderThickness="0,1,0,0"
+                    CornerRadius="0,0,19,19" Padding="18,12">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="8" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <Button x:Name="GitHubBtn" Grid.Column="0" Style="{StaticResource DarkPillButton}" Padding="13,7"
+                            Content="{DynamicResource Str_UpdateDlgOpenGitHub}" Click="OpenGitHub_Click" />
+
+                    <Button x:Name="LaterBtn" Grid.Column="2" Style="{StaticResource DarkPillButton}" Padding="14,7"
+                            Content="{DynamicResource Str_UpdateDlgLater}" Click="LaterOrCancel_Click" />
+
+                    <Button x:Name="InstallBtn" Grid.Column="4" Style="{StaticResource PurplePillButton}" Padding="16,7"
+                            Click="StartDownload_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconDown}" Width="13" Height="13" Stroke="#FFFFFF" />
+                            <TextBlock x:Name="InstallBtnText" Text="{DynamicResource Str_UpdateDlgInstall}" FontSize="12.5" FontWeight="SemiBold"
+                                       Margin="7,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

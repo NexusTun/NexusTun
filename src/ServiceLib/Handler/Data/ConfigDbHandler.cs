@@ -2832,8 +2832,59 @@ public static class ConfigDbHandler
     }
 
     /// <summary>
-    /// Move the legacy catch-all rule of every routing profile into FinalOutboundTag.
+    /// Expand legacy conditions for both migration and offline validation.
     /// </summary>
+    public static (List<RulesItem> Rules, int Count) SplitLegacyConditions(List<RulesItem> rules)
+    {
+        var migratedRules = new List<RulesItem>(rules.Count);
+        var splitCount = 0;
+        foreach (var rule in rules)
+        {
+            var hasDomain = rule.Domain is { Count: > 0 };
+            var hasIp = rule.Ip is { Count: > 0 };
+            var hasProcess = rule.Process is { Count: > 0 };
+            var conditionCount = (hasDomain ? 1 : 0) + (hasIp ? 1 : 0) + (hasProcess ? 1 : 0);
+
+            if (rule.RuleType == ERuleType.DNS || conditionCount < 2)
+            {
+                migratedRules.Add(rule);
+                continue;
+            }
+
+            var splitRules = new List<RulesItem>(conditionCount);
+            if (hasDomain)
+            {
+                var domainRule = JsonUtils.DeepCopy(rule) ?? throw new InvalidOperationException("A routing rule could not be copied during migration.");
+                domainRule.Ip = null;
+                domainRule.Process = null;
+                splitRules.Add(domainRule);
+            }
+            if (hasIp)
+            {
+                var ipRule = JsonUtils.DeepCopy(rule) ?? throw new InvalidOperationException("A routing rule could not be copied during migration.");
+                ipRule.Domain = null;
+                ipRule.Process = null;
+                splitRules.Add(ipRule);
+            }
+            if (hasProcess)
+            {
+                var processRule = JsonUtils.DeepCopy(rule) ?? throw new InvalidOperationException("A routing rule could not be copied during migration.");
+                processRule.Domain = null;
+                processRule.Ip = null;
+                splitRules.Add(processRule);
+            }
+
+            for (var index = 1; index < splitRules.Count; index++)
+            {
+                splitRules[index].Id = Utils.GetGuid(false);
+            }
+            migratedRules.AddRange(splitRules);
+            splitCount++;
+        }
+        return (migratedRules, splitCount);
+    }
+
+    /// <summary>Move the legacy catch-all rule into FinalOutboundTag.</summary>
     public static async Task MigrateRoutingRuleFinal()
     {
         try
@@ -2890,51 +2941,7 @@ public static class ConfigDbHandler
                     continue;
                 }
 
-                var migratedRules = new List<RulesItem>(rules.Count);
-                var splitCount = 0;
-                foreach (var rule in rules)
-                {
-                    var hasDomain = rule.Domain is { Count: > 0 };
-                    var hasIp = rule.Ip is { Count: > 0 };
-                    var hasProcess = rule.Process is { Count: > 0 };
-                    var conditionCount = (hasDomain ? 1 : 0) + (hasIp ? 1 : 0) + (hasProcess ? 1 : 0);
-
-                    if (rule.RuleType == ERuleType.DNS || conditionCount < 2)
-                    {
-                        migratedRules.Add(rule);
-                        continue;
-                    }
-
-                    var splitRules = new List<RulesItem>(conditionCount);
-                    if (hasDomain)
-                    {
-                        var domainRule = JsonUtils.DeepCopy(rule) ?? throw new InvalidOperationException("A routing rule could not be copied during migration.");
-                        domainRule.Ip = null;
-                        domainRule.Process = null;
-                        splitRules.Add(domainRule);
-                    }
-                    if (hasIp)
-                    {
-                        var ipRule = JsonUtils.DeepCopy(rule) ?? throw new InvalidOperationException("A routing rule could not be copied during migration.");
-                        ipRule.Domain = null;
-                        ipRule.Process = null;
-                        splitRules.Add(ipRule);
-                    }
-                    if (hasProcess)
-                    {
-                        var processRule = JsonUtils.DeepCopy(rule) ?? throw new InvalidOperationException("A routing rule could not be copied during migration.");
-                        processRule.Domain = null;
-                        processRule.Ip = null;
-                        splitRules.Add(processRule);
-                    }
-
-                    for (var index = 1; index < splitRules.Count; index++)
-                    {
-                        splitRules[index].Id = Utils.GetGuid(false);
-                    }
-                    migratedRules.AddRange(splitRules);
-                    splitCount++;
-                }
+                var (migratedRules, splitCount) = SplitLegacyConditions(rules);
 
                 if (splitCount > 0)
                 {
@@ -2987,6 +2994,76 @@ public static class ConfigDbHandler
         //await ProfileGroupItemManager.Instance.ClearAll();
     }
 
+    public static void UpgradeTransport(ProfileItem item)
+    {
+        if (item.Network == Global.RawNetworkAlias)
+        {
+            item.Network = nameof(ETransport.raw);
+        }
+        var transport = item.GetTransportExtra();
+        var network = item.GetNetwork();
+
+        switch (network)
+        {
+            case nameof(ETransport.raw):
+                transport = transport with
+                {
+                    RawHeaderType = item.HeaderType.NullIfEmpty(),
+                    Host = item.RequestHost.NullIfEmpty(),
+                    Path = item.Path.NullIfEmpty(),
+                };
+                break;
+
+            case nameof(ETransport.ws):
+            case nameof(ETransport.httpupgrade):
+                transport = transport with
+                {
+                    Host = item.RequestHost.NullIfEmpty(),
+                    Path = item.Path.NullIfEmpty(),
+                };
+                break;
+
+            case nameof(ETransport.xhttp):
+                transport = transport with
+                {
+                    Host = item.RequestHost.NullIfEmpty(),
+                    Path = item.Path.NullIfEmpty(),
+                    XhttpMode = item.HeaderType.NullIfEmpty(),
+                    XhttpExtra = item.Extra.NullIfEmpty(),
+                };
+                break;
+
+            case nameof(ETransport.grpc):
+                transport = transport with
+                {
+                    GrpcAuthority = item.RequestHost.NullIfEmpty(),
+                    GrpcServiceName = item.Path.NullIfEmpty(),
+                    GrpcMode = item.HeaderType.NullIfEmpty(),
+                };
+                break;
+
+            case nameof(ETransport.kcp):
+                transport = transport with
+                {
+                    KcpHeaderType = item.HeaderType.NullIfEmpty(),
+                    KcpSeed = item.Path.NullIfEmpty(),
+                };
+                break;
+
+            default:
+                item.Network = Global.DefaultNetwork;
+                transport = transport with
+                {
+                    RawHeaderType = item.HeaderType.NullIfEmpty(),
+                    Host = item.RequestHost.NullIfEmpty(),
+                };
+                break;
+        }
+
+        item.SetTransportExtra(transport);
+        item.ConfigVersion = 4;
+    }
+
     private static async Task MigrateProfileTransportV3ToV4()
     {
         const int pageSize = 100;
@@ -3006,72 +3083,7 @@ public static class ConfigDbHandler
             {
                 try
                 {
-                    if (item.Network == Global.RawNetworkAlias)
-                    {
-                        item.Network = nameof(ETransport.raw);
-                    }
-                    var transport = item.GetTransportExtra();
-                    var network = item.GetNetwork();
-
-                    switch (network)
-                    {
-                        case nameof(ETransport.raw):
-                            transport = transport with
-                            {
-                                RawHeaderType = item.HeaderType.NullIfEmpty(),
-                                Host = item.RequestHost.NullIfEmpty(),
-                                Path = item.Path.NullIfEmpty(),
-                            };
-                            break;
-
-                        case nameof(ETransport.ws):
-                        case nameof(ETransport.httpupgrade):
-                            transport = transport with
-                            {
-                                Host = item.RequestHost.NullIfEmpty(),
-                                Path = item.Path.NullIfEmpty(),
-                            };
-                            break;
-
-                        case nameof(ETransport.xhttp):
-                            transport = transport with
-                            {
-                                Host = item.RequestHost.NullIfEmpty(),
-                                Path = item.Path.NullIfEmpty(),
-                                XhttpMode = item.HeaderType.NullIfEmpty(),
-                                XhttpExtra = item.Extra.NullIfEmpty(),
-                            };
-                            break;
-
-                        case nameof(ETransport.grpc):
-                            transport = transport with
-                            {
-                                GrpcAuthority = item.RequestHost.NullIfEmpty(),
-                                GrpcServiceName = item.Path.NullIfEmpty(),
-                                GrpcMode = item.HeaderType.NullIfEmpty(),
-                            };
-                            break;
-
-                        case nameof(ETransport.kcp):
-                            transport = transport with
-                            {
-                                KcpHeaderType = item.HeaderType.NullIfEmpty(),
-                                KcpSeed = item.Path.NullIfEmpty(),
-                            };
-                            break;
-
-                        default:
-                            item.Network = Global.DefaultNetwork;
-                            transport = transport with
-                            {
-                                RawHeaderType = item.HeaderType.NullIfEmpty(),
-                                Host = item.RequestHost.NullIfEmpty(),
-                            };
-                            break;
-                    }
-
-                    item.SetTransportExtra(transport);
-                    item.ConfigVersion = 4;
+                    UpgradeTransport(item);
                     updateProfileItems.Add(item);
                 }
                 catch (Exception ex)

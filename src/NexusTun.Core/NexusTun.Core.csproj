@@ -10,9 +10,9 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="RequiredBin.txt" LogicalName="NexusTun.RequiredBin" />
     <InternalsVisibleTo Include="NexusTun.Core.Tests" />
     <ProjectReference Include="..\ServiceLib\ServiceLib.csproj" />
   </ItemGroup>
 
 </Project>
-

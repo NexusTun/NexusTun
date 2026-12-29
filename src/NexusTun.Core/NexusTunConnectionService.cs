@@ -37,6 +37,7 @@ public sealed partial class NexusTunConnectionService
     private readonly Queue<string> _recentLogs = new();
     private readonly object _logLock = new();
     private readonly SemaphoreSlim _transition = new(1, 1);
+    private readonly TunAdapterTracker _tunAdapters = new();
     private bool _coreInitialized;
     private TunKillSwitch? _killSwitch;
     private bool _protectedTunHasPreCore;
@@ -48,6 +49,10 @@ public sealed partial class NexusTunConnectionService
         "Network recovery did not complete. Please run Network Recovery again as Administrator.");
 
     public bool IsConnected { get; private set; }
+    public int? UpdateProxyPort => IsConnected ? ActiveLocalPort : null;
+    public UpdateReconnect? CaptureUpdateConnection(bool optedIn) =>
+        UpdateReconnect.Create(optedIn && IsConnected, ActiveProfileId, IsTunActive, ActiveGamingProfile != null,
+            _killSwitch != null, ConnectionProtection.Policy(ActiveSplitTunnel));
     public bool IsTunActive { get; private set; }
     public SplitTunnelOptions? ActiveSplitTunnel { get; private set; }
     public bool IsSplitTunnelActive => IsTunActive && ActiveSplitTunnel is { IsActive: true };
@@ -88,7 +93,8 @@ public sealed partial class NexusTunConnectionService
         bool enableAutoDns,
         string? preConnectDirectIp = null,
         Action<string>? onProgress = null,
-        CancellationToken ct = default, GamingOptions? gaming = null, bool useTunKillSwitch = false, SplitTunnelOptions? splitTunnel = null)
+        CancellationToken ct = default, GamingOptions? gaming = null, bool useTunKillSwitch = false, SplitTunnelOptions? splitTunnel = null,
+        UpdateReconnect? restore = null)
     {
         await _transition.WaitAsync(ct).ConfigureAwait(false);
         try
@@ -96,9 +102,16 @@ public sealed partial class NexusTunConnectionService
             ConnectionAttemptResult result;
             try
             {
-                var activeSplit = wantTunMode && splitTunnel is { IsActive: true } ? splitTunnel : null;
+                var activeSplit = wantTunMode && splitTunnel is { IsActive: true }
+                    ? splitTunnel with { Apps = splitTunnel.Entries.ToArray() } : null;
+                var restoring = restore != null;
+                if (restore != null && (gaming?.GamesOnly == true || !ConnectionProtection.Matches(
+                    restore, serverIndexId, wantTunMode, gaming != null, useTunKillSwitch, activeSplit)))
+                    return new(false, false, false, -1, ActiveLocalPort, AppLanguage.T(
+                        "تنظیمات اتصال قبلی تغییر کرده است. لطفاً دستی متصل شوید.",
+                        "Connection protection settings changed. Please reconnect manually."));
                 var effectiveKillSwitch = wantTunMode && gaming == null && activeSplit == null && useTunKillSwitch;
-                result = await ConnectCoreAsync(serverIndexId, wantTunMode, enableAutoTunFallback, enableAutoDns, onProgress, ct, gaming, effectiveKillSwitch, activeSplit);
+                result = await ConnectCoreAsync(serverIndexId, wantTunMode, !restoring && enableAutoTunFallback, enableAutoDns, onProgress, ct, gaming, effectiveKillSwitch, activeSplit, restoring);
                 ct.ThrowIfCancellationRequested();
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -125,8 +138,12 @@ public sealed partial class NexusTunConnectionService
         finally { _transition.Release(); }
     }
 
+    internal static Config RuntimeConfig(Config current, bool temporary) => temporary
+        ? JsonUtils.DeepCopy(current) ?? throw new InvalidDataException("Cannot isolate connection settings.")
+        : current;
+
     private async Task<ConnectionAttemptResult> ConnectCoreAsync(string serverIndexId, bool wantTunMode,
-        bool enableAutoTunFallback, bool enableAutoDns, Action<string>? onProgress, CancellationToken ct, GamingOptions? gaming, bool useTunKillSwitch, SplitTunnelOptions? splitTunnel)
+        bool enableAutoTunFallback, bool enableAutoDns, Action<string>? onProgress, CancellationToken ct, GamingOptions? gaming, bool useTunKillSwitch, SplitTunnelOptions? splitTunnel, bool restoring)
     {
         if (!await InitializeCoreAsync())
             return new(false, false, false, -1, 0, RecoveryWarning);
@@ -136,7 +153,7 @@ public sealed partial class NexusTunConnectionService
         ActiveSplitTunnel = null;
         gaming?.Validate();
         var splitSpec = splitTunnel?.ToCoreSpec();
-        var config = gaming == null && !useTunKillSwitch && splitSpec == null ? ConfigState.Instance.Current : JsonUtils.DeepCopy(ConfigState.Instance.Current)!;
+        var config = RuntimeConfig(ConfigState.Instance.Current, restoring || gaming != null || useTunKillSwitch || splitSpec != null);
         if (gaming != null) config.TunModeItem.EnableIPv6Address = false;
         var node = await ConfigDbQuery.GetProfileItem(serverIndexId);
         if (node is null)
@@ -226,7 +243,7 @@ public sealed partial class NexusTunConnectionService
 
                     TunAutoPilot.ApplyProfileToConfig(config, useTunKillSwitch ? profile with { AutoRoute = true, StrictRoute = true } : profile);
                     config.SystemProxyItem.SysProxyType = ESysProxyType.ForcedClear;
-                    if (!useTunKillSwitch && splitSpec == null) await ConfigTextHandler.SaveConfig();
+                    if (ReferenceEquals(config, ConfigState.Instance.Current)) await ConfigTextHandler.SaveConfig();
 
                     var started = await StartCoreInternalAsync(config, node, enableSysProxy: false, splitTunnel: splitSpec);
                     if (!started.Ok)
@@ -246,7 +263,7 @@ public sealed partial class NexusTunConnectionService
 
                     if (_killSwitch != null)
                     {
-                        var adapter = NexusTunTelemetryService.FindActiveTunInterface();
+                        var adapter = _tunAdapters.Find();
                         if (adapter is null)
                         {
                             await CoreManager.Instance.CoreStop();
@@ -342,7 +359,7 @@ public sealed partial class NexusTunConnectionService
     {
         config.TunModeItem.EnableTun = false;
         config.SystemProxyItem.SysProxyType = ESysProxyType.ForcedChange;
-        await ConfigTextHandler.SaveConfig();
+        if (ReferenceEquals(config, ConfigState.Instance.Current)) await ConfigTextHandler.SaveConfig();
 
         var started = await StartCoreInternalAsync(config, node, enableSysProxy: true);
         if (!started.Ok)
@@ -402,6 +419,7 @@ public sealed partial class NexusTunConnectionService
                     return (false, AppLanguage.T("تونل اختصاصی برنامه‌ها به هسته TUN در sing-box نیاز دارد.", "Per-app Split Tunneling requires the sing-box TUN core."));
                 tun.SplitTunnel = splitTunnel;
             }
+            if (!enableSysProxy) _tunAdapters.Begin();
             await CoreManager.Instance.LoadCore(allResult.MainResult.Context, allResult.PreSocksResult?.Context);
             WindowsProxyBackup.Save();
             if (!await SysProxyHandler.UpdateSysProxy(config, !enableSysProxy))
@@ -471,7 +489,7 @@ public sealed partial class NexusTunConnectionService
                 }
             }
 
-            var tunNic = NexusTunTelemetryService.FindActiveTunInterface();
+            var tunNic = _tunAdapters.Find();
             if (tunNic is not null)
             {
                 var hasIpv4 = tunNic.GetIPProperties().UnicastAddresses
@@ -595,6 +613,24 @@ public sealed partial class NexusTunConnectionService
             t.StrictRoute,
             t.AutoRoute,
             t.EnableIPv6Address);
+    }
+
+    public async Task<bool> DisconnectForUpdateAsync()
+    {
+        if (!await _transition.WaitAsync(TimeSpan.FromSeconds(30))) return false;
+        try
+        {
+            _tunAdapters.Find();
+            if (!await StopCoreAndRestoreAsync()) return false;
+            await UpdateCoordinator.WaitForCoresAsync(AppContext.BaseDirectory);
+            for (int attempt = 0; attempt < 60; attempt++)
+            {
+                if (_tunAdapters.AllDown()) return true;
+                await Task.Delay(250);
+            }
+            return false;
+        }
+        finally { _transition.Release(); }
     }
 
     public async Task<bool> DisconnectAsync()

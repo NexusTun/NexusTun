@@ -25,8 +25,7 @@ public sealed record EnvironmentCheckResult(
     string? ErrorMessage = null);
 
 /// <summary>
-/// Clean bootstrapper and portable-safety verifier wrapping v2rayN's ServiceLib
-/// without modifying upstream ServiceLib internals.
+/// Initializes portable storage and fills in missing NexusTun settings.
 /// </summary>
 public static class NexusTunBootstrap
 {
@@ -34,7 +33,7 @@ public static class NexusTunBootstrap
     public const string IranRoutingRemark = "NexusTun Iran (دور زدن سایت‌های داخلی ایران)";
     public const int DefaultNexusTunLocalPort = 10808;
     public const int CurrentConfigSchemaVersion = 2;
-    private static readonly string MigrationMarkerPath = Utils.GetConfigPath("nexustun_schema_version.txt");
+    private static string MigrationMarkerPath => Utils.GetConfigPath("nexustun_schema_version.txt");
 
     public static bool IsRunningFromTempArchive()
     {
@@ -84,9 +83,11 @@ public static class NexusTunBootstrap
                     "Failed to initialize the database or settings (ServiceLib). Please check write permissions in the app folder."));
         }
 
+        // InitApp selects the actual storage directory and loads the config without saving it.
+        var firstRun = !File.Exists(Utils.GetConfigPath(ServiceLib.Global.ConfigFileName));
         Task.Run(async () =>
         {
-            await ApplyNexusTunDefaultsAndRoutingAsync(ConfigState.Instance.Current);
+            await ApplyNexusTunDefaultsAndRoutingAsync(ConfigState.Instance.Current, firstRun);
         }).GetAwaiter().GetResult();
 
         var xrayPath = Utils.GetBinPath("xray.exe", ECoreType.Xray.ToString());
@@ -116,59 +117,56 @@ public static class NexusTunBootstrap
             LoadedSubscriptionCount: subCount);
     }
 
-    /// <summary>
-    /// Ensures non-conflicting local port (10828 instead of v2rayN's 10808),
-    /// clean Global & Iran routing rules (eliminating broken Chinese geoip:cn/geosite:cn defaults),
-    /// initialized CoreType mappings, and clean anti-censorship DNS.
-    /// </summary>
-    private static async Task ApplyNexusTunDefaultsAndRoutingAsync(Config config)
+    internal static bool ApplyDefaults(Config config, bool firstRun)
     {
-        var changed = false;
-        var prevSchema = ReadSchemaVersion();
-        var needsInPlaceUpgrade = prevSchema < CurrentConfigSchemaVersion;
-
-        // 1. Default Mixed Port = 10808 (PortGuard auto-shifts only if occupied by another app)
+        bool changed = false;
         var inbound = config.Inbound.FirstOrDefault();
-        if (inbound is not null && inbound.LocalPort != DefaultNexusTunLocalPort)
+        if (inbound != null && (firstRun || inbound.LocalPort is <= 0 or > 65535))
         {
             inbound.LocalPort = DefaultNexusTunLocalPort;
             changed = true;
         }
-
-        if (inbound is not null && needsInPlaceUpgrade)
+        if (firstRun && inbound != null)
         {
             inbound.UdpEnabled = true;
             inbound.SniffingEnabled = true;
             inbound.DestOverride ??= ["http", "tls", "quic"];
-            changed = true;
         }
-
-        // 2. Optimal TUN defaults for Iranian ISPs (StrictRoute ON by default)
-        if (needsInPlaceUpgrade || config.TunModeItem.Mtu == 9000 || config.TunModeItem.Mtu <= 0)
+        var tun = config.TunModeItem;
+        if (firstRun || tun.Mtu <= 0)
         {
-            config.TunModeItem.Mtu = config.TunModeItem.Mtu is > 0 and < 9000 ? config.TunModeItem.Mtu : 1408;
-            if (string.IsNullOrWhiteSpace(config.TunModeItem.Stack)) config.TunModeItem.Stack = "gvisor";
-            config.TunModeItem.AutoRoute = true;
-            config.TunModeItem.StrictRoute = true;
-            config.TunModeItem.EnableIPv6Address = false;
-            config.TunModeItem.EnableLegacyProtect = true;
-            config.TunModeItem.IcmpRouting = "rule";
+            tun.Mtu = 1408;
             changed = true;
         }
-
-        // 3. Replace Chinese or legacy foreign-only DNS defaults with global + Iranian fallback resolvers (Shecan, Electro, Zirsakht)
-        if (needsInPlaceUpgrade ||
-            config.SimpleDNSItem.DirectDNS is null ||
-            config.SimpleDNSItem.DirectDNS.Contains("119.29.29.29") ||
-            config.SimpleDNSItem.DirectDNS.Contains("223.5.5.5") ||
-            !config.SimpleDNSItem.DirectDNS.Contains("178.22.122.100"))
+        if (string.IsNullOrWhiteSpace(tun.Stack))
         {
-            config.SimpleDNSItem.DirectDNS = SmartDnsManager.DefaultDirectDns;
-            config.SimpleDNSItem.RemoteDNS = SmartDnsManager.DefaultRemoteDns;
-            config.SimpleDNSItem.BootstrapDNS = SmartDnsManager.DefaultBootstrapDns;
+            tun.Stack = "gvisor";
             changed = true;
         }
-
+        if (firstRun)
+        {
+            tun.AutoRoute = true;
+            tun.StrictRoute = true;
+            tun.EnableIPv6Address = false;
+            tun.EnableLegacyProtect = true;
+            tun.IcmpRouting = "rule";
+        }
+        var dns = config.SimpleDNSItem;
+        if (firstRun || string.IsNullOrWhiteSpace(dns.DirectDNS))
+        {
+            dns.DirectDNS = SmartDnsManager.DefaultDirectDns;
+            changed = true;
+        }
+        if (firstRun || string.IsNullOrWhiteSpace(dns.RemoteDNS))
+        {
+            dns.RemoteDNS = SmartDnsManager.DefaultRemoteDns;
+            changed = true;
+        }
+        if (firstRun || string.IsNullOrWhiteSpace(dns.BootstrapDNS))
+        {
+            dns.BootstrapDNS = SmartDnsManager.DefaultBootstrapDns;
+            changed = true;
+        }
         // 4. Ensure SpeedPingTestUrl is set to a fast 204 endpoint
         if (string.IsNullOrWhiteSpace(config.SpeedTestItem.SpeedPingTestUrl))
         {
@@ -188,6 +186,13 @@ public static class NexusTunBootstrap
             changed = true;
         }
 
+        return changed;
+    }
+
+    private static async Task ApplyNexusTunDefaultsAndRoutingAsync(Config config, bool firstRun)
+    {
+        var changed = ApplyDefaults(config, firstRun);
+        var needsInPlaceUpgrade = ReadSchemaVersion() < CurrentConfigSchemaVersion;
         // 6. Initialize Global and Iran routing presets in SQLite
         var routings = await SQLiteHelper.Instance.TableAsync<RoutingItem>().ToListAsync() ?? [];
         var globalItem = routings.FirstOrDefault(r => r.Remarks == GlobalRoutingRemark);
@@ -216,7 +221,8 @@ public static class NexusTunBootstrap
               }
             ]
             """;
-            await ConfigDbHandler.AddBatchRoutingRules(globalItem, globalRulesJson);
+            if (await ConfigDbHandler.AddBatchRoutingRules(globalItem, globalRulesJson) != 0)
+                throw new IOException("Unable to create routing preset.");
             routings.Add(globalItem);
         }
 
@@ -256,29 +262,38 @@ public static class NexusTunBootstrap
               }
             ]
             """;
-            await ConfigDbHandler.AddBatchRoutingRules(iranItem, iranRulesJson);
+            if (await ConfigDbHandler.AddBatchRoutingRules(iranItem, iranRulesJson) != 0)
+                throw new IOException("Unable to create routing preset.");
             routings.Add(iranItem);
         }
 
         var activeRouting = routings.FirstOrDefault(r => r.IsActive);
-        if (activeRouting is null ||
-            activeRouting.Remarks.Contains("大陆") ||
-            activeRouting.Remarks.Contains("Whitelist") ||
-            activeRouting.Remarks.Contains("Blacklist"))
+        if (activeRouting is null)
         {
-            await ConfigDbHandler.SetDefaultRouting(globalItem);
+            if (await ConfigDbHandler.SetDefaultRouting(globalItem) != 0)
+                throw new IOException("Unable to select routing preset.");
             changed = true;
         }
 
-        if (changed)
-        {
-            await ConfigTextHandler.SaveConfig();
-        }
+        if (changed || needsInPlaceUpgrade)
+            await SaveMigrationAsync(ConfigTextHandler.SaveConfig, needsInPlaceUpgrade ? MigrationMarkerPath : null);
+    }
 
-        if (needsInPlaceUpgrade)
+    internal static async Task SaveMigrationAsync(Func<Task<int>> save, string? marker)
+    {
+        if (await save() != 0) throw new IOException("Cannot persist migrated settings.");
+        if (marker == null) return;
+        var temporary = marker + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
         {
-            WriteSchemaVersion(CurrentConfigSchemaVersion);
+            File.WriteAllText(temporary, CurrentConfigSchemaVersion.ToString());
+            File.Move(temporary, marker, true);
         }
+        catch (UnauthorizedAccessException ex)
+        {
+            throw new IOException("Cannot update settings schema version.", ex);
+        }
+        finally { File.Delete(temporary); }
     }
 
     private static int ReadSchemaVersion()
@@ -292,16 +307,5 @@ public static class NexusTunBootstrap
         }
         catch { }
         return 0;
-    }
-
-    private static void WriteSchemaVersion(int version)
-    {
-        try
-        {
-            var dir = Path.GetDirectoryName(MigrationMarkerPath);
-            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-            File.WriteAllText(MigrationMarkerPath, version.ToString());
-        }
-        catch { }
     }
 }

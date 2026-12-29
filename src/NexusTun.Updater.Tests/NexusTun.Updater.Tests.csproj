@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Isolated single-file host. Never referenced by either shipping project. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>NexusTun</AssemblyName>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../NexusTun.Core/Update*.cs;../NexusTun.Core/NexusTun*Update*.cs" />
+    <EmbeddedResource Include="../NexusTun.Core/RequiredBin.txt" LogicalName="NexusTun.RequiredBin" />
+  </ItemGroup>
+</Project>

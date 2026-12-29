@@ -217,6 +217,7 @@
     <sys:String x:Key="Str_AdvNotProxyLocal">عبور ندادن شبکه محلی از پراکسی سیستم</sys:String>
     <sys:String x:Key="Str_AdvLiveLogsLabel">گزارش زنده هسته (Xray / sing-box / TunAutoPilot)</sys:String>
     <sys:String x:Key="Str_SettingsSaveHint">ذخیرهٔ تنظیمات، اتصال فعال را دوباره برقرار می‌کند.</sys:String>
+    <sys:String x:Key="Str_UpdateBackups">پشتیبان‌ها</sys:String>
     <sys:String x:Key="Str_CheckUpdatesBtn">بررسی آپدیت</sys:String>
     <sys:String x:Key="Str_RecoverNetworkBtn">بازیابی اضطراری شبکه</sys:String>
     <sys:String x:Key="Str_SaveAllSettingsBtn">ذخیره و اعمال تنظیمات</sys:String>
@@ -265,5 +266,13 @@
     <sys:String x:Key="Str_SplitAddFolderTooltip">تونل کردن تمام فایل‌های اجرایی داخل پوشهٔ یک بازی یا برنامه</sys:String>
     <sys:String x:Key="Str_SplitLoadingApps">در حال شناسایی برنامه‌های ویندوز...</sys:String>
     <sys:String x:Key="Str_SplitClearAll">پاک کردن انتخاب‌ها</sys:String>
+
+    <!-- Dialogs: Auto-Update -->
+    <sys:String x:Key="Str_UpdateDlgTitle">به‌روزرسانی NexusTun</sys:String>
+    <sys:String x:Key="Str_UpdateDlgNotesHeader">تغییرات نسخه جدید</sys:String>
+    <sys:String x:Key="Str_UpdateDlgSafeNote">قبل از نصب، SHA-256 بررسی می‌شود و از تنظیمات و اشتراک‌ها نسخهٔ پشتیبان می‌گیریم. اتصال VPN قطع خواهد شد.</sys:String>
+    <sys:String x:Key="Str_UpdateDlgInstall">دانلود و نصب خودکار</sys:String>
+    <sys:String x:Key="Str_UpdateDlgOpenGitHub">باز کردن در گیت‌هاب</sys:String>
+    <sys:String x:Key="Str_UpdateDlgLater">بعداً</sys:String>
 
 </ResourceDictionary>

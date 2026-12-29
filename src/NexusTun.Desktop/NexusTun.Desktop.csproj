@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
+    <StartupObject>NexusTun.Desktop.Program</StartupObject>
     <AssemblyName>NexusTun</AssemblyName>
     <AssemblyTitle>NexusTun</AssemblyTitle>
     <Product>NexusTun</Product>
@@ -15,6 +16,7 @@
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <CETCompat>false</CETCompat>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
   </PropertyGroup>
 
   <ItemGroup>

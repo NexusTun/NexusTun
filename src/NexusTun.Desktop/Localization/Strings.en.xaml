@@ -217,6 +217,7 @@
     <sys:String x:Key="Str_AdvNotProxyLocal">&#x200E;Bypass local network in System Proxy&#x200E;</sys:String>
     <sys:String x:Key="Str_AdvLiveLogsLabel">&#x200E;Live Core Logs (Xray / sing-box / TunAutoPilot)&#x200E;</sys:String>
     <sys:String x:Key="Str_SettingsSaveHint">&#x200E;Saving settings will reconnect an active session.&#x200E;</sys:String>
+    <sys:String x:Key="Str_UpdateBackups">Backups</sys:String>
     <sys:String x:Key="Str_CheckUpdatesBtn">&#x200E;Check Updates&#x200E;</sys:String>
     <sys:String x:Key="Str_RecoverNetworkBtn">&#x200E;Network Recovery&#x200E;</sys:String>
     <sys:String x:Key="Str_SaveAllSettingsBtn">&#x200E;Save &amp; Apply Settings&#x200E;</sys:String>
@@ -265,5 +266,13 @@
     <sys:String x:Key="Str_SplitAddFolderTooltip">&#x200E;Tunnel all executables inside a game or app folder&#x200E;</sys:String>
     <sys:String x:Key="Str_SplitLoadingApps">&#x200E;Discovering Windows apps...&#x200E;</sys:String>
     <sys:String x:Key="Str_SplitClearAll">&#x200E;Clear Selection&#x200E;</sys:String>
+
+    <!-- Dialogs: Auto-Update -->
+    <sys:String x:Key="Str_UpdateDlgTitle">NexusTun Update</sys:String>
+    <sys:String x:Key="Str_UpdateDlgNotesHeader">&#x200E;What's New&#x200E;</sys:String>
+    <sys:String x:Key="Str_UpdateDlgSafeNote">&#x200E;We check SHA-256 and back up your settings and subscriptions before installation. The VPN will disconnect.&#x200E;</sys:String>
+    <sys:String x:Key="Str_UpdateDlgInstall">&#x200E;Download &amp; Install&#x200E;</sys:String>
+    <sys:String x:Key="Str_UpdateDlgOpenGitHub">&#x200E;Open on GitHub&#x200E;</sys:String>
+    <sys:String x:Key="Str_UpdateDlgLater">&#x200E;Later&#x200E;</sys:String>
 
 </ResourceDictionary>

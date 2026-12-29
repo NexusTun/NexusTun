@@ -75,12 +75,13 @@ public partial class MainWindow : Window
     private bool _hasConnectedOnce;
     private string _latestReleaseUrl = NexusTunUpdateService.ReleasesUrl;
     private string _latestVersionText = string.Empty;
+    private UpdateCheckResult? _latestUpdateResult;
     private string? _directBaselineIp;
     private IpIdentityResult? _currentIpIdentity;
     private DateTime _connectedAt;
     private double _peakMbps;
 
-    public MainWindow(EnvironmentCheckResult check)
+    public MainWindow(EnvironmentCheckResult check, MigrationCheck? migration = null)
     {
         InitializeComponent();
         HomePage.SizeChanged += (_, _) => UpdateHomeLayout();
@@ -118,7 +119,8 @@ public partial class MainWindow : Window
         _subAutoUpdateTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(1) };
         _subAutoUpdateTimer.Tick += (_, _) =>
         {
-            if (_autoUpdateTask.IsCompleted) _autoUpdateTask = RunAutoSubscriptionUpdateAsync();
+            if (!UpdateCoordinator.CheckingHealth && !UpdateCoordinator.CheckingRollback && _autoUpdateTask.IsCompleted)
+                _autoUpdateTask = RunAutoSubscriptionUpdateAsync();
         };
 
 
@@ -127,7 +129,9 @@ public partial class MainWindow : Window
             UpdateMotion();
             if (_startupStarted) return;
             _startupStarted = true;
-            await InitializeWorkspaceAsync();
+            try { await InitializeWorkspaceAsync(migration); }
+            catch when (UpdateCoordinator.CheckingHealth || UpdateCoordinator.CheckingRollback) { Application.Current.Shutdown(1); }
+            finally { migration = null; }
         };
         IsVisibleChanged += (_, _) => UpdateMotion();
     }
@@ -162,13 +166,60 @@ public partial class MainWindow : Window
 
     private void HomeTrafficRangeChanged(object sender, SelectionChangedEventArgs e) => PushHomeTraffic();
 
-    private async Task InitializeWorkspaceAsync()
+    private async Task InitializeWorkspaceAsync(MigrationCheck? migration)
     {
-        if (!await _connService.InitializeAsync())
+        var restored = await _connService.InitializeAsync();
+        if (!restored && UpdateCoordinator.CheckingHealth) throw new InvalidOperationException("Network recovery failed.");
+        if (!restored)
+        {
+            if (UpdateCoordinator.CheckingRollback) IsEnabled = true;
             NexusTunDialogWindow.ShowInfo(this, Loc.T("بازیابی شبکه", "Network Recovery"), NexusTunConnectionService.RecoveryWarning);
+        }
         await LoadCoreSettingsIntoUiAsync();
         await LoadFromDatabaseAsync();
-        _ = RefreshIpIdentityAsync(useProxy: false, explicitPort: null, captureAsDirectBaseline: true);
+        if (UpdateCoordinator.CheckingHealth)
+        {
+            await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+            await Task.Delay(TimeSpan.FromSeconds(3));
+            if (migration == null) throw new InvalidOperationException("Missing migration check.");
+            await Task.Run(() => migration.Verify(AppContext.BaseDirectory));
+            if (!IsLoaded || _exitRequested) throw new InvalidOperationException("Startup was interrupted.");
+            var reconnect = await Task.Run(UpdateCoordinator.ConfirmStartup);
+            IsEnabled = true;
+            await RestoreUpdateConnectionAsync(reconnect);
+        }
+        else if (restored && IsLoaded && !_exitRequested)
+        {
+            var args = Environment.GetCommandLineArgs();
+            var launchId = args is [_, "--update-rolled-back", var id] && Guid.TryParseExact(id, "N", out _) ? id : null;
+            if (UpdateCoordinator.CheckingRollback || UpdateCoordinator.HasRetainedBackups || launchId != null)
+            {
+                UpdateReconnect? request;
+                try
+                {
+                    if (!string.Equals(System.IO.Path.TrimEndingDirectorySeparator(Utils.StartupPath()),
+                            System.IO.Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory), StringComparison.OrdinalIgnoreCase))
+                        throw new System.IO.IOException("Unexpected configuration location.");
+                    request = await Task.Run(() => MigrationCheck.ConfirmRestoredStartup(launchId));
+                }
+                catch (Exception)
+                {
+                    IsEnabled = true;
+                    NexusTunDialogWindow.ShowInfo(this, Loc.T("بازیابی آپدیت", "Update recovery"),
+                        Loc.T("صحت اطلاعات بازیابی‌شده تأیید نشد. نسخهٔ پشتیبان حفظ شد و اتصال خودکار انجام نشد.",
+                              "Restored data could not be verified. Backups retained. Automatic reconnection skipped."), isWarning: true);
+                    return;
+                }
+                IsEnabled = true;
+                if (launchId != null)
+                    ShowHomeNotice(Loc.T("نصب کامل نشد. نسخهٔ قبلی در حال اجراست.", "Update did not finish. Running the previous version."));
+                await RestoreUpdateConnectionAsync(request);
+            }
+        }
+        if (UpdateCoordinator.HasRelocatedBackup)
+            ShowHomeNotice(Loc.T("پوشهٔ برنامه جابه‌جا شده است. پشتیبان قبلی بدون تغییر باقی ماند.",
+                "Portable folder moved. The previous backup was left untouched."));
+        if (!_isConnected) _ = RefreshIpIdentityAsync(useProxy: false, explicitPort: null, captureAsDirectBaseline: true);
         _ = CheckForAppUpdateAsync(manual: false);
         _ = RefreshGitHubStarsAsync();
 
@@ -183,7 +234,7 @@ public partial class MainWindow : Window
 
         // Test cached profiles immediately, even if a subscription provider is unavailable.
         var existing = _allServers.Select(PingIdentity).ToHashSet();
-        await RunPingAsync(_allServers.ToArray());
+        if (!_isConnected) await RunPingAsync(_allServers.ToArray());
         if (_exitRequested || _forceExit) return;
         _subAutoUpdateTimer.Start();
         _autoUpdateTask = RunAutoSubscriptionUpdateAsync(startup: true);
@@ -280,7 +331,7 @@ public partial class MainWindow : Window
             _starPromptDismissed = options.StarPromptDismissed;
             UpdateGitHubStarPromptUi();
         }
-        catch (Exception ex) { Logging.SaveLog("NexusTun.LoadOptions", ex); }
+        catch (Exception ex) when (!UpdateCoordinator.CheckingHealth && !UpdateCoordinator.CheckingRollback) { Logging.SaveLog("NexusTun.LoadOptions", ex); }
         AutoStartToggle.IsChecked = cfg.GuiItem.AutoRun;
         CfgLocalPortBox.Text = (inbound?.LocalPort ?? NexusTunBootstrap.DefaultNexusTunLocalPort).ToString();
         CfgUdpToggle.IsChecked = inbound?.UdpEnabled ?? true;
@@ -488,6 +539,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             _isSyncingQuotaCombo = false;
+            if (UpdateCoordinator.CheckingHealth || UpdateCoordinator.CheckingRollback) throw;
             ShowSubStatus(Loc.T($"خطا در خواندن دیتابیس: {ex.Message}", $"Database error: {ex.Message}"), isError: true);
         }
     }
@@ -1012,7 +1064,23 @@ public partial class MainWindow : Window
             NexusTunDialogWindow.ShowInfo(this, Loc.T("بازیابی شبکه", "Network Recovery"), NexusTunConnectionService.RecoveryWarning);
     }
 
-    private async Task ExecuteConnectToSelectedServerAsync()
+    private async Task RestoreUpdateConnectionAsync(UpdateReconnect? request)
+    {
+        if (request == null || _exitRequested || _isConnecting || _isConnected) return;
+        var server = _allServers.FirstOrDefault(x => x.Id == request.ProfileId);
+        if (server == null || request.Tun && !_envCheck.IsAdministrator)
+        {
+            ShowHomeNotice(Loc.T("اتصال قبلی در دسترس نیست. لطفاً دستی متصل شوید.", "Previous connection unavailable. Please reconnect manually."));
+            return;
+        }
+        foreach (var item in _allServers) item.IsSelected = ReferenceEquals(item, server);
+        _selectedServer = server;
+        SyncQuotaToActiveContext();
+        await SelectModeAsync(request.Tun, request.Gaming);
+        await ExecuteConnectToSelectedServerAsync(request);
+    }
+
+    private async Task ExecuteConnectToSelectedServerAsync(UpdateReconnect? restore = null)
     {
         if (_isConnecting || _forceExit || _exitRequested) return;
         if (_selectedServer is null)
@@ -1059,7 +1127,7 @@ public partial class MainWindow : Window
             result = await _connService.ConnectAsync(
                 serverIndexId: _selectedServer.Id,
                 wantTunMode: _isTunMode,
-                enableAutoTunFallback: AutoTunFallbackToggle.IsChecked == true,
+                enableAutoTunFallback: restore == null && AutoTunFallbackToggle.IsChecked == true,
                 enableAutoDns: AutoDnsToggle.IsChecked == true,
                 preConnectDirectIp: _directBaselineIp,
                 onProgress: msg => Dispatcher.BeginInvoke(() =>
@@ -1068,7 +1136,7 @@ public partial class MainWindow : Window
                 }),
                 ct: ct, gaming: _gamingMode ? ReadGaming() with { Calibrate = _recalibrate } : null,
                 useTunKillSwitch: TunKillSwitchToggle.IsChecked == true,
-                splitTunnel: _splitTunnel);
+                splitTunnel: _splitTunnel, restore: restore);
         }
         catch (OperationCanceledException)
         {
@@ -1525,26 +1593,82 @@ public partial class MainWindow : Window
         catch { }
     }
 
-    private void OpenUpdateRelease_Click(object sender, RoutedEventArgs e)
+    private async void OpenUpdateRelease_Click(object sender, RoutedEventArgs e)
     {
         var current = typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "0.4.1";
-        var open = NexusTunDialogWindow.ShowConfirm(
-            this,
-            Loc.T("نسخه جدید منتشر شد", "New Version Available"),
-            Loc.T(
-                $"نسخه جدید \u2066NexusTun V{_latestVersionText}\u2069 روی گیت‌هاب منتشر شده است.\nنسخه فعلی شما: \u2066V{current}\u2069\n\nبرای آپدیت، برنامه را ببندید و فایل فشرده جدید را روی پوشه فعلی جایگزین کنید؛ اشتراک‌ها و تنظیمات شما حفظ می‌شوند.",
-                $"NexusTun V{_latestVersionText} is available on GitHub.\nYour current version: V{current}\n\nTo update, close the app and extract the new archive over your current folder. Your subscriptions and settings are preserved."),
-            isDanger: false,
-            confirmText: Loc.T("دریافت از گیت‌هاب", "Download from GitHub"),
-            cancelText: Loc.T("بعداً", "Later"));
-        if (open)
+        var updateInfo = _latestUpdateResult ?? new UpdateCheckResult(
+            HasUpdate: true,
+            CurrentVersion: current,
+            LatestVersion: _latestVersionText,
+            ReleaseUrl: _latestReleaseUrl);
+
+        var samePortableStorage = string.Equals(
+            System.IO.Path.TrimEndingDirectorySeparator(Utils.StartupPath()),
+            System.IO.Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory),
+            StringComparison.OrdinalIgnoreCase);
+        var canInstall = UpdateCoordinator.IsPortable && samePortableStorage && NexusTunSelfUpdater.CanWriteInstallDirectory();
+        var dlg = new UpdateWindow(updateInfo, _connService.UpdateProxyPort, canInstall) { Owner = this };
+        if (dlg.ShowDialog() == true && dlg.StagedPackage is { } staged)
         {
-            try
-            {
-                Process.Start(new ProcessStartInfo(_latestReleaseUrl) { UseShellExecute = true });
-            }
-            catch { }
+            await ApplyStagedUpdateAndRestartAsync(staged, _connService.CaptureUpdateConnection(dlg.ReconnectRequested));
         }
+    }
+
+    private async Task ApplyStagedUpdateAndRestartAsync(StagedUpdatePackage staged, UpdateReconnect? reconnect)
+    {
+        if (_exitRequested) { NexusTunSelfUpdater.Discard(staged); return; }
+        _exitRequested = true;
+        _uiTimer.Stop();
+        _subAutoUpdateTimer.Stop();
+        IsEnabled = false;
+        HeroStatusLabel.Text = Loc.T("در حال نصب آپدیت و راه‌اندازی مجدد…", "Installing update and restarting…");
+        var safelyDisconnected = false;
+
+        try
+        {
+            if (_isConnecting) _connectCts?.Cancel();
+            if (!_pingTask.IsCompleted) _pingCts?.Cancel();
+            var background = Task.WhenAll(_pingTask, _autoUpdateTask);
+            try { await background.WaitAsync(TimeSpan.FromSeconds(15)); }
+            catch (OperationCanceledException) when (background.IsCanceled) { }
+
+            async Task<bool> DisconnectAtInstallAsync()
+            {
+                try
+                {
+                    return safelyDisconnected = await _connService.DisconnectForUpdateAsync() &&
+                        !_connService.IsConnected && !_connService.IsTunActive;
+                }
+                finally { _isConnected = _connService.IsConnected; }
+            }
+            await UpdateCoordinator.PrepareAsync(staged,
+                () => Dispatcher.InvokeAsync(DisconnectAtInstallAsync).Task.Unwrap(), reconnect);
+        }
+        catch (Exception ex)
+        {
+            NexusTunSelfUpdater.Discard(staged);
+            Logging.SaveLog("NexusTun.ApplyUpdate", ex);
+            _exitRequested = false;
+            IsEnabled = true;
+            if (safelyDisconnected) await RestoreUpdateConnectionAsync(reconnect);
+            _uiTimer.Start();
+            _subAutoUpdateTimer.Start();
+            RefreshBoundUi();
+            NexusTunDialogWindow.ShowInfo(
+                this,
+                Loc.T("خطا در اجرای آپدیت", "Update Launch Failed"),
+                Loc.T(
+                    $"اجرای خودکار آپدیت با خطا مواجه شد: {ex.Message}\nمی‌توانید نسخه جدید را مستقیم از گیت‌هاب دانلود کنید.",
+                    $"Could not launch the automatic updater: {ex.Message}\nYou can download the latest release directly from GitHub."));
+            return;
+        }
+
+        // After GO the workspace belongs to the helper. Shutdown errors must never
+        // re-enable the old UI or delete the helper's input.
+        _forceExit = true;
+        try { _lifetime.Cancel(); _pingCts?.Dispose(); TrayIcon.Dispose(); }
+        catch (Exception ex) { Logging.SaveLog("NexusTun.UpdateShutdown", ex); }
+        finally { Application.Current.Shutdown(); }
     }
 
     private void UpdateGitHubStarPromptUi()
@@ -1601,6 +1725,42 @@ public partial class MainWindow : Window
         catch { }
     }
 
+    private async void RollbackBackups_Click(object sender, RoutedEventArgs e)
+    {
+        var title = Loc.T("پشتیبان‌های بازیابی", "Rollback backups");
+        var button = (Button)sender;
+        button.IsEnabled = false;
+        try
+        {
+            var backups = await Task.Run(() => UpdateCoordinator.RollbackBackups().ToList());
+            if (backups.Count == 0)
+                NexusTunDialogWindow.ShowInfo(this, title, Loc.T("پشتیبان تأییدشده‌ای در این مسیر نیست.", "No verified backups at this location."));
+            foreach (var backup in backups)
+            {
+                var details = $"{backup.Verified.LocalDateTime:g}   ·   {backup.Bytes / 1048576d:N1} MB   ·   {backup.Id[..8]}\n";
+                if (DateTimeOffset.UtcNow - backup.Verified < TimeSpan.FromHours(24))
+                {
+                    NexusTunDialogWindow.ShowInfo(this, title, details + Loc.T("تا ۲۴ ساعت پس از تأیید بازیابی محفوظ است.",
+                        "Protected for 24 hours after rollback verification."));
+                    continue;
+                }
+                if (!NexusTunDialogWindow.ShowConfirm(this, title, details + Loc.T(
+                    "فایل‌های نصب و نسخهٔ قبلی برنامه حذف شوند؟ نسخهٔ پشتیبان تنظیمات و اشتراک‌ها در پوشهٔ آرشیو می‌ماند.",
+                    "Remove the installer and old program files? Settings and subscriptions will stay in the archive."),
+                    isDanger: true, confirmText: Loc.T("آزاد کردن فضا", "Free space"))) continue;
+                await Task.Run(() => UpdateCoordinator.ArchiveRollback(backup));
+                NexusTunDialogWindow.ShowInfo(this, title, Loc.T("محل آرشیو تنظیمات", "Settings archive") +
+                    $"\n.nexustun-archive-{backup.Id}\\original-config");
+            }
+        }
+        catch (Exception)
+        {
+            NexusTunDialogWindow.ShowInfo(this, title, Loc.T("بررسی یا آرشیو پشتیبان کامل نشد. پوشه‌های بازیابی را نگه دارید.",
+                "Backup verification or archiving did not finish. Keep the recovery folders."), isWarning: true);
+        }
+        finally { button.IsEnabled = true; }
+    }
+
     private async void CheckUpdates_Click(object sender, RoutedEventArgs e)
     {
         await CheckForAppUpdateAsync(manual: true);
@@ -1612,12 +1772,12 @@ public partial class MainWindow : Window
         _updateCheckInFlight = true;
         try
         {
-            int? proxyPort = (_isConnected && !_connService.IsTunActive) ? _connService.ActiveLocalPort : null;
-            var result = await NexusTunUpdateService.CheckForUpdateAsync(fallbackProxyPort: proxyPort, ct: _lifetime.Token);
+            var result = await NexusTunUpdateService.CheckForUpdateAsync(fallbackProxyPort: _connService.UpdateProxyPort, ct: _lifetime.Token);
             if (_exitRequested) return;
 
             if (result is { HasUpdate: true })
             {
+                _latestUpdateResult = result;
                 _latestReleaseUrl = result.ReleaseUrl;
                 _latestVersionText = result.LatestVersion;
                 UpdateAvailableText.Text = Loc.T($"آپدیت جدید V{result.LatestVersion}", $"Update V{result.LatestVersion}");
@@ -1627,8 +1787,14 @@ public partial class MainWindow : Window
                     OpenUpdateRelease_Click(this, new RoutedEventArgs());
                 }
             }
-            else if (manual)
+            else
             {
+                if (result != null)
+                {
+                    _latestUpdateResult = null;
+                    UpdateAvailableBtn.Visibility = Visibility.Collapsed;
+                }
+                if (!manual) return;
                 var msg = result is null
                     ? Loc.T("بررسی نسخه جدید انجام نشد. اتصال اینترنت را بررسی کنید.", "Could not check for updates. Please check your internet connection.")
                     : Loc.T($"شما از آخرین نسخه \u2066NexusTun V{result.CurrentVersion}\u2069 استفاده می‌کنید.", $"You are running the latest version (NexusTun V{result.CurrentVersion}).");

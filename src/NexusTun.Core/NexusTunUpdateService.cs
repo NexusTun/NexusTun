@@ -1,6 +1,7 @@
 using System.Net;
 using System.Reflection;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace NexusTun.Core;
 
@@ -8,9 +9,27 @@ public sealed record UpdateCheckResult(
     bool HasUpdate,
     string CurrentVersion,
     string LatestVersion,
-    string ReleaseUrl);
+    string ReleaseUrl,
+    string? DownloadUrl = null,
+    string? AssetFileName = null,
+    long AssetSizeBytes = 0,
+    string? ExpectedSha256 = null,
+    string? ReleaseNotes = null,
+    bool IsSmallPackage = false,
+    UpdateCheckResult? PortableFallback = null,
+    string? BinRevision = null)
+{
+    public UpdateCheckResult? GetManualPackage()
+    {
+        var full = IsSmallPackage ? PortableFallback : this;
+        return full is { IsSmallPackage: false, CanAutoUpdate: true } ? full : null;
+    }
+    public bool CanAutoUpdate => HasUpdate &&
+        !string.IsNullOrWhiteSpace(DownloadUrl) &&
+        !string.IsNullOrWhiteSpace(ExpectedSha256);
+}
 
-public static class NexusTunUpdateService
+public static partial class NexusTunUpdateService
 {
     public const string RepoUrl = "https://github.com/NexusTun/NexusTun";
     public const string ReleasesUrl = RepoUrl + "/releases";
@@ -66,25 +85,17 @@ public static class NexusTunUpdateService
         string? json = null;
         try
         {
-            json = await FetchLatestReleaseJsonAsync(proxyPort: null, current, ct);
-        }
-        catch when (fallbackProxyPort is > 0 && !ct.IsCancellationRequested)
-        {
-            try
-            {
-                json = await FetchLatestReleaseJsonAsync(proxyPort: fallbackProxyPort, current, ct);
-            }
-            catch { return null; }
+            json = await FetchLatestReleaseJsonAsync(fallbackProxyPort, current, ct);
         }
         catch
         {
             return null;
         }
 
-        return string.IsNullOrWhiteSpace(json) ? null : ParseReleaseJson(json, current);
+        return string.IsNullOrWhiteSpace(json) ? null : await Task.Run(() => ParseReleaseJson(json, current), ct);
     }
 
-    internal static UpdateCheckResult? ParseReleaseJson(string json, string currentVersion)
+    internal static UpdateCheckResult? ParseReleaseJson(string json, string currentVersion, string? installDirectory = null)
     {
         try
         {
@@ -103,15 +114,140 @@ public static class NexusTunUpdateService
                 htmlUrl = ReleasesUrl;
             }
 
-            var latestClean = tag.TrimStart('v', 'V');
-            var currentClean = currentVersion.TrimStart('v', 'V');
-            var hasUpdate = IsNewerVersion(currentClean, latestClean);
-            return new UpdateCheckResult(hasUpdate, currentClean, latestClean, htmlUrl);
+            var body = root.TryGetProperty("body", out var bodyProp) && bodyProp.ValueKind == JsonValueKind.String
+                ? bodyProp.GetString()
+                : null;
+
+            var latest = tag.TrimStart('v', 'V');
+            var current = currentVersion.TrimStart('v', 'V');
+            var result = new UpdateCheckResult(IsNewerVersion(current, latest), current, latest,
+                htmlUrl, ReleaseNotes: ExtractReadableReleaseNotes(body));
+            var descriptors = Regex.Matches(body ?? "", @"(?im)^NexusTun-Bin-v(\d+):[ \t]*([A-F0-9]{64})[ \t]*\r?$");
+            if (descriptors.Count > 1 || (descriptors.Count == 1 && descriptors[0].Groups[1].Value != "1"))
+                return result; // A newer package protocol requires a manual upgrade.
+            var revision = descriptors.Count == 1 ? descriptors[0].Groups[2].Value.ToUpperInvariant() : null;
+            if (!root.TryGetProperty("assets", out var assets) || assets.ValueKind != JsonValueKind.Array)
+                return result;
+
+            UpdateCheckResult? FindPackage(string kind)
+            {
+                foreach (var asset in assets.EnumerateArray())
+                {
+                    if (!asset.TryGetProperty("name", out var n) || n.GetString() is not { } name ||
+                        !(name.Equals($"NexusTun-{kind}-win-x64.zip", StringComparison.OrdinalIgnoreCase) ||
+                          name.Equals($"NexusTun-v{latest}-{kind}-win-x64.zip", StringComparison.OrdinalIgnoreCase)))
+                        continue;
+
+                    if (!asset.TryGetProperty("browser_download_url", out var value) ||
+                        value.GetString() is not { } url || !NexusTunSelfUpdater.IsAllowedInitialDownloadUrl(url) ||
+                        new Uri(url).AbsolutePath != $"/NexusTun/NexusTun/releases/download/{tag}/{name}")
+                        continue;
+
+                    var sha = asset.TryGetProperty("digest", out var digest) && digest.ValueKind == JsonValueKind.String
+                        ? ParseDigestSha256(digest.GetString()) : ExtractSha256FromReleaseBody(body, name);
+                    if (sha is null) continue;
+                    return result with
+                    {
+                        DownloadUrl = url, AssetFileName = name, ExpectedSha256 = sha,
+                        AssetSizeBytes = asset.TryGetProperty("size", out var size) && size.TryGetInt64(out var length)
+                            ? Math.Max(0, length) : 0,
+                        BinRevision = revision,
+                        IsSmallPackage = kind == "Update"
+                    };
+                }
+                return null;
+            }
+
+            var portable = FindPackage("Portable");
+            if (FindPackage("Update") is { } small &&
+                UpdateFiles.MatchesBin(installDirectory ?? AppContext.BaseDirectory, revision))
+                return small with { PortableFallback = portable };
+            return portable ?? result;
         }
         catch
         {
             return null;
         }
+    }
+
+    internal static string? ParseDigestSha256(string? digest)
+    {
+        if (string.IsNullOrWhiteSpace(digest)) return null;
+        var trimmed = digest.Trim();
+        if (trimmed.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase))
+            trimmed = trimmed["sha256:".Length..].Trim();
+        return Sha256ExactRegex().IsMatch(trimmed) ? trimmed.ToLowerInvariant() : null;
+    }
+
+    internal static string? ExtractSha256FromReleaseBody(string? body, string? assetFileName)
+    {
+        if (string.IsNullOrWhiteSpace(body)) return null;
+
+        if (!string.IsNullOrWhiteSpace(assetFileName))
+        {
+            foreach (Match m in Sha256WithFileRegex().Matches(body))
+            {
+                var hash = m.Groups[1].Value;
+                var file = m.Groups[2].Value.Trim();
+                if (string.Equals(file, assetFileName, StringComparison.OrdinalIgnoreCase))
+                    return hash.ToLowerInvariant();
+            }
+        }
+
+        return null;
+    }
+
+    internal static string? ExtractReadableReleaseNotes(string? body)
+    {
+        if (string.IsNullOrWhiteSpace(body)) return null;
+        var lines = body.Replace("\r\n", "\n").Split('\n');
+        var result = new List<string>();
+        foreach (var raw in lines)
+        {
+            var line = raw.Trim();
+            if (line.StartsWith("NexusTun-Bin-", StringComparison.OrdinalIgnoreCase) ||
+                Sha256WithFileRegex().IsMatch(line)) continue;
+            if (line.StartsWith("## ") &&
+                (line.Contains("Installation", StringComparison.OrdinalIgnoreCase) ||
+                 line.Contains("Checksum", StringComparison.OrdinalIgnoreCase) ||
+                 line.Contains("SHA-256", StringComparison.OrdinalIgnoreCase)))
+            {
+                break;
+            }
+
+            if (line.StartsWith("#"))
+                line = line.TrimStart('#', ' ');
+            line = line.Replace("**", "").Replace("`", "");
+            if (line.StartsWith("- "))
+                line = "• " + line[2..];
+
+            line = StripUnsupportedSymbols(line);
+
+            if (!string.IsNullOrWhiteSpace(line))
+                result.Add(line);
+            else if (result.Count > 0 && !string.IsNullOrWhiteSpace(result[^1]))
+                result.Add(string.Empty);
+        }
+
+        while (result.Count > 0 && string.IsNullOrWhiteSpace(result[^1]))
+            result.RemoveAt(result.Count - 1);
+
+        var text = string.Join(Environment.NewLine, result);
+        return string.IsNullOrWhiteSpace(text) ? null : text;
+    }
+
+    private static string StripUnsupportedSymbols(string line)
+    {
+        // Strip surrogate-pair emojis and variation selectors that render as missing-glyph boxes in WPF.
+        var sb = new System.Text.StringBuilder(line.Length);
+        foreach (var rune in line.EnumerateRunes())
+        {
+            var v = rune.Value;
+            if (v >= 0x1F000 || v is 0xFE0F or 0xFE0E or 0x200D or (>= 0x2600 and <= 0x27BF))
+                continue;
+            sb.Append(rune.ToString());
+        }
+        return MultipleSpacesRegex().Replace(sb.ToString(), " ").Trim();
     }
 
     internal static bool IsNewerVersion(string currentVersion, string latestVersion)
@@ -123,17 +259,22 @@ public static class NexusTunUpdateService
 
     private static bool TryParseSemVer(string raw, out Version version)
     {
-        var core = raw.Split('-', '+')[0].Trim();
-        return Version.TryParse(core, out version!);
+        return Version.TryParse(raw.Trim(), out version!) && version.Build >= 0 && version.Revision < 0;
     }
 
     private static Task<string?> FetchLatestReleaseJsonAsync(int? proxyPort, string currentVersion, CancellationToken ct) =>
         FetchGitHubJsonAsync(LatestReleaseApiUrl, proxyPort, currentVersion, ct);
 
+    internal static bool IsAllowedGitHubApiUri(Uri? uri) =>
+        uri is { IsAbsoluteUri: true, IsDefaultPort: true, UserInfo.Length: 0 } &&
+        string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase) &&
+        string.Equals(uri.Host, "api.github.com", StringComparison.OrdinalIgnoreCase);
+
     private static async Task<string?> FetchGitHubJsonAsync(string url, int? proxyPort, string currentVersion, CancellationToken ct)
     {
         var handler = new HttpClientHandler
         {
+            AllowAutoRedirect = false,
             AutomaticDecompression = DecompressionMethods.All,
             UseProxy = proxyPort is > 0,
             Proxy = proxyPort is > 0 ? new WebProxy($"http://127.0.0.1:{proxyPort.Value}") : null
@@ -145,8 +286,34 @@ public static class NexusTunUpdateService
         http.DefaultRequestHeaders.UserAgent.ParseAdd($"NexusTun/{currentVersion}");
         http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
 
-        using var resp = await http.GetAsync(url, ct);
-        if (!resp.IsSuccessStatusCode) return null;
-        return await resp.Content.ReadAsStringAsync(ct);
+        var currentUri = new Uri(url);
+        for (var redirect = 0; redirect <= 3; redirect++)
+        {
+            using var resp = await http.GetAsync(currentUri, ct);
+            if ((int)resp.StatusCode is 301 or 302 or 303 or 307 or 308)
+            {
+                var location = resp.Headers.Location;
+                if (location is null) return null;
+                var nextUri = location.IsAbsoluteUri ? location : new Uri(currentUri, location);
+                if (!IsAllowedGitHubApiUri(nextUri))
+                    throw new InvalidOperationException("Blocked GitHub API redirect to untrusted host.");
+                currentUri = nextUri;
+                continue;
+            }
+
+            resp.EnsureSuccessStatusCode();
+            return await resp.Content.ReadAsStringAsync(ct);
+        }
+
+        return null;
     }
+
+    [GeneratedRegex("^[0-9a-fA-F]{64}$")]
+    private static partial Regex Sha256ExactRegex();
+
+    [GeneratedRegex(@"\b([0-9a-fA-F]{64})[ \t]+\*?([^\s\r\n`]+)")]
+    private static partial Regex Sha256WithFileRegex();
+
+    [GeneratedRegex(@"\s{2,}")]
+    private static partial Regex MultipleSpacesRegex();
 }
