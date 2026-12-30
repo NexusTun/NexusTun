@@ -152,14 +152,14 @@ public static partial class NexusTunUpdateService
                         AssetSizeBytes = asset.TryGetProperty("size", out var size) && size.TryGetInt64(out var length)
                             ? Math.Max(0, length) : 0,
                         BinRevision = revision,
-                        IsSmallPackage = kind == "Update"
+                        IsSmallPackage = !string.Equals(kind, "Portable", StringComparison.OrdinalIgnoreCase)
                     };
                 }
                 return null;
             }
 
             var portable = FindPackage("Portable");
-            if (FindPackage("Update") is { } small &&
+            if ((FindPackage("AutoUpdater-Only") ?? FindPackage("Update")) is { } small &&
                 UpdateFiles.MatchesBin(installDirectory ?? AppContext.BaseDirectory, revision))
                 return small with { PortableFallback = portable };
             return portable ?? result;

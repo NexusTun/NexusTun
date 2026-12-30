@@ -284,7 +284,7 @@ public class UpdateServiceTests
         foreach (var file in UpdateFiles.RequiredBin) Sandbox.Put(sandbox.App, file, "installed");
         var revision = UpdateFiles.BinFingerprint(
             UpdateFiles.RequiredBin.ToDictionary(n => n, _ => Convert.ToHexString(SHA256.HashData("installed"u8))));
-        var body = $"NexusTun-Bin-v1: {revision}\n{SampleSha}  NexusTun-v0.5.0-Portable-win-x64.zip\n{SampleSha}  NexusTun-v0.5.0-Update-win-x64.zip";
+        var body = $"NexusTun-Bin-v1: {revision}\n{SampleSha}  NexusTun-v0.5.0-Portable-win-x64.zip\n{SampleSha}  NexusTun-v0.5.0-AutoUpdater-Only-win-x64.zip";
         var json = System.Text.Json.JsonSerializer.Serialize(new
         {
             tag_name = "v0.5.0",
@@ -299,9 +299,9 @@ public class UpdateServiceTests
                 },
                 new
                 {
-                    name = "NexusTun-v0.5.0-Update-win-x64.zip",
+                    name = "NexusTun-v0.5.0-AutoUpdater-Only-win-x64.zip",
                     size = 76000000L,
-                    browser_download_url = "https://github.com/NexusTun/NexusTun/releases/download/v0.5.0/NexusTun-v0.5.0-Update-win-x64.zip"
+                    browser_download_url = "https://github.com/NexusTun/NexusTun/releases/download/v0.5.0/NexusTun-v0.5.0-AutoUpdater-Only-win-x64.zip"
                 }
             }
         });
@@ -309,7 +309,7 @@ public class UpdateServiceTests
         var parsed = NexusTunUpdateService.ParseReleaseJson(json, "0.4.1", sandbox.App);
         await Assert.That(parsed).IsNotNull();
         await Assert.That(parsed!.IsSmallPackage).IsTrue();
-        await Assert.That(parsed.AssetFileName).IsEqualTo("NexusTun-v0.5.0-Update-win-x64.zip");
+        await Assert.That(parsed.AssetFileName).IsEqualTo("NexusTun-v0.5.0-AutoUpdater-Only-win-x64.zip");
         await Assert.That(parsed.PortableFallback?.AssetFileName).IsEqualTo("NexusTun-v0.5.0-Portable-win-x64.zip");
     }
 

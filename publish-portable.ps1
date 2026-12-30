@@ -7,7 +7,7 @@ if (!$Tag) { $Tag = "v$projectVersion" }
 if ($Tag -cne "v$projectVersion" -or $Tag -notmatch '^v\d+\.\d+\.\d+$') { throw 'Release tag must match the project version.' }
 
 $outDir = Join-Path $OutputRoot 'NexusTun-Portable'
-$updatePath = Join-Path $OutputRoot "NexusTun-$Tag-Update-win-x64.zip"
+$updatePath = Join-Path $OutputRoot "NexusTun-$Tag-AutoUpdater-Only-win-x64.zip"
 $zipPath = Join-Path $OutputRoot "NexusTun-$Tag-Portable-win-x64.zip"
 if (Test-Path -LiteralPath $outDir) {
     $old = Get-Item -LiteralPath $outDir
