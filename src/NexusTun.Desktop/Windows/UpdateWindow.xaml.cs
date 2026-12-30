@@ -42,9 +42,13 @@ public partial class UpdateWindow : Window
         AutoSize.Text = update.AssetSizeBytes > 0 ? FormatBytes(update.AssetSizeBytes) : "—";
         ManualSize.Text = update.GetManualPackage() is { AssetSizeBytes: > 0 } full ? FormatBytes(full.AssetSizeBytes) : "—";
         Reconnect.Content = Loc.T("پس از نصب دوباره به سرور فعلی متصل شو", "Reconnect to the current server after installation");
-        ReleaseNotesText.Text = string.IsNullOrWhiteSpace(update.ReleaseNotes)
+        var displayNotes = NexusTunUpdateService.SelectReleaseNotesForLanguage(update.ReleaseNotes, Loc.IsPersian);
+        ReleaseNotesText.Text = string.IsNullOrWhiteSpace(displayNotes)
             ? Loc.T("جزئیات این نسخه در صفحهٔ گیت‌هاب قابل مشاهده است.", "See the GitHub release page for full details.")
-            : update.ReleaseNotes;
+            : displayNotes;
+        ReleaseNotesText.FlowDirection = NexusTunUpdateService.IsRtlText(ReleaseNotesText.Text)
+            ? FlowDirection.RightToLeft
+            : FlowDirection.LeftToRight;
 
         (AutoChoice.IsEnabled ? AutoChoice : ManualChoice).IsChecked = true;
     }

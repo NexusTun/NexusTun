@@ -313,6 +313,43 @@ public class UpdateServiceTests
         await Assert.That(parsed.PortableFallback?.AssetFileName).IsEqualTo("NexusTun-v0.5.0-Portable-win-x64.zip");
     }
 
+    [Test]
+    public async Task ReleaseNotesStripHtmlAndSelectMatchingLanguage()
+    {
+        const string body = """
+            <div dir="rtl">
+
+            ## 🚀 تغییرات نسخه v0.5.0 (فارسی)
+            - **آپدیت خودکار:** نصب یک‌کلیکه با `AutoUpdater-Only`
+
+            </div>
+
+            ---
+
+            ## 🌍 What's New in NexusTun v0.5.0 (English)
+            - **In-App Auto-Updater:** One-click update.
+
+            ## 📦 Installation / Upgrade
+            1. Extract archive.
+            """;
+
+        var extracted = NexusTunUpdateService.ExtractReadableReleaseNotes(body);
+        await Assert.That(extracted).IsNotNull();
+        await Assert.That(extracted!).DoesNotContain("<div");
+        await Assert.That(extracted).DoesNotContain("</div>");
+        await Assert.That(extracted).DoesNotContain("---");
+        await Assert.That(extracted).DoesNotContain("Extract archive");
+
+        var fa = NexusTunUpdateService.SelectReleaseNotesForLanguage(extracted, preferPersian: true);
+        var en = NexusTunUpdateService.SelectReleaseNotesForLanguage(extracted, preferPersian: false);
+        await Assert.That(fa!).Contains("تغییرات نسخه");
+        await Assert.That(fa!).DoesNotContain("What's New");
+        await Assert.That(en!).Contains("What's New");
+        await Assert.That(en!).DoesNotContain("تغییرات نسخه");
+        await Assert.That(NexusTunUpdateService.IsRtlText(fa)).IsTrue();
+        await Assert.That(NexusTunUpdateService.IsRtlText(en)).IsFalse();
+    }
+
     private sealed class Sandbox : IDisposable
     {
         public string Work { get; } = Directory.CreateTempSubdirectory("آپدیت O'Reilly ").FullName;

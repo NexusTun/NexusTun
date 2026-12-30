@@ -101,12 +101,11 @@
 
                 <!-- Release Notes -->
                 <TextBlock Text="{DynamicResource Str_UpdateDlgNotesHeader}" FontSize="12" FontWeight="SemiBold" Foreground="#CBBCE3" Margin="2,13,2,6" />
-                <Border Background="#100C1E" BorderBrush="#2C214A" BorderThickness="1" CornerRadius="12" Padding="12,10" MaxHeight="110">
+                <Border Background="#100C1E" BorderBrush="#2C214A" BorderThickness="1" CornerRadius="12" Padding="14,11" MaxHeight="155">
                     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                         <TextBlock x:Name="ReleaseNotesText"
-                                   FlowDirection="LeftToRight"
                                    FontSize="12"
-                                   LineHeight="20"
+                                   LineHeight="22"
                                    Foreground="#DDD3F0"
                                    TextWrapping="Wrap" />
                     </ScrollViewer>

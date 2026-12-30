@@ -215,6 +215,18 @@ public static partial class NexusTunUpdateService
                 break;
             }
 
+            if (HorizontalRuleRegex().IsMatch(line))
+                continue;
+            line = HtmlTagRegex().Replace(line, string.Empty).Trim();
+            if (string.IsNullOrWhiteSpace(line))
+            {
+                if (result.Count > 0 && !string.IsNullOrWhiteSpace(result[^1]))
+                    result.Add(string.Empty);
+                continue;
+            }
+
+            if (line.StartsWith("> "))
+                line = line[2..].Trim();
             if (line.StartsWith("#"))
                 line = line.TrimStart('#', ' ');
             line = line.Replace("**", "").Replace("`", "");
@@ -234,6 +246,53 @@ public static partial class NexusTunUpdateService
 
         var text = string.Join(Environment.NewLine, result);
         return string.IsNullOrWhiteSpace(text) ? null : text;
+    }
+
+    public static string? SelectReleaseNotesForLanguage(string? notes, bool preferPersian)
+    {
+        if (string.IsNullOrWhiteSpace(notes)) return null;
+        var lines = notes.Replace("\r\n", "\n").Split('\n');
+        int faIdx = -1, enIdx = -1;
+        for (int i = 0; i < lines.Length; i++)
+        {
+            var l = lines[i].Trim();
+            if (faIdx < 0 && (l.Contains("تغییرات نسخه", StringComparison.Ordinal) || l.Contains("(فارسی)", StringComparison.Ordinal)))
+                faIdx = i;
+            if (enIdx < 0 && (l.Contains("What's New", StringComparison.OrdinalIgnoreCase) || l.Contains("(English)", StringComparison.OrdinalIgnoreCase)))
+                enIdx = i;
+        }
+
+        if (faIdx < 0 || enIdx < 0 || faIdx == enIdx)
+            return notes.Trim();
+
+        int start, end;
+        if (preferPersian)
+        {
+            start = faIdx;
+            end = faIdx < enIdx ? enIdx : lines.Length;
+        }
+        else
+        {
+            start = enIdx;
+            end = enIdx < faIdx ? faIdx : lines.Length;
+        }
+
+        var slice = lines[start..end].ToList();
+        while (slice.Count > 0 && string.IsNullOrWhiteSpace(slice[0])) slice.RemoveAt(0);
+        while (slice.Count > 0 && string.IsNullOrWhiteSpace(slice[^1])) slice.RemoveAt(slice.Count - 1);
+        return slice.Count == 0 ? notes.Trim() : string.Join(Environment.NewLine, slice);
+    }
+
+    public static bool IsRtlText(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return false;
+        int rtl = 0, latin = 0;
+        foreach (var ch in text)
+        {
+            if (ch is >= '\u0600' and <= '\u06FF') rtl++;
+            else if (ch is (>= 'A' and <= 'Z') or (>= 'a' and <= 'z')) latin++;
+        }
+        return rtl > 0 && rtl * 2 >= latin;
     }
 
     private static string StripUnsupportedSymbols(string line)
@@ -316,4 +375,10 @@ public static partial class NexusTunUpdateService
 
     [GeneratedRegex(@"\s{2,}")]
     private static partial Regex MultipleSpacesRegex();
+
+    [GeneratedRegex(@"^[-*_]{3,}$")]
+    private static partial Regex HorizontalRuleRegex();
+
+    [GeneratedRegex(@"<[^>]+>")]
+    private static partial Regex HtmlTagRegex();
 }
