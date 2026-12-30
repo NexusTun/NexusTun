@@ -62,12 +62,13 @@ public partial class MainWindow : Window
     private bool _exitRequested;
     private Task _autoUpdateTask = Task.CompletedTask;
     private Task _pingTask = Task.CompletedTask;
+    private const int HomeHistoryCapacity = 36;
     private readonly List<double> _pingHistory = [];
     private bool _startupStarted;
     private readonly CancellationTokenSource _lifetime = new();
     private int _connectedPingMs = -1;
     private int _livePingTickCounter;
-    private bool _livePingInFlight;
+    private LivePingSession? _livePing;
     private bool _speedTestInFlight;
     private bool _updateCheckInFlight;
     private int? _githubStarsCount;
@@ -139,16 +140,16 @@ public partial class MainWindow : Window
 
     private void ResetChartBars()
     {
+        StopLivePing();
         _dlHistory.Clear();
         _ulHistory.Clear();
         _pingHistory.Clear();
         _trafficHistory.Clear();
-        HomePingText.Text = "—";
-        for (var i = 0; i < 24; i++)
+        for (var i = 0; i < HomeHistoryCapacity; i++)
         {
             _dlHistory.Add(0);
             _ulHistory.Add(0);
-            _pingHistory.Add(0);
+            _pingHistory.Add(double.NaN);
         }
         PushChartsToUi();
     }
@@ -305,6 +306,7 @@ public partial class MainWindow : Window
         if (_isConnected || _isConnecting)
         {
             _connectCts?.Cancel();
+            StopLivePing();
             await _connService.DisconnectAsync();
             _isConnected = false;
         }
@@ -881,7 +883,7 @@ public partial class MainWindow : Window
         DashProtectionText.Foreground = _isConnected ? BrushFromHex("#10B981") : BrushFromHex("#FFC42E");
         DashProtectionBadge.Background = _isConnected ? BrushFromHex("#2210B981") : BrushFromHex("#22FFC42E");
 
-        var activePing = _isConnected && _connectedPingMs > 0 ? _connectedPingMs : (_selectedServer?.PingMs ?? 0);
+        var activePing = _isConnected ? _connectedPingMs : (_selectedServer?.PingMs ?? 0);
         RefreshGameStatus();
         var modeLabel = _gamingMode ? "Gaming" : _isConnected ? (_connService.IsTunActive ? "TUN" : "Proxy") : (_isTunMode ? "TUN" : "Proxy");
         DashModeChipText.Text = Loc.T($"حالت {modeLabel}", $"{modeLabel} Mode");
@@ -913,9 +915,9 @@ public partial class MainWindow : Window
         else
         {
             HomePerfText.Text = _isConnected
-                ? Loc.T("متصل و ایمن", "Connected & secure")
+                ? Loc.T("در انتظار پاسخ پینگ", "Waiting for ping")
                 : Loc.T("آماده اتصال پایدار", "Ready for stable connection");
-            HomePerfDot.Fill = _isConnected ? BrushFromHex("#10B981") : BrushFromHex("#FFC42E");
+            HomePerfDot.Fill = BrushFromHex("#FFC42E");
             DashPingChipText.Text = Loc.T("پینگ: —", "Ping: —");
         }
 
@@ -965,6 +967,7 @@ public partial class MainWindow : Window
 
         if (_connService.TunTrafficBlocked)
         {
+            StopLivePing();
             RefreshBoundUi();
             return;
         }
@@ -980,9 +983,9 @@ public partial class MainWindow : Window
 
         var sample = _telemetry.SampleTraffic(_connService.IsTunActive);
 
-        // Periodically refresh live tunnel RTT ping every 3 seconds without blocking UI.
+        // Sample HTTP latency independently of the one-second traffic bars.
         _livePingTickCounter++;
-        if (_livePingTickCounter >= 3 && !_livePingInFlight)
+        if (_livePingTickCounter >= 3 && _livePing?.Busy != true)
         {
             _livePingTickCounter = 0;
             _ = RefreshLivePingAsync();
@@ -1004,10 +1007,6 @@ public partial class MainWindow : Window
         while (_trafficHistory.Count > 0 && _trafficHistory[0].Time < historyCutoff)
             _trafficHistory.RemoveAt(0);
         _trafficHistory.Add(new(sampleTime, sample.DownloadMbps, sample.UploadMbps));
-        var ping = _connectedPingMs > 0 ? _connectedPingMs : Math.Max(0, _selectedServer.PingMs);
-        _pingHistory.RemoveAt(0);
-        _pingHistory.Add(ping);
-        HomePingText.Text = ping > 0 ? $"{ping} ms" : "—";
         PushChartsToUi();
 
         var dlFormatted = GlowingWaveChart.FormatSpeed(sample.DownloadMbps);
@@ -1019,29 +1018,34 @@ public partial class MainWindow : Window
         DashSessionUsage.Text = Loc.T($"مصرف این نشست: {sample.TotalSessionMb:0.0} MB", $"Session usage: {sample.TotalSessionMb:0.0} MB");
     }
 
-    private async Task RefreshLivePingAsync()
+    private void StopLivePing()
     {
-        _livePingInFlight = true;
-        try
-        {
-            var session = _quality;
-            var useProxy = !_connService.IsTunActive || _connService.SplitGaming;
-            int? port = useProxy ? _connService.ActiveLocalPort : null;
-            var measured = await _telemetry.MeasureLiveTunnelPingAsync(useProxy, port);
-            if (session != _quality || _isConnecting || !_isConnected) return;
-            if (_gamingMode) { session.Add(measured); RefreshGameStatus(); }
-            if (measured > 0 && _isConnected)
-            {
-                _connectedPingMs = measured;
-                RefreshBoundUi();
-            }
-        }
-        finally
-        {
-            _livePingInFlight = false;
-        }
+        var old = _livePing;
+        _livePing = null;
+        old?.Dispose();
+        _connectedPingMs = -1;
+        HomePingText.Text = "—";
     }
 
+    private async Task RefreshLivePingAsync()
+    {
+        if (_exitRequested || !_isConnected || _isConnecting || !_connService.IsConnected ||
+            _connService.TunTrafficBlocked || _livePing?.Busy == true) return;
+
+        var session = _livePing ??= new LivePingSession(_connService.ActiveLocalPort);
+        var measured = await session.MeasureAsync();
+        if (session != _livePing || _isConnecting || !_isConnected || _exitRequested) return;
+        if (!_connService.IsConnected || _connService.TunTrafficBlocked || _connService.GamingCoreStopped)
+            measured = -1;
+
+        _connectedPingMs = measured;
+        HomePingText.Text = measured > 0 ? $"{measured} ms" : "—";
+        _pingHistory.RemoveAt(0);
+        _pingHistory.Add(measured);
+        HomePingSpark.SetSingleSeries(_pingHistory);
+        if (_gamingMode) _quality.Add(measured);
+        RefreshBoundUi();
+    }
     private async void ConnectButton_Click(object sender, RoutedEventArgs e)
     {
         if (_isConnecting)
@@ -1081,6 +1085,7 @@ public partial class MainWindow : Window
 
     private async Task DisconnectWithFeedbackAsync()
     {
+        StopLivePing();
         if (!await _connService.DisconnectAsync())
             NexusTunDialogWindow.ShowInfo(this, Loc.T("بازیابی شبکه", "Network Recovery"), NexusTunConnectionService.RecoveryWarning);
     }
@@ -1177,8 +1182,6 @@ public partial class MainWindow : Window
         if (_exitRequested) return;
         _isConnected = result.Success;
         if (_gamingMode && result.Success) _recalibrate = false;
-        _connectedPingMs = result.VerifiedPingMs;
-
 
         if (!string.IsNullOrWhiteSpace(result.WarningBanner))
         {
@@ -1640,6 +1643,7 @@ public partial class MainWindow : Window
     {
         if (_exitRequested) { NexusTunSelfUpdater.Discard(staged); return; }
         _exitRequested = true;
+        StopLivePing();
         _uiTimer.Stop();
         _subAutoUpdateTimer.Stop();
         IsEnabled = false;
@@ -1972,6 +1976,7 @@ public partial class MainWindow : Window
     private async void RecoverNetwork_Click(object sender, RoutedEventArgs e)
     {
         _connectCts?.Cancel();
+        StopLivePing();
         var msg = await _connService.RecoverNetworkAsync();
         _isConnected = false;
         ResetChartBars();
@@ -2213,6 +2218,7 @@ public partial class MainWindow : Window
         _exitRequested = true;
         // Let WPF finish the cancelled Closing event before Shutdown closes this window.
         await Task.Yield();
+        StopLivePing();
         _uiTimer.Stop();
         _subAutoUpdateTimer.Stop();
         _lifetime.Cancel();

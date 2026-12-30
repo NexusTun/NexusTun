@@ -266,11 +266,16 @@ public partial class MainWindow
     private void RefreshGameStatus()
     {
         GameStatus.Visibility = _gamingMode ? Visibility.Visible : Visibility.Collapsed;
-        GameStatus.Content = _isConnected && !_isConnecting && _connService.ActiveGamingProfile is { } profile
-            ? $"{profile.Label}   •   " + (_quality.Count < 2 ? Loc.T("سنجش کیفیت…", "Measuring…") :
-                Loc.T($"نوسان {_quality.Jitter:F0} ms   •   جهش {_quality.Spikes}   •   خطا {_quality.Failures}",
-                      $"Jitter {_quality.Jitter:F0} ms   •   Spikes {_quality.Spikes}   •   Drops {_quality.Failures}"))
-            : Loc.T("تنظیمات بازی  ←", "Gaming Settings  ←");
+        GameProfileLabel.Text = Loc.T("پروفایل بازی", "Game profile");
+        var profile = _connService.ActiveGamingProfile;
+        var active = _gamingMode && _isConnected && !_isConnecting && profile != null;
+        GameStatus.ToolTip = active ? profile!.Label : Loc.T("تنظیمات بازی", "Gaming settings");
+        GameMetrics.Visibility = active ? Visibility.Visible : Visibility.Collapsed;
+        if (!active) return;
+
+        NetJitter.Text = _quality.HasJitter ? $"{_quality.Jitter:F0} ms" : "—";
+        NetSpikes.Text = _quality.Count - _quality.Failures >= 3 ? _quality.Spikes.ToString() : "—";
+        NetErrors.Text = _quality.Count > 0 ? _quality.Failures.ToString() : "—";
     }
 
     private async void HomeGameLimit_Click(object sender, RoutedEventArgs e)

@@ -281,4 +281,7 @@
     <sys:String x:Key="Str_UpdateDlgOpenGitHub">باز کردن در گیت‌هاب</sys:String>
     <sys:String x:Key="Str_UpdateDlgLater">بعداً</sys:String>
 
+    <sys:String x:Key="Str_NetJitter">نوسان</sys:String>
+    <sys:String x:Key="Str_NetSpikes">جهش</sys:String>
+    <sys:String x:Key="Str_NetErrors">خطا</sys:String>
 </ResourceDictionary>

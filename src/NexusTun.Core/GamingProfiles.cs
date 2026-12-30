@@ -40,6 +40,7 @@ public sealed class GamingQuality
     public int Count => _samples.Count;
     public int Failures => _samples.Count(x => x <= 0);
     public int SuccessRate => Count == 0 ? 0 : (Count - Failures) * 100 / Count;
+    public bool HasJitter => _samples.Zip(_samples.Skip(1)).Any(pair => pair.First > 0 && pair.Second > 0);
     public double Jitter => _samples.Zip(_samples.Skip(1))
         .Where(pair => pair.First > 0 && pair.Second > 0)
         .Select(pair => (double)Math.Abs(pair.First - pair.Second)).DefaultIfEmpty().Average();

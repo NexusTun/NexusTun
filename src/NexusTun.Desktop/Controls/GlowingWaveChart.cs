@@ -125,6 +125,11 @@ public sealed class GlowingWaveChart : FrameworkElement
         }
 
         if (ActualWidth <= 12 || ActualHeight <= 12 || _primary.Count < 2) return;
+        if (_primary.Any(v => !double.IsFinite(v) || v < 0))
+        {
+            DrawPartialSeries(dc);
+            return;
+        }
         var peak = _primary.Max();
         if (peak <= 0)
         {
@@ -135,6 +140,36 @@ public sealed class GlowingWaveChart : FrameworkElement
 
         DrawSmoothWave(dc, _primary, PrimaryColor, 2, 4, ActualWidth - 4, ActualHeight - 6,
             Math.Max(0.06, peak * 1.32), strokeWidth: 2, fillAlpha: 96);
+    }
+
+    // Missing history is NaN, failed probes are negative. Neither is zero latency.
+    private void DrawPartialSeries(DrawingContext dc)
+    {
+        var first = _primary.FindIndex(double.IsFinite);
+        if (first < 0) return;
+        var step = (ActualWidth - 4) / Math.Max(1, _primary.Count - first - 1);
+        var scale = Math.Max(.06, _primary.Where(double.IsFinite).Max() * 1.32);
+        double X(int i) => ActualWidth - 2 - (_primary.Count - 1 - i) * step;
+        for (var i = first; i < _primary.Count; i++)
+        {
+            if (!double.IsFinite(_primary[i])) continue;
+            if (_primary[i] < 0)
+            {
+                dc.DrawEllipse(Brushes.LightCoral, null, new Point(X(i), ActualHeight - 4), 2, 2);
+                continue;
+            }
+            var start = i;
+            while (i + 1 < _primary.Count && double.IsFinite(_primary[i + 1]) && _primary[i + 1] >= 0)
+                i++;
+            if (start == i)
+            {
+                var y = ActualHeight - 2 - Math.Max(2, _primary[i] / scale * (ActualHeight - 6));
+                dc.DrawEllipse(new SolidColorBrush(PrimaryColor), null, new Point(X(i), y), 2, 2);
+            }
+            else
+                DrawSmoothWave(dc, _primary.GetRange(start, i - start + 1), PrimaryColor,
+                    X(start), 4, X(i) - X(start), ActualHeight - 6, scale, strokeWidth: 2, fillAlpha: 96);
+        }
     }
 
     private void DrawTraffic(DrawingContext dc)

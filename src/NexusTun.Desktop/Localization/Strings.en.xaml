@@ -281,4 +281,7 @@
     <sys:String x:Key="Str_UpdateDlgOpenGitHub">&#x200E;Open on GitHub&#x200E;</sys:String>
     <sys:String x:Key="Str_UpdateDlgLater">&#x200E;Later&#x200E;</sys:String>
 
+    <sys:String x:Key="Str_NetJitter">Jitter</sys:String>
+    <sys:String x:Key="Str_NetSpikes">Spikes</sys:String>
+    <sys:String x:Key="Str_NetErrors">Errors</sys:String>
 </ResourceDictionary>

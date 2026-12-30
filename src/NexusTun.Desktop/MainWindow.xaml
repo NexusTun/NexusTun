@@ -727,11 +727,49 @@
                             <Border x:Name="HomeNetworkSummary" Grid.Row="2"
                                     Style="{StaticResource NexusTunCard}" Padding="16,12" Margin="0,13,0,0">
                                 <StackPanel>
-                                    <DockPanel Margin="0,0,0,8">
-                                        <Button DockPanel.Dock="Right" Style="{StaticResource GhostIconButton}" Click="GoToDashboard_Click" Content="{DynamicResource Str_FullDashboard}" Foreground="#D1B7FF" />
-                                        <Button x:Name="GameStatus" Visibility="Collapsed" DockPanel.Dock="Right" Style="{StaticResource GhostIconButton}" Click="OpenGaming_Click" ToolTip="{DynamicResource Str_GameStatusTooltip}" Foreground="#55DFEF" FontSize="12" />
-                                        <TextBlock Text="{DynamicResource Str_NetworkStatus}" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" />
-                                    </DockPanel>
+                                    <Grid Margin="0,0,0,9">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{DynamicResource Str_NetworkStatus}" FontSize="15" FontWeight="Bold" VerticalAlignment="Center"/>
+                                        <Viewbox Grid.Column="1" StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="10,0">
+                                            <StackPanel x:Name="GameMetrics" Orientation="Horizontal" Visibility="Collapsed" ToolTip="{DynamicResource Str_GameStatusTooltip}">
+                                                <Border Background="#0AFFFFFF" BorderBrush="#16FFFFFF" BorderThickness="1" CornerRadius="8" Padding="7,3" Margin="3,0">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <Path Style="{StaticResource VioletIcon}" Width="14" Height="14" Stroke="#FFCD69" Data="M2 12Q5 0 9 12T16 12T23 12"/>
+                                                        <TextBlock Text="{DynamicResource Str_NetJitter}" Margin="5,0" Foreground="#D1C9E6" VerticalAlignment="Center" FontSize="12"/>
+                                                        <TextBlock x:Name="NetJitter" FlowDirection="LeftToRight" FontWeight="Bold" Foreground="#FFCD69" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Border>
+                                                <Border Background="#0AFFFFFF" BorderBrush="#16FFFFFF" BorderThickness="1" CornerRadius="8" Padding="7,3" Margin="3,0">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <Path Style="{StaticResource VioletIcon}" Width="14" Height="14" Stroke="#FFAA78" Data="M2 18H7L11 4 15 18H22"/>
+                                                        <TextBlock Text="{DynamicResource Str_NetSpikes}" Margin="5,0" Foreground="#D1C9E6" VerticalAlignment="Center" FontSize="12"/>
+                                                        <TextBlock x:Name="NetSpikes" FlowDirection="LeftToRight" FontWeight="Bold" Foreground="#FFAA78" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Border>
+                                                <Border Background="#0AFFFFFF" BorderBrush="#16FFFFFF" BorderThickness="1" CornerRadius="8" Padding="7,3" Margin="3,0">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <Path Style="{StaticResource VioletIcon}" Width="14" Height="14" Stroke="#FF849C" Data="M21 12A9 9 0 1 0 3 12A9 9 0 1 0 21 12M9 9L15 15M15 9L9 15"/>
+                                                        <TextBlock Text="{DynamicResource Str_NetErrors}" Margin="5,0" Foreground="#D1C9E6" VerticalAlignment="Center" FontSize="12"/>
+                                                        <TextBlock x:Name="NetErrors" FlowDirection="LeftToRight" FontWeight="Bold" Foreground="#F3EEFC" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Border>
+                                            </StackPanel>
+                                        </Viewbox>
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal">
+                                            <Button x:Name="GameStatus" Visibility="Collapsed" Style="{StaticResource GhostIconButton}" Click="OpenGaming_Click"
+                                                    Foreground="#C6BBDC" Margin="6,0" Padding="6,3" FontSize="12">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Path Style="{StaticResource VioletIcon}" Data="M4 6H14M18 6H21M4 18H8M12 18H21M18 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0M12 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0"/>
+                                                    <TextBlock x:Name="GameProfileLabel" Margin="6,0,0,0"/>
+                                                </StackPanel>
+                                            </Button>
+                                            <Button Style="{StaticResource DarkPillButton}" Padding="9,4" Click="GoToDashboard_Click" Content="{DynamicResource Str_FullDashboard}" Foreground="#D1B7FF"/>
+                                        </StackPanel>
+                                    </Grid>
                                     <UniformGrid Columns="3">
                                         <Border Padding="14,0" BorderBrush="#392E50" BorderThickness="0,0,1,0">
                                             <StackPanel>
