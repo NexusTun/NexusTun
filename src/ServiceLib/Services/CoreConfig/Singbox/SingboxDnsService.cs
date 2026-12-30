@@ -295,6 +295,28 @@ public partial class CoreConfigSingboxService
             });
         }
 
+        if (context.IsTunEnabled && context.BackgroundBlock is { HasEntries: true } bgBlock)
+        {
+            if (bgBlock.ProcessNames.Length > 0)
+            {
+                _coreConfig.dns.rules.Add(new()
+                {
+                    process_name = [.. bgBlock.ProcessNames],
+                    action = "predefined",
+                    rcode = "NXDOMAIN"
+                });
+            }
+            if (bgBlock.DomainSuffixes.Length > 0)
+            {
+                _coreConfig.dns.rules.Add(new()
+                {
+                    domain_suffix = [.. bgBlock.DomainSuffixes],
+                    action = "predefined",
+                    rcode = "NXDOMAIN"
+                });
+            }
+        }
+
         if (context.IsTunEnabled && context.SplitTunnel is { HasEntries: true } split)
         {
             if (split.IsExclude)

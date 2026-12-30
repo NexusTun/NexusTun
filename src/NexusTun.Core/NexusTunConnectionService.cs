@@ -400,7 +400,7 @@ public sealed partial class NexusTunConnectionService
         return new ConnectionAttemptResult(true, false, false, ping, localPort, AppLanguage.T("متصل (حالت Proxy)", "Connected (Proxy mode)"));
     }
 
-    private async Task<(bool Ok, string? Error)> StartCoreInternalAsync(Config config, ProfileItem node, bool enableSysProxy, SplitTunnelSpec? splitTunnel = null)
+    private async Task<(bool Ok, string? Error)> StartCoreInternalAsync(Config config, ProfileItem node, bool enableSysProxy, SplitTunnelSpec? splitTunnel = null, BackgroundBlockSpec? backgroundBlock = null)
     {
         try
         {
@@ -418,6 +418,12 @@ public sealed partial class NexusTunConnectionService
                 if (!tun.IsTunEnabled || tun.RunCoreType != ECoreType.sing_box)
                     return (false, AppLanguage.T("تونل اختصاصی برنامه‌ها به هسته TUN در sing-box نیاز دارد.", "Per-app Split Tunneling requires the sing-box TUN core."));
                 tun.SplitTunnel = splitTunnel;
+            }
+            if (backgroundBlock is { HasEntries: true })
+            {
+                var tun = allResult.PreSocksResult?.Context ?? allResult.MainResult.Context;
+                if (tun.IsTunEnabled && tun.RunCoreType == ECoreType.sing_box)
+                    tun.BackgroundBlock = backgroundBlock;
             }
             await CoreManager.Instance.LoadCore(allResult.MainResult.Context, allResult.PreSocksResult?.Context);
             WindowsProxyBackup.Save();
@@ -648,9 +654,11 @@ public sealed partial class NexusTunConnectionService
 
     private async Task<bool> StopCoreAndRestoreAsync()
     {
+        var hadGamingConnection = ActiveGamingProfile != null;
         ActiveGamingProfile = null;
         ActiveSplitTunnel = null;
         var stopped = _bandwidth.Restore();
+        if (hadGamingConnection) FlushWindowsDnsCacheQuietly();
         try { await CoreManager.Instance.CoreStop(); }
         catch (Exception ex)
         {

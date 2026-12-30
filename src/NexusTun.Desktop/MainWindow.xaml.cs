@@ -839,6 +839,8 @@ public partial class MainWindow : Window
     {
         TunKillSwitchPanel.Visibility = _isTunMode && !_gamingMode ? Visibility.Visible : Visibility.Collapsed;
         TunKillSwitchToggle.IsEnabled = !_isConnecting;
+        GamingLimitPanel.Visibility = _isTunMode && _gamingMode ? Visibility.Visible : Visibility.Collapsed;
+        HomeGameLimitToggle.IsEnabled = !_isConnecting;
         RefreshSplitTunnelUi();
         UpdatePowerButtonVisualState();
 

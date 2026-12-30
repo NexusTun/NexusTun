@@ -37,6 +37,8 @@ public partial class MainWindow
         GameUdp.IsChecked = options.NativeUdp;
         GameRemember.IsChecked = options.Remember;
         GameLimit.IsChecked = options.LimitWindows;
+        if (HomeGameLimitToggle is not null)
+            HomeGameLimitToggle.IsChecked = options.LimitWindows;
     }
 
     private GamingOptions ReadGaming() => new(
@@ -174,7 +176,8 @@ public partial class MainWindow
             (current with
             {
                 TunKillSwitch = TunKillSwitchToggle.IsChecked == true,
-                SplitTunnel = _splitTunnel
+                SplitTunnel = _splitTunnel,
+                Gaming = ReadGaming()
             }).Save();
         }
         catch (Exception ex)
@@ -268,6 +271,23 @@ public partial class MainWindow
                 Loc.T($"نوسان {_quality.Jitter:F0} ms   •   جهش {_quality.Spikes}   •   خطا {_quality.Failures}",
                       $"Jitter {_quality.Jitter:F0} ms   •   Spikes {_quality.Spikes}   •   Drops {_quality.Failures}"))
             : Loc.T("تنظیمات بازی  ←", "Gaming Settings  ←");
+    }
+
+    private async void HomeGameLimit_Click(object sender, RoutedEventArgs e)
+    {
+        GameLimit.IsChecked = HomeGameLimitToggle.IsChecked == true;
+        PersistQuickToggles();
+        RefreshBoundUi();
+        if (_isConnected && _gamingMode)
+        {
+            await ExecuteConnectToSelectedServerAsync();
+        }
+    }
+
+    private void SettingsGameLimit_Click(object sender, RoutedEventArgs e)
+    {
+        if (HomeGameLimitToggle is not null)
+            HomeGameLimitToggle.IsChecked = GameLimit.IsChecked == true;
     }
 
     private async void TunKillSwitch_Click(object sender, RoutedEventArgs e)

@@ -82,6 +82,8 @@
     <sys:String x:Key="Str_ModeTunTooltip">&#x200E;System TUN Mode&#x200E;</sys:String>
     <sys:String x:Key="Str_ModeProxyTooltip">&#x200E;System Proxy Mode&#x200E;</sys:String>
     <sys:String x:Key="Str_KillSwitchTooltip">&#x200E;If the TUN core exits unexpectedly, all direct traffic stays blocked until you disconnect manually.&#x200E;</sys:String>
+    <sys:String x:Key="Str_GameShieldHome">&#x200E;Block Background Updates&#x200E;</sys:String>
+    <sys:String x:Key="Str_GameShieldTooltip">&#x200E;Completely blocks Windows Update, Delivery Optimization, BITS, telemetry, OneDrive, and silent browser/Office background updates while Gaming mode is connected.&#x200E;</sys:String>
     <sys:String x:Key="Str_SplitTunnelLabel">&#x200E;Split Tunnel&#x200E;</sys:String>
     <sys:String x:Key="Str_SplitTunnelTooltip">&#x200E;Choose which apps or games go through VPN or bypass it.&#x200E;</sys:String>
     <sys:String x:Key="Str_SplitTunnelBadgeTooltip">&#x200E;Manage Split Tunnel apps and mode&#x200E;</sys:String>
@@ -181,8 +183,8 @@
     <sys:String x:Key="Str_GameMtuDesc">&#x200E;Compare 1280, 1360, and 1408 based on latency and stability&#x200E;</sys:String>
     <sys:String x:Key="Str_GameRememberTitle">&#x200E;Network Quality Memory&#x200E;</sys:String>
     <sys:String x:Key="Str_GameRememberDesc">&#x200E;Reuse the best profile for this server and network for up to 7 days&#x200E;</sys:String>
-    <sys:String x:Key="Str_GameLimitTitle">&#x200E;Limit Windows Background Downloads&#x200E;</sys:String>
-    <sys:String x:Key="Str_GameLimitDesc">&#x200E;Request a 64 KB/s cap for BITS and Delivery Optimization while connected (enforced by Windows).&#x200E;</sys:String>
+    <sys:String x:Key="Str_GameLimitTitle">&#x200E;Block Windows Background Downloads &amp; Updates&#x200E;</sys:String>
+    <sys:String x:Key="Str_GameLimitDesc">&#x200E;Blocks Windows Update, telemetry, OneDrive, and silent browser/Office auto-updaters (via sing-box &amp; temporary dynamic WFP filters) while throttling BITS and Delivery Optimization to near-zero until you disconnect.&#x200E;</sys:String>
     <sys:String x:Key="Str_GameSplitTitle">&#x200E;Per-App &amp; Game Split Tunneling&#x200E;</sys:String>
     <sys:String x:Key="Str_GameSplitDesc">&#x200E;From the Home screen or here, choose whether only selected games/apps use VPN or bypass it.&#x200E;</sys:String>
     <sys:String x:Key="Str_GameSplitBtn">&#x200E;Select Apps &amp; Games&#x200E;</sys:String>

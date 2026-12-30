@@ -241,6 +241,11 @@ public partial class CoreConfigSingboxService
                 clash_mode = nameof(ERuleMode.Global)
             });
 
+            if (context.IsTunEnabled && context.BackgroundBlock is { HasEntries: true } bgBlock)
+            {
+                ApplyBackgroundBlockRouteRules(bgBlock);
+            }
+
             if (context.IsTunEnabled && context.SplitTunnel is { HasEntries: true } split)
             {
                 ApplySplitTunnelRouteRules(split);
@@ -312,6 +317,28 @@ public partial class CoreConfigSingboxService
         catch (Exception ex)
         {
             Logging.SaveLog(_tag, ex);
+        }
+    }
+
+    private void ApplyBackgroundBlockRouteRules(BackgroundBlockSpec block)
+    {
+        if (block.ProcessNames.Length > 0)
+        {
+            _coreConfig.route.rules.Add(new()
+            {
+                inbound = ["tun"],
+                process_name = [.. block.ProcessNames],
+                action = "reject"
+            });
+        }
+        if (block.DomainSuffixes.Length > 0)
+        {
+            _coreConfig.route.rules.Add(new()
+            {
+                inbound = ["tun"],
+                domain_suffix = [.. block.DomainSuffixes],
+                action = "reject"
+            });
         }
     }
 

@@ -82,6 +82,8 @@
     <sys:String x:Key="Str_ModeTunTooltip">تونل سیستم</sys:String>
     <sys:String x:Key="Str_ModeProxyTooltip">پروکسی سیستم</sys:String>
     <sys:String x:Key="Str_KillSwitchTooltip">در صورت قطع ناگهانی هسته TUN، تمام ترافیک مستقیم (از جمله سایت‌های داخلی) تا قطع دستی مسدود می‌ماند.</sys:String>
+    <sys:String x:Key="Str_GameShieldHome">توقف دانلود پس‌زمینه</sys:String>
+    <sys:String x:Key="Str_GameShieldTooltip">مسدودسازی کامل دانلودها و آپدیت‌های پس‌زمینهٔ ویندوز (Windows Update، Delivery Optimization، BITS، تله‌متری، OneDrive و آپدیت خودکار مرورگرها و آفیس) تا زمان قطع اتصال بازی.</sys:String>
     <sys:String x:Key="Str_SplitTunnelLabel">تونل برنامه‌ها</sys:String>
     <sys:String x:Key="Str_SplitTunnelTooltip">انتخاب برنامه‌ها یا بازی‌هایی که از تونل عبور کنند یا از آن استثنا شوند.</sys:String>
     <sys:String x:Key="Str_SplitTunnelBadgeTooltip">مدیریت فهرست برنامه‌ها و حالت تونل اختصاصی</sys:String>
@@ -181,8 +183,8 @@
     <sys:String x:Key="Str_GameMtuDesc">مقایسهٔ ۱۲۸۰، ۱۳۶۰ و ۱۴۰۸ بر اساس تأخیر و پایداری پاسخ‌ها</sys:String>
     <sys:String x:Key="Str_GameRememberTitle">حافظهٔ کیفیت شبکه</sys:String>
     <sys:String x:Key="Str_GameRememberDesc">استفاده از بهترین نتیجهٔ این سرور و شبکه تا هفت روز</sys:String>
-    <sys:String x:Key="Str_GameLimitTitle">محدودسازی دانلود پس‌زمینهٔ ویندوز</sys:String>
-    <sys:String x:Key="Str_GameLimitDesc">درخواست سقف ۶۴ کیلوبایت بر ثانیه برای هر یک از BITS و Delivery Optimization تا قطع اتصال؛ اعمال آن به ویندوز بستگی دارد.</sys:String>
+    <sys:String x:Key="Str_GameLimitTitle">توقف دانلودها و سرویس‌های پس‌زمینهٔ ویندوز</sys:String>
+    <sys:String x:Key="Str_GameLimitDesc">مسدودسازی کامل ترافیک Windows Update، تله‌متری، OneDrive و آپدیت خودکار مرورگرها و آفیس (در هسته و فایروال موقت WFP) به همراه قفل کردن BITS و Delivery Optimization تا پایان بازی.</sys:String>
     <sys:String x:Key="Str_GameSplitTitle">تونل اختصاصی بازی‌ها و برنامه‌ها</sys:String>
     <sys:String x:Key="Str_GameSplitDesc">از صفحهٔ اصلی یا دکمهٔ روبه‌رو می‌توانید مشخص کنید فقط بازی/برنامه‌های انتخابی از تونل عبور کنند یا از تونل استثنا شوند.</sys:String>
     <sys:String x:Key="Str_GameSplitBtn">انتخاب برنامه‌ها و بازی‌ها</sys:String>

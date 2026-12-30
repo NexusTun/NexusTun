@@ -9,9 +9,17 @@ public sealed record SplitTunnelSpec(
     public bool HasEntries => ProcessNames.Length > 0 || ProcessPaths.Length > 0 || ProcessPathRegexes.Length > 0;
 }
 
+public sealed record BackgroundBlockSpec(
+    string[] ProcessNames,
+    string[] DomainSuffixes)
+{
+    public bool HasEntries => ProcessNames.Length > 0 || DomainSuffixes.Length > 0;
+}
+
 public record CoreConfigContext
 {
     public SplitTunnelSpec? SplitTunnel { get; set; }
+    public BackgroundBlockSpec? BackgroundBlock { get; set; }
     public required ProfileItem Node { get; init; }
     public required ECoreType RunCoreType { get; init; }
     public RoutingItem? RoutingItem { get; init; }

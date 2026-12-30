@@ -572,6 +572,19 @@
                                                 <TextBlock Grid.Column="1" Text="Kill Switch" Margin="8,0,0,0" VerticalAlignment="Center" FontSize="11.2" />
                                             </Grid>
                                         </Border>
+                                        <Border x:Name="GamingLimitPanel" Visibility="Collapsed" Margin="0,0,0,6"
+                                                Background="#100C20" BorderBrush="#261F42" BorderThickness="1" CornerRadius="10" Padding="10,5"
+                                                ToolTip="{DynamicResource Str_GameShieldTooltip}">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <CheckBox x:Name="HomeGameLimitToggle" Grid.Column="0" Style="{StaticResource NexusTunToggleSwitch}"
+                                                          VerticalAlignment="Center" Click="HomeGameLimit_Click" AutomationProperties.Name="{DynamicResource Str_GameShieldHome}" />
+                                                <TextBlock Grid.Column="1" Text="{DynamicResource Str_GameShieldHome}" Margin="8,0,0,0" VerticalAlignment="Center" FontSize="11.2" TextTrimming="CharacterEllipsis" />
+                                            </Grid>
+                                        </Border>
                                         <Border x:Name="SplitTunnelPanel"
                                                 Background="#100C20" BorderBrush="#261F42" BorderThickness="1" CornerRadius="10" Padding="10,5"
                                                 Cursor="Hand" MouseLeftButtonUp="SplitTunnelPanel_Click"
@@ -1289,7 +1302,7 @@
                                                 </StackPanel>
                                             </DockPanel>
                                             <DockPanel Margin="0,7">
-                                                <CheckBox DockPanel.Dock="Left" x:Name="GameLimit" Style="{StaticResource NexusTunToggleSwitch}" VerticalAlignment="Center" Margin="12,0"/>
+                                                <CheckBox DockPanel.Dock="Left" x:Name="GameLimit" Style="{StaticResource NexusTunToggleSwitch}" VerticalAlignment="Center" Margin="12,0" Click="SettingsGameLimit_Click"/>
                                                 <StackPanel>
                                                     <TextBlock Text="{DynamicResource Str_GameLimitTitle}" FontWeight="Bold"/>
                                                     <TextBlock Text="{DynamicResource Str_GameLimitDesc}" FontSize="12" TextWrapping="Wrap" Foreground="#BAAED2"/>

@@ -9,7 +9,7 @@ namespace NexusTun.Core;
 
 public sealed partial class NexusTunConnectionService
 {
-    private readonly GamingBandwidth _bandwidth = new(Registry.LocalMachine, "SOFTWARE");
+    private readonly GamingBandwidth _bandwidth = new(Registry.LocalMachine, "SOFTWARE", enableKernelShield: true);
     public GamingProfile? ActiveGamingProfile { get; private set; }
     public bool SplitGaming => IsSplitTunnelActive;
     private static bool GameCoresRunning(GamingProfile profile) =>
@@ -48,6 +48,7 @@ public sealed partial class NexusTunConnectionService
         config.SystemProxyItem.SysProxyType = ESysProxyType.ForcedClear;
         var measured = new List<(GamingProfile Profile, double Cost, int Ping)>();
         GamingProfile? running = null;
+        var bgBlock = options.LimitWindows ? GamingBandwidth.BuildCoreSpec() : null;
         async Task<int> Start(GamingProfile profile, bool calibrating = false)
         {
             running = null;
@@ -60,7 +61,7 @@ public sealed partial class NexusTunConnectionService
             // Include our probe only during calibration so it crosses the TUN with the candidate MTU.
             var spec = effectiveSplit?.ToCoreSpec(
                 isIncludeSplit && calibrating ? Environment.ProcessPath : null);
-            var result = await StartCoreInternalAsync(config, node, false, spec);
+            var result = await StartCoreInternalAsync(config, node, false, spec, bgBlock);
             if (!result.Ok) { AppendLog($"Gaming {profile.Label}: {result.Error}"); return -1; }
             if (!GameCoresRunning(profile)) return -1;
             var up = await WaitForTunInterfaceAndProcessesAsync(true, 5000, ct);
