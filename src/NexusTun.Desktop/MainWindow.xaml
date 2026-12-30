@@ -573,16 +573,37 @@
                                             </Grid>
                                         </Border>
                                         <Border x:Name="GamingLimitPanel" Visibility="Collapsed" Margin="0,0,0,6"
-                                                Background="#100C20" BorderBrush="#261F42" BorderThickness="1" CornerRadius="10" Padding="10,5"
-                                                ToolTip="{DynamicResource Str_GameShieldTooltip}">
+                                                Background="#100C20" BorderBrush="#261F42" BorderThickness="1" CornerRadius="10" Padding="10,5">
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="Auto" />
                                                     <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
                                                 </Grid.ColumnDefinitions>
                                                 <CheckBox x:Name="HomeGameLimitToggle" Grid.Column="0" Style="{StaticResource NexusTunToggleSwitch}"
                                                           VerticalAlignment="Center" Click="HomeGameLimit_Click" AutomationProperties.Name="{DynamicResource Str_GameShieldHome}" />
-                                                <TextBlock Grid.Column="1" Text="{DynamicResource Str_GameShieldHome}" Margin="8,0,0,0" VerticalAlignment="Center" FontSize="11.2" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Grid.Column="1" Text="{DynamicResource Str_GameShieldHome}" Margin="8,0,6,0" VerticalAlignment="Center" FontSize="11.2" TextTrimming="CharacterEllipsis" />
+                                                <Border Grid.Column="2" Width="18" Height="18" CornerRadius="9"
+                                                        Background="#241B42" BorderBrush="#6549B8" BorderThickness="1"
+                                                        VerticalAlignment="Center" Cursor="Help"
+                                                        ToolTipService.InitialShowDelay="60"
+                                                        ToolTipService.ShowDuration="20000"
+                                                        ToolTipService.Placement="Bottom">
+                                                    <Border.ToolTip>
+                                                        <ToolTip Background="Transparent" BorderThickness="0" Padding="0" HasDropShadow="True"
+                                                                 FlowDirection="{DynamicResource AppFlowDirection}"
+                                                                 FontFamily="{StaticResource VazirmatnFont}">
+                                                            <Border Background="#18122E" BorderBrush="#6D4AFF" BorderThickness="1"
+                                                                    CornerRadius="10" Padding="11,8" MaxWidth="275">
+                                                                <TextBlock Text="{DynamicResource Str_GameShieldTooltip}"
+                                                                           Foreground="#EDE9FE" FontSize="11.5" LineHeight="18"
+                                                                           TextWrapping="Wrap" />
+                                                            </Border>
+                                                        </ToolTip>
+                                                    </Border.ToolTip>
+                                                    <TextBlock Text="?" FlowDirection="LeftToRight" FontSize="10.5" FontWeight="Bold"
+                                                               Foreground="#D8B4FE" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-0.5,0,0" />
+                                                </Border>
                                             </Grid>
                                         </Border>
                                         <Border x:Name="SplitTunnelPanel"
