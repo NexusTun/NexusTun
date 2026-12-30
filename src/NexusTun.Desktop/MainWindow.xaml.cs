@@ -1615,7 +1615,7 @@ public partial class MainWindow : Window
 
     private async void OpenUpdateRelease_Click(object sender, RoutedEventArgs e)
     {
-        var current = typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "0.4.1";
+        var current = typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "0.5.0";
         var updateInfo = _latestUpdateResult ?? new UpdateCheckResult(
             HasUpdate: true,
             CurrentVersion: current,
