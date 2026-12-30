@@ -97,6 +97,9 @@ The clean dark interface adapts to your window size (available in both **English
 ## Servers and subscriptions
 
 - Manage multiple subscriptions and individual configurations in one searchable, grouped server list.
+- Hover over a server and click the pin above its ping to keep it at the top.
+- In the add dialog, choose **QR from screenshot** or press Ctrl+V in the link box to paste an image. Decoding runs locally. Review the link before adding it.
+- When the provider supplies usage and expiry information, warnings appear at 10% remaining, data exhaustion, three days and 24 hours before expiry, and expiration. Usage reflects the latest subscription report.
 - Refresh subscriptions on a schedule and filter out informational entries that aren't usable servers.
 - Check traffic allowance and expiration when supplied by the provider.
 - Get notified when a new NexusTun release is published on GitHub.

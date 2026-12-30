@@ -103,7 +103,7 @@ public partial class MainWindow : Window
         };
 
         _serversCollectionView = CollectionViewSource.GetDefaultView(_filteredServers);
-        _serversCollectionView.GroupDescriptions.Add(new PropertyGroupDescription(nameof(ServerItemVm.GroupName)));
+        _serversCollectionView.GroupDescriptions.Add(new PropertyGroupDescription(nameof(ServerItemVm.Section)));
         ServerListControl.ItemsSource = _serversCollectionView;
         ServerGroupTabsControl.ItemsSource = _groupTabs;
         SubscriptionListControl.ItemsSource = _subscriptions;
@@ -119,6 +119,7 @@ public partial class MainWindow : Window
         _subAutoUpdateTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(1) };
         _subAutoUpdateTimer.Tick += (_, _) =>
         {
+            CheckQuotaAlerts();
             if (!UpdateCoordinator.CheckingHealth && !UpdateCoordinator.CheckingRollback && _autoUpdateTask.IsCompleted)
                 _autoUpdateTask = RunAutoSubscriptionUpdateAsync();
         };
@@ -216,6 +217,8 @@ public partial class MainWindow : Window
                 await RestoreUpdateConnectionAsync(request);
             }
         }
+        _activityReady = true;
+        CheckQuotaAlerts();
         if (UpdateCoordinator.HasRelocatedBackup)
             ShowHomeNotice(Loc.T("پوشهٔ برنامه جابه‌جا شده است. پشتیبان قبلی بدون تغییر باقی ماند.",
                 "Portable folder moved. The previous backup was left untouched."));
@@ -478,7 +481,7 @@ public partial class MainWindow : Window
                     TotalGb = q?.TotalGb ?? 0,
                     RemainingGb = q?.RemainingGb ?? 0,
                     UsedPercent = q?.UsedPercent ?? 0,
-                    RemainingDays = q?.RemainingDays,
+                    Quota = q,
                     HasValidQuota = q is { TotalBytes: > 0 },
                     IsActive = false
                 });
@@ -533,6 +536,7 @@ public partial class MainWindow : Window
 
             // Sync active quota subscription (auto-follows selected server's subscription)
             SyncQuotaToActiveContext();
+            CheckQuotaAlerts();
 
             RefreshBoundUi();
         }
@@ -550,6 +554,7 @@ public partial class MainWindow : Window
     private async Task LoadAllServersAsync(string? preferSelectServerId = null)
     {
         var nodes = await _subService.GetServersAsync(null);
+        _activity.Reconcile(nodes.Select(ServerKey.From));
         var prevSelectedId = preferSelectServerId ?? _selectedServer?.Id ?? ConfigState.Instance.Current.IndexId;
         var prevSelectedName = _selectedServer?.DisplayName;
         var prevSubId = _selectedServer?.SubId;
@@ -564,6 +569,7 @@ public partial class MainWindow : Window
         {
             var vm = new ServerItemVm
             {
+                ActivityKey = ServerKey.From(n),
                 Id = n.IndexId,
                 SubId = n.SubId,
                 GroupName = n.GroupName,
@@ -707,6 +713,8 @@ public partial class MainWindow : Window
 
     private void UpdateQuotaDisplay(SubscriptionItemVm? sub, bool isManualConfig = false)
     {
+        HomeSubStatusBadge.ToolTip = DashSubStatusBadge.ToolTip = sub?.Warning.Active == true ? sub.WarningText : null;
+        HomeSubStatusBadgeText.Foreground = BrushFromHex(sub?.Warning.Active == true ? "#FFCA62" : "#E2D2F6");
         if (sub is null)
         {
             EmojiTextHelper.SetRichText(DashAccountName, isManualConfig ? Loc.T("تک کانفیگ دستی", "Manual Config") : Loc.T("بدون اشتراک", "No Subscription"));
@@ -736,6 +744,17 @@ public partial class MainWindow : Window
             _ => Loc.T("فعال", "Active")
         };
         var badgeColor = sub.RemainingDays is > 0 ? "#2210B981" : "#38BE8738";
+        if (sub.Warning.Active)
+        {
+            badgeColor = "#48DA7510";
+            HomeSubStatusBadgeText.Text = sub.Warning switch
+            {
+                { Expiry: 3 } => Loc.T("منقضی", "Expired"),
+                { Traffic: 2 } => Loc.T("اتمام حجم", "No data left"),
+                { Expiry: > 0 } => Loc.T("نزدیک انقضا", "Expires soon"),
+                _ => Loc.T("حجم کم", "Low data")
+            };
+        }
         HomeSubStatusBadge.Background = BrushFromHex(badgeColor);
         DashSubStatusBadge.Background = BrushFromHex(badgeColor);
         EmojiTextHelper.SetRichText(DashAccountName, sub.Name);
@@ -1293,8 +1312,9 @@ public partial class MainWindow : Window
     {
         var q = ServerSearchBox.Text.Trim();
         _filteredServers.Clear();
-        foreach (var s in _allServers)
+        foreach (var s in _allServers.OrderByDescending(s => _activity.Pinned(s.ActivityKey)))
         {
+            s.Pinned = _activity.Pinned(s.ActivityKey);
             var matchesGroup = _selectedGroupFilterId == NexusTunSubscriptionService.AllGroupId
                 || (_selectedGroupFilterId == NexusTunSubscriptionService.ManualGroupId && s.IsManual)
                 || (!s.IsManual && s.SubId == _selectedGroupFilterId);

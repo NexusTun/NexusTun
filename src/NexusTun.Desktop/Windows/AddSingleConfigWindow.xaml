@@ -2,14 +2,14 @@
         x:Class="NexusTun.Desktop.Windows.AddSingleConfigWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Width="520"
+        Width="572"
         SizeToContent="Height"
         WindowStyle="None"
         AllowsTransparency="True"
         Background="Transparent"
         ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner"
-        FlowDirection="{DynamicResource AppFlowDirection}"
+        FlowDirection="{DynamicResource AddDialogDirection}"
         FontFamily="{StaticResource VazirmatnFont}"
         Foreground="{StaticResource TextPrimaryBrush}">
 
@@ -18,70 +18,68 @@
             <DropShadowEffect Color="#000000" BlurRadius="24" ShadowDepth="6" Opacity="0.7" />
         </Border.Effect>
         <StackPanel>
-            <!-- Header -->
-            <Border FlowDirection="LeftToRight" Background="#211735" BorderBrush="#443159" BorderThickness="0,0,0,1" CornerRadius="19,19,0,0" Padding="18,13">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="{DynamicResource Str_AddDlgTitle}" FontSize="15" FontWeight="Bold" FlowDirection="{DynamicResource AppFlowDirection}" HorizontalAlignment="Left" VerticalAlignment="Center" />
-                    <Button Grid.Column="1" Style="{StaticResource CloseWindowButton}" Width="28" Height="26" Click="Cancel_Click">
-                        <Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconClose}" Width="12" Height="12" />
+            <Border Background="#241938" BorderBrush="#443159" BorderThickness="0,0,0,1" CornerRadius="19,19,0,0" Padding="24,18">
+                <DockPanel>
+                    <Border Background="#532CA1" CornerRadius="13" Width="44" Height="44">
+                        <Path Style="{StaticResource VioletIcon}" Width="22" Height="22" StrokeThickness="2"
+                              Data="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7L12 5 M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7L12 19" />
+                    </Border>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource CloseWindowButton}" Width="30" Height="30" Click="Cancel_Click">
+                        <Path Style="{StaticResource VioletIcon}" Data="{StaticResource IconClose}" Width="13" Height="13" />
                     </Button>
-                </Grid>
+                    <StackPanel Margin="14,0">
+                        <TextBlock Text="{DynamicResource Str_AddDlgTitle}" FontSize="18" FontWeight="Bold" />
+                        <TextBlock Text="{DynamicResource Str_AddDlgDesc}" Foreground="#B9AECF" FontSize="13" TextWrapping="Wrap" />
+                    </StackPanel>
+                </DockPanel>
             </Border>
-
-            <!-- Body -->
-            <StackPanel Margin="24,20">
-                <TextBlock Text="{DynamicResource Str_AddDlgDesc}"
-                           FontSize="12"
-                           Foreground="{StaticResource TextMutedBrush}"
-                           TextWrapping="Wrap"
-                           LineHeight="18"
-                           Margin="0,0,0,12" />
-
-                <TextBlock Text="{DynamicResource Str_AddDlgNameLabel}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" TextWrapping="Wrap" />
-                <TextBox x:Name="CustomNameBox"
-                         Style="{StaticResource NexusTunInputBox}"
-                         Tag="{DynamicResource Str_AddDlgNameHint}"
-                         Height="36"
-                         Margin="0,0,0,12" />
-
-                <Grid Margin="0,0,0,5">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="{DynamicResource Str_AddDlgLinkLabel}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
-                    <Button Grid.Column="1" Style="{StaticResource DarkPillButton}" Padding="10,3" Content="{DynamicResource Str_PasteClipboard}" FontSize="12" Click="PasteClipboard_Click" />
+            <StackPanel Margin="26,22">
+                <UniformGrid Rows="1" Margin="-5,0,-5,18">
+                    <Button x:Name="PasteButton" Style="{StaticResource DarkPillButton}" Background="#30204E" BorderBrush="#6945A0"
+                            Margin="5,0" Height="48" Padding="4" Click="PasteClipboard_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource VioletIcon}" Data="M9 5H4V22H20V5H15 M9 3H15V7H9Z M8 12H16 M8 16H14" />
+                            <TextBlock Text="{DynamicResource Str_PasteClipboard}" Margin="9,0" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <Border CornerRadius="5" Background="#201536" BorderBrush="#594177" BorderThickness="1" Padding="6,2">
+                                <TextBlock Text="Ctrl + V" FontFamily="Segoe UI" FlowDirection="LeftToRight" FontSize="11" />
+                            </Border>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="QrButton" Style="{StaticResource DarkPillButton}" Margin="5,0" Height="48" Click="QrFile_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource VioletIcon}" Data="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h3v3h4v4h-3 M14 18v3 M21 14h.1 M6.5 6.5h.1 M17.5 6.5h.1 M6.5 17.5h.1" />
+                            <TextBlock Text="{DynamicResource Str_ReadQr}" Margin="9,0" FontWeight="SemiBold" />
+                        </StackPanel>
+                    </Button>
+                </UniformGrid>
+                <TextBlock Text="{DynamicResource Str_AddDlgLinkLabel}" FontWeight="SemiBold" FontSize="14" />
+                <TextBlock Text="{DynamicResource Str_AddDlgSubscriptionHelp}" Foreground="#B9AECF" FontSize="12.5"
+                           Margin="0,3,0,9" TextWrapping="Wrap" />
+                <TextBox x:Name="ConfigUriBox" Style="{StaticResource NexusTunInputBox}" Tag="{DynamicResource Str_AddDlgLinkHint}"
+                         AutomationProperties.Name="{DynamicResource Str_AddDlgLinkLabel}"
+                         FlowDirection="LeftToRight" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                         FontFamily="Segoe UI" FontSize="14" Padding="14,10" Height="94" CaretBrush="#B691FF" />
+                <DockPanel Margin="0,9,0,17">
+                    <Path Style="{StaticResource VioletIcon}" Width="13" Height="13" Data="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" />
+                    <TextBlock Text="{DynamicResource Str_AddDlgConfigHelp}" Margin="7,0" FontSize="12" TextWrapping="Wrap" Foreground="#B9AECF" />
+                </DockPanel>
+                <TextBlock Text="{DynamicResource Str_AddDlgNameLabel}" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,7" />
+                <Grid>
+                    <TextBox x:Name="CustomNameBox" Style="{StaticResource NexusTunInputBox}" Height="44" Padding="39,0,12,0"
+                             AutomationProperties.Name="{DynamicResource Str_AddDlgNameLabel}" Tag="{DynamicResource Str_AddDlgNameHint}" />
+                    <Path Style="{StaticResource VioletIcon}" HorizontalAlignment="Left" Margin="14,0" Stroke="#9588AF"
+                          IsHitTestVisible="False" Data="M3 3h9l9 9a2 2 0 0 1 0 3l-6 6a2 2 0 0 1-3 0L3 12z M8 8h.1" />
                 </Grid>
-
-                <TextBox x:Name="ConfigUriBox"
-                         Style="{StaticResource NexusTunInputBox}"
-                         Tag="{DynamicResource Str_AddDlgLinkHint}"
-                         FlowDirection="LeftToRight"
-                         AcceptsReturn="True"
-                         TextWrapping="Wrap"
-                         VerticalScrollBarVisibility="Auto"
-                         VerticalContentAlignment="Top"
-                         Padding="10,8"
-                         Height="110" />
-
-                <TextBlock x:Name="ErrorText"
-                           FontSize="11.5"
-                           Foreground="{StaticResource DangerRedBrush}"
-                           TextWrapping="Wrap"
-                           Margin="0,8,0,0"
-                           Visibility="Collapsed" />
+                <TextBlock x:Name="ErrorText" FontSize="12" Foreground="{StaticResource DangerRedBrush}"
+                           TextWrapping="Wrap" Margin="0,8,0,0" Visibility="Collapsed" />
             </StackPanel>
-
-            <!-- Footer -->
-            <Border Background="#171126" BorderBrush="#382A50" BorderThickness="0,1,0,0" CornerRadius="0,0,19,19" Padding="20,15">
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
-                    <Button Style="{StaticResource PurplePillButton}" Padding="18,7" Content="{DynamicResource Str_Add}" Click="Confirm_Click" />
-                    <Button Style="{StaticResource DarkPillButton}" Padding="16,7" Margin="8,0,0,0" Content="{DynamicResource Str_Cancel}" Click="Cancel_Click" />
-                </StackPanel>
+            <Border Background="#1A142A" BorderBrush="#382A50" BorderThickness="0,1,0,0" CornerRadius="0,0,19,19" Padding="26,16">
+                <DockPanel>
+                    <Button x:Name="ConfirmButton" Style="{StaticResource PurplePillButton}" Width="144" Height="42"
+                            FontSize="15" Content="{DynamicResource Str_Add}" Click="Confirm_Click" />
+                    <Button Style="{StaticResource DarkPillButton}" Width="86" Height="42" Margin="10,0" Content="{DynamicResource Str_Cancel}" Click="Cancel_Click" />
+                    <TextBlock Text="NexusTun" HorizontalAlignment="Right" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#9788B3" />
+                </DockPanel>
             </Border>
         </StackPanel>
     </Border>

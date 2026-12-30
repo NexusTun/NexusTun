@@ -357,6 +357,7 @@ public partial class MainWindow
         RefreshCoreDiagnosticsText();
 
         foreach (var s in _allServers) s.RefreshLocalizedProperties();
+        ApplyServerFilter();
         foreach (var sub in _subscriptions) sub.RefreshLocalizedProperties();
 
         var allTab = _groupTabs.FirstOrDefault(t => t.IsAll);

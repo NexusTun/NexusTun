@@ -19,27 +19,20 @@ public sealed record SubscriptionQuotaInfo(
     string? ProfileTitle,
     DateTime UpdatedAtUtc)
 {
-    public double UsedGb => Math.Round((UploadBytes + DownloadBytes) / (1024.0 * 1024.0 * 1024.0), 2);
+    public double UsedGb => Math.Round(((double)UploadBytes + DownloadBytes) / (1024.0 * 1024.0 * 1024.0), 2);
     public double TotalGb => TotalBytes > 0 ? Math.Round(TotalBytes / (1024.0 * 1024.0 * 1024.0), 2) : 0;
-    public double RemainingGb => TotalBytes > 0 ? Math.Max(0, Math.Round((TotalBytes - UploadBytes - DownloadBytes) / (1024.0 * 1024.0 * 1024.0), 2)) : 0;
-    public double UsedPercent => TotalBytes > 0 ? Math.Clamp(((UploadBytes + DownloadBytes) * 100.0) / TotalBytes, 0, 100) : 0;
+    public double RemainingGb => TotalBytes > 0 ? Math.Max(0, Math.Round(((double)TotalBytes - UploadBytes - DownloadBytes) / (1024.0 * 1024.0 * 1024.0), 2)) : 0;
+    public double UsedPercent => TotalBytes > 0 ? Math.Clamp((((double)UploadBytes + DownloadBytes) * 100.0) / TotalBytes, 0, 100) : 0;
 
-    public int? RemainingDays
+    public int? RemainingDays => DaysAt(DateTimeOffset.UtcNow);
+
+    internal int? DaysAt(DateTimeOffset now)
     {
-        get
-        {
-            if (ExpireUnixSeconds is null or <= 0)
-            {
-                return null;
-            }
-            var value = ExpireUnixSeconds.Value;
-            if (value > DateTimeOffset.MaxValue.ToUnixTimeMilliseconds()) return null;
-            var exp = value > DateTimeOffset.MaxValue.ToUnixTimeSeconds()
-                ? DateTimeOffset.FromUnixTimeMilliseconds(value)
-                : DateTimeOffset.FromUnixTimeSeconds(value);
-            var days = (int)Math.Ceiling((exp - DateTimeOffset.UtcNow).TotalDays);
-            return Math.Max(0, days);
-        }
+        if (ExpireUnixSeconds is not long value || value <= 0 || value > DateTimeOffset.MaxValue.ToUnixTimeMilliseconds()) return null;
+        var exp = value > DateTimeOffset.MaxValue.ToUnixTimeSeconds()
+            ? DateTimeOffset.FromUnixTimeMilliseconds(value)
+            : DateTimeOffset.FromUnixTimeSeconds(value);
+        return Math.Max(0, (int)Math.Ceiling((exp - now).TotalDays));
     }
 }
 
@@ -489,7 +482,7 @@ public sealed class NexusTunSubscriptionService
                 "Invalid subscription URL. It must start with https:// or http://."));
         }
 
-        var urlChanged = !string.Equals(sub.Url?.Trim(), cleanUrl, StringComparison.OrdinalIgnoreCase);
+        var urlChanged = !string.Equals(sub.Url?.Trim(), cleanUrl, StringComparison.Ordinal);
         var wantAutoTitle = string.IsNullOrWhiteSpace(newName);
 
         if (wantAutoTitle)
@@ -511,6 +504,12 @@ public sealed class NexusTunSubscriptionService
 
         sub.Url = cleanUrl;
         await SQLiteHelper.Instance.UpdateAsync(sub);
+        if (urlChanged)
+        {
+            // A replacement plan may provide no quota headers at all.
+            var cache = LoadQuotaCache();
+            if (cache.Remove(sub.Id)) SaveQuotaCache(cache);
+        }
 
         if (urlChanged || (wantAutoTitle && string.Equals(sub.Remarks, uri.Host, StringComparison.OrdinalIgnoreCase)))
         {

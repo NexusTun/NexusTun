@@ -30,6 +30,12 @@ public sealed class ServerItemVm : INotifyPropertyChanged
     public required string Id { get; init; }
     public string SubId { get; init; } = string.Empty;
     public string GroupName { get; init; } = string.Empty;
+    public ServerKey ActivityKey { get; init; }
+    public bool Pinned { get; set; }
+    public string Section => Pinned ? Loc.T("سنجاق‌شده‌ها", "Pinned") : GroupName;
+    public string ActivityCaption => Pinned ? GroupName : "";
+    public Visibility CaptionVisibility => Pinned ? Visibility.Visible : Visibility.Collapsed;
+    public string PinAction => Pinned ? Loc.T("برداشتن سنجاق", "Unpin server") : Loc.T("سنجاق کردن", "Pin server");
     public bool IsManual { get; init; }
     public required string DisplayName { get; init; }
     public required string CountryCode { get; init; }
@@ -130,7 +136,11 @@ public sealed class SubscriptionItemVm : INotifyPropertyChanged
     public double TotalGb { get; set; }
     public double RemainingGb { get; set; }
     public double UsedPercent { get; set; }
-    public int? RemainingDays { get; set; }
+    public SubscriptionQuotaInfo? Quota { get; init; }
+    public int? RemainingDays => Quota?.RemainingDays;
+    public QuotaWarning Warning => QuotaWarning.Evaluate(Quota, DateTimeOffset.UtcNow);
+    public string WarningText => Warning.Message;
+    public Visibility WarningVisibility => Warning.Active ? Visibility.Visible : Visibility.Collapsed;
     public bool HasValidQuota { get; set; }
     public double RemainingPercent => Math.Clamp(100 - UsedPercent, 0, 100);
 
@@ -145,7 +155,12 @@ public sealed class SubscriptionItemVm : INotifyPropertyChanged
             ? Loc.T($"  •  {RemainingDays} روز", $"  •  {RemainingDays} days")
             : RemainingDays == 0 ? Loc.T("  •  منقضی شده", "  •  Expired") : "");
 
-    public void RefreshLocalizedProperties() => OnPropertyChanged(nameof(MetaSummary));
+    public void RefreshLocalizedProperties()
+    {
+        OnPropertyChanged(nameof(MetaSummary));
+        OnPropertyChanged(nameof(WarningText));
+        OnPropertyChanged(nameof(WarningVisibility));
+    }
 
     public string QuotaLabel => $"{RemainingGb:0.#} / {TotalGb:0.#} GB";
 

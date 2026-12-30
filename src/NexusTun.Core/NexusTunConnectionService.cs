@@ -37,7 +37,6 @@ public sealed partial class NexusTunConnectionService
     private readonly Queue<string> _recentLogs = new();
     private readonly object _logLock = new();
     private readonly SemaphoreSlim _transition = new(1, 1);
-    private readonly TunAdapterTracker _tunAdapters = new();
     private bool _coreInitialized;
     private TunKillSwitch? _killSwitch;
     private bool _protectedTunHasPreCore;
@@ -102,9 +101,10 @@ public sealed partial class NexusTunConnectionService
             ConnectionAttemptResult result;
             try
             {
-                var activeSplit = wantTunMode && splitTunnel is { IsActive: true }
-                    ? splitTunnel with { Apps = splitTunnel.Entries.ToArray() } : null;
+                var activeSplit = wantTunMode && splitTunnel is { IsActive: true } ? splitTunnel : null;
                 var restoring = restore != null;
+                if (restoring && activeSplit != null)
+                    activeSplit = activeSplit with { Apps = activeSplit.Entries.ToArray() };
                 if (restore != null && (gaming?.GamesOnly == true || !ConnectionProtection.Matches(
                     restore, serverIndexId, wantTunMode, gaming != null, useTunKillSwitch, activeSplit)))
                     return new(false, false, false, -1, ActiveLocalPort, AppLanguage.T(
@@ -243,7 +243,7 @@ public sealed partial class NexusTunConnectionService
 
                     TunAutoPilot.ApplyProfileToConfig(config, useTunKillSwitch ? profile with { AutoRoute = true, StrictRoute = true } : profile);
                     config.SystemProxyItem.SysProxyType = ESysProxyType.ForcedClear;
-                    if (ReferenceEquals(config, ConfigState.Instance.Current)) await ConfigTextHandler.SaveConfig();
+                    if (!restoring && !useTunKillSwitch && splitSpec == null) await ConfigTextHandler.SaveConfig();
 
                     var started = await StartCoreInternalAsync(config, node, enableSysProxy: false, splitTunnel: splitSpec);
                     if (!started.Ok)
@@ -263,7 +263,7 @@ public sealed partial class NexusTunConnectionService
 
                     if (_killSwitch != null)
                     {
-                        var adapter = _tunAdapters.Find();
+                        var adapter = NexusTunTelemetryService.FindActiveTunInterface();
                         if (adapter is null)
                         {
                             await CoreManager.Instance.CoreStop();
@@ -319,7 +319,7 @@ public sealed partial class NexusTunConnectionService
                 onProgress?.Invoke(AppLanguage.T(
                     "TUN فعال نشد — در حال سوییچ خودکار به حالت Proxy...",
                     "TUN failed to start — falling back to System Proxy..."));
-                var proxyFallback = await ConnectProxyModeAsync(config, node, cleanPort, ct);
+                var proxyFallback = await ConnectProxyModeAsync(config, node, cleanPort, ct, restoring);
                 if (proxyFallback.Success)
                 {
                     return proxyFallback with
@@ -352,14 +352,14 @@ public sealed partial class NexusTunConnectionService
         onProgress?.Invoke(AppLanguage.T(
             $"در حال اتصال به {node.Remarks} (حالت Proxy)...",
             $"Connecting to {node.Remarks} (Proxy mode)..."));
-        return await ConnectProxyModeAsync(config, node, cleanPort, ct);
+        return await ConnectProxyModeAsync(config, node, cleanPort, ct, restoring);
     }
 
-    private async Task<ConnectionAttemptResult> ConnectProxyModeAsync(Config config, ProfileItem node, int localPort, CancellationToken ct, bool retryPortConflict = true)
+    private async Task<ConnectionAttemptResult> ConnectProxyModeAsync(Config config, ProfileItem node, int localPort, CancellationToken ct, bool restoring, bool retryPortConflict = true)
     {
         config.TunModeItem.EnableTun = false;
         config.SystemProxyItem.SysProxyType = ESysProxyType.ForcedChange;
-        if (ReferenceEquals(config, ConfigState.Instance.Current)) await ConfigTextHandler.SaveConfig();
+        if (!restoring) await ConfigTextHandler.SaveConfig();
 
         var started = await StartCoreInternalAsync(config, node, enableSysProxy: true);
         if (!started.Ok)
@@ -378,7 +378,7 @@ public sealed partial class NexusTunConnectionService
                 AppManager.Instance.RuntimeLocalPort = next;
                 ActiveLocalPort = next;
                 AppendLog($"Proxy port {localPort} became unavailable. Retrying on {next}.");
-                return await ConnectProxyModeAsync(config, node, next, ct, retryPortConflict: false);
+                return await ConnectProxyModeAsync(config, node, next, ct, restoring, retryPortConflict: false);
             }
             return new ConnectionAttemptResult(false, false, false, -1, localPort, AppLanguage.T(
                 "پروسس هسته بلافاصله پس از اجرا بسته شد (تنظیمات کانفیگ یا پورت را بررسی کنید).",
@@ -419,7 +419,6 @@ public sealed partial class NexusTunConnectionService
                     return (false, AppLanguage.T("تونل اختصاصی برنامه‌ها به هسته TUN در sing-box نیاز دارد.", "Per-app Split Tunneling requires the sing-box TUN core."));
                 tun.SplitTunnel = splitTunnel;
             }
-            if (!enableSysProxy) _tunAdapters.Begin();
             await CoreManager.Instance.LoadCore(allResult.MainResult.Context, allResult.PreSocksResult?.Context);
             WindowsProxyBackup.Save();
             if (!await SysProxyHandler.UpdateSysProxy(config, !enableSysProxy))
@@ -489,7 +488,7 @@ public sealed partial class NexusTunConnectionService
                 }
             }
 
-            var tunNic = _tunAdapters.Find();
+            var tunNic = NexusTunTelemetryService.FindActiveTunInterface();
             if (tunNic is not null)
             {
                 var hasIpv4 = tunNic.GetIPProperties().UnicastAddresses
@@ -620,12 +619,12 @@ public sealed partial class NexusTunConnectionService
         if (!await _transition.WaitAsync(TimeSpan.FromSeconds(30))) return false;
         try
         {
-            _tunAdapters.Find();
+            var adapters = TunAdapterTracker.CaptureForUpdate(IsTunActive);
             if (!await StopCoreAndRestoreAsync()) return false;
             await UpdateCoordinator.WaitForCoresAsync(AppContext.BaseDirectory);
             for (int attempt = 0; attempt < 60; attempt++)
             {
-                if (_tunAdapters.AllDown()) return true;
+                if (adapters.AllDown()) return true;
                 await Task.Delay(250);
             }
             return false;

@@ -383,16 +383,24 @@ public sealed partial class UpdateRecoveryTests
     [Test]
     public async Task UnknownTunWithoutIpv4BlocksUpdateButExistingAdaptersDoNot()
     {
-        var tracker = new TunAdapterTracker();
-        tracker.Begin(["other"]);
-        await Assert.That(tracker.Observe("OTHER", "singbox_tun")).IsFalse();
-        await Assert.That(tracker.Observe("lan", "Ethernet")).IsFalse();
-        await Assert.That(tracker.Observe("ours", "xray_tun")).IsTrue();
-        tracker.Begin(["other", "ours"]);
-        await Assert.That(tracker.Observe("next", "SINGBOX_TUN")).IsTrue();
-        await Assert.That(tracker.AllDown(["other", "ours"])).IsFalse();
-        await Assert.That(tracker.AllDown(["other"])).IsTrue();
-        await Assert.That(tracker.Observe("later", "singbox_tun")).IsFalse();
+        var tracker = new TunAdapterTracker(false, [("other", "singbox_tun")]);
+        await Assert.That(tracker.AllDown([("OTHER", "singbox_tun"), ("lan", "Ethernet")])).IsTrue();
+        await Assert.That(tracker.AllDown([("other", "singbox_tun"), ("ours", "xray_tun")])).IsFalse();
+        await Assert.That(tracker.AllDown([("other", "singbox_tun"), ("ours", "renamed")])).IsFalse();
+        await Assert.That(tracker.AllDown([("other", "singbox_tun")])).IsTrue();
+    }
+
+    [Test]
+    public async Task UpdateWaitsForAlreadyActiveTunnelAndLateAdaptersEvenWithReusedIds()
+    {
+        foreach (var name in new[] { "xray_tun", "SINGBOX_TUN" })
+        {
+            var tracker = new TunAdapterTracker(true, [("fixed", name), ("lan", "Ethernet")]);
+            await Assert.That(tracker.AllDown([("FIXED", name)])).IsFalse();
+            await Assert.That(tracker.AllDown([("fixed", "renamed")])).IsFalse();
+            await Assert.That(tracker.AllDown([("next", name)])).IsFalse();
+            await Assert.That(tracker.AllDown([("lan", "Ethernet")])).IsTrue();
+        }
     }
 
 
