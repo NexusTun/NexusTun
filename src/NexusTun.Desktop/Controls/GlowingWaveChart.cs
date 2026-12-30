@@ -159,7 +159,9 @@ public sealed class GlowingWaveChart : FrameworkElement
             var y = plot.Bottom - plot.Height * i / speedDivisions;
             dc.DrawLine(GridPen, new Point(plot.Left, y), new Point(plot.Right, y));
             var value = i * step * scale;
-            var text = i == speedDivisions ? $"{value:0.##} {unit}" : $"{value:0.##}";
+            var text = i == speedDivisions
+                ? string.Create(CultureInfo.InvariantCulture, $"{value:0.##} {unit}")
+                : string.Create(CultureInfo.InvariantCulture, $"{value:0.##}");
             var label = ChartText(text, AxisTextBrush);
             dc.DrawText(label, new Point(plot.Left - label.Width - 7, y - label.Height / 2));
         }
@@ -252,7 +254,7 @@ public sealed class GlowingWaveChart : FrameworkElement
     private string TimeLabel(double fraction)
     {
         var seconds = _timeRange.TotalSeconds * (1 - fraction);
-        return seconds < 0.05 ? "0 s" : $"−{seconds:0.#} s";
+        return seconds < 0.05 ? "0 s" : string.Create(CultureInfo.InvariantCulture, $"−{seconds:0.#} s");
     }
 
     private FormattedText ChartText(string text, Brush brush) =>
@@ -260,7 +262,9 @@ public sealed class GlowingWaveChart : FrameworkElement
             VisualTreeHelper.GetDpi(this).PixelsPerDip);
 
     internal static string FormatSpeed(double mbps) =>
-        mbps < 1 ? $"{mbps * 1000:0.#} kbps" : $"{mbps:0.##} Mbps";
+        mbps < 1
+            ? string.Create(CultureInfo.InvariantCulture, $"{mbps * 1000:0.#} kbps")
+            : string.Create(CultureInfo.InvariantCulture, $"{mbps:0.##} Mbps");
 
     private static void DrawSmoothWave(DrawingContext dc, List<double> values, Color color, double left, double top, double width, double height, double maxVal, double strokeWidth, byte fillAlpha)
     {

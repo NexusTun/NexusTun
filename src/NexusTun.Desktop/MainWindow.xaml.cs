@@ -1757,7 +1757,8 @@ public partial class MainWindow : Window
                 NexusTunDialogWindow.ShowInfo(this, title, Loc.T("پشتیبان تأییدشده‌ای در این مسیر نیست.", "No verified backups at this location."));
             foreach (var backup in backups)
             {
-                var details = $"{backup.Verified.LocalDateTime:g}   ·   {backup.Bytes / 1048576d:N1} MB   ·   {backup.Id[..8]}\n";
+                var sizeText = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{backup.Bytes / 1048576d:0.0} MB");
+                var details = $"{backup.Verified.LocalDateTime:g}   ·   {sizeText}   ·   {backup.Id[..8]}\n";
                 if (DateTimeOffset.UtcNow - backup.Verified < TimeSpan.FromHours(24))
                 {
                     NexusTunDialogWindow.ShowInfo(this, title, details + Loc.T("تا ۲۴ ساعت پس از تأیید بازیابی محفوظ است.",

@@ -252,8 +252,8 @@ public sealed partial class NexusTunConnectionService
                         continue;
                     }
 
-                    // Wait up to 3.5s for Wintun virtual adapter to appear & come UP
-                    var tunUp = await WaitForTunInterfaceAndProcessesAsync(expectSingboxPre: profile.EnableLegacyProtect, timeoutMs: 3500, ct);
+                    // Wait up to 5s for Wintun virtual adapter to appear & come UP
+                    var tunUp = await WaitForTunInterfaceAndProcessesAsync(expectSingboxPre: profile.EnableLegacyProtect, timeoutMs: 5000, ct);
                     if (!tunUp.Ok)
                     {
                         AppendLog($"[TunAutoPilot] {profile.Id} virtual adapter/process failed: {tunUp.Reason}");
@@ -499,7 +499,7 @@ public sealed partial class NexusTunConnectionService
                 }
             }
 
-            await Task.Delay(350, ct);
+            await Task.Delay(150, ct);
         }
 
         return (false, AppLanguage.T("کارت شبکه مجازی Wintun در ویندوز فعال نشد (Timeout).", "Wintun virtual network adapter did not come up (Timeout)."));
@@ -515,28 +515,35 @@ public sealed partial class NexusTunConnectionService
     private static bool IsOurSpecificBinProcessAlive(string processName, string expectedDirPrefix)
     {
         var normalizedPrefix = Path.GetFullPath(expectedDirPrefix).TrimEnd('\\') + "\\";
-        foreach (var p in Process.GetProcessesByName(processName))
+        var processes = Process.GetProcessesByName(processName);
+        try
         {
-            try
+            foreach (var p in processes)
             {
-                if (p.HasExited) continue;
-                var fullPath = p.MainModule?.FileName;
-                if (!string.IsNullOrEmpty(fullPath) &&
-                    fullPath.StartsWith(normalizedPrefix, StringComparison.OrdinalIgnoreCase))
+                try
                 {
-                    return true;
+                    if (p.HasExited) continue;
+                    var fullPath = p.MainModule?.FileName;
+                    if (!string.IsNullOrEmpty(fullPath) &&
+                        fullPath.StartsWith(normalizedPrefix, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return true;
+                    }
+                }
+                catch
+                {
+                    // Ignore processes belonging to other elevated contexts if inaccessible
                 }
             }
-            catch
-            {
-                // Ignore processes belonging to other elevated contexts if inaccessible
-            }
-            finally
+            return false;
+        }
+        finally
+        {
+            foreach (var p in processes)
             {
                 p.Dispose();
             }
         }
-        return false;
     }
 
     private static async Task<int> MeasureConnectionAsync(int? localPort, CancellationToken ct)

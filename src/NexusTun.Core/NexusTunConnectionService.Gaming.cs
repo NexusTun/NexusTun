@@ -63,8 +63,9 @@ public sealed partial class NexusTunConnectionService
             var result = await StartCoreInternalAsync(config, node, false, spec);
             if (!result.Ok) { AppendLog($"Gaming {profile.Label}: {result.Error}"); return -1; }
             if (!GameCoresRunning(profile)) return -1;
-            var up = await WaitForTunInterfaceAndProcessesAsync(true, 3500, ct);
+            var up = await WaitForTunInterfaceAndProcessesAsync(true, 5000, ct);
             if (!up.Ok) { AppendLog(up.Reason); return -1; }
+            FlushWindowsDnsCacheQuietly();
             var ping = await MeasureConnectionAsync(port, ct);
             if (ping > 0 && (!isIncludeSplit || calibrating)) ping = await MeasureConnectionAsync(null, ct);
             if (!GameCoresRunning(profile)) return -1;

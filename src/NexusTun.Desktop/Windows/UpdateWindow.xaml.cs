@@ -110,7 +110,7 @@ public partial class UpdateWindow : Window
             if (_update.GetManualPackage() == null) { OpenGitHub_Click(sender, e); return; }
             var picker = new Microsoft.Win32.SaveFileDialog
             {
-                FileName = $"NexusTun-Portable-{_update.LatestVersion}-win-x64.zip",
+                FileName = _update.GetManualPackage()?.AssetFileName ?? $"NexusTun-v{_update.LatestVersion}-Portable-win-x64.zip",
                 Filter = "ZIP (*.zip)|*.zip", DefaultExt = ".zip", OverwritePrompt = true
             };
             if (picker.ShowDialog(this) != true) return;
