@@ -32,10 +32,10 @@ public sealed class TunAutoPilot
 
     public static string GetLocalizedDisplayName(TunProfile profile) => profile.Id switch
     {
-        "singbox_mixed_1408" => AppLanguage.T("هوشمند سریع (sing-box mixed • MTU 1408)", "Fast Smart (sing-box mixed • MTU 1408)"),
-        "singbox_gvisor_1280" => AppLanguage.T("سازگار با فایروال و موبایل (sing-box gvisor • MTU 1280)", "Firewall-Friendly (sing-box gvisor • MTU 1280)"),
-        "xray_native_1280" => AppLanguage.T("هسته تک‌پروسسی Xray TUN (MTU 1280)", "Single-Process Xray TUN (MTU 1280)"),
-        "user_custom" => AppLanguage.T($"تنظیمات دستی ({profile.Stack} • MTU {profile.Mtu})", $"Custom ({profile.Stack} • MTU {profile.Mtu})"),
+        "singbox_mixed_1408" => AppLanguage.T("هوشمند سریع • \u200Esing-box mixed • MTU 1408\u200E", "Fast Smart • sing-box mixed • MTU 1408"),
+        "singbox_gvisor_1280" => AppLanguage.T("سازگار با فایروال • \u200Esing-box gvisor • MTU 1280\u200E", "Firewall-Friendly • sing-box gvisor • MTU 1280"),
+        "xray_native_1280" => AppLanguage.T("هسته تک‌پروسسی • \u200EXray TUN • MTU 1280\u200E", "Single-Process • Xray TUN • MTU 1280"),
+        "user_custom" => AppLanguage.T($"تنظیمات دستی • \u200E{profile.Stack} • MTU {profile.Mtu}\u200E", $"Custom • {profile.Stack} • MTU {profile.Mtu}"),
         _ => profile.DisplayName
     };
 

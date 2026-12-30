@@ -193,7 +193,7 @@ public sealed partial class NexusTunConnectionService
             var isIncludeSplit = (splitSpec is { IsExclude: false }) || gaming?.GamesOnly == true;
             if (!useTunKillSwitch && Utils.IsAdministrator() && !isIncludeSplit)
             {
-                onProgress?.Invoke(AppLanguage.T("تنظیم خودکار DNS سیستم (خارجی + شکن/الکترو/زیرساخت)...", "Applying Smart System DNS..."));
+                onProgress?.Invoke(AppLanguage.T("در حال تنظیم خودکار DNS سیستم...", "Applying Smart System DNS..."));
                 if (!await _dnsManager.ApplyWindowsNicDnsAsync(ct))
                 {
                     AppendLog(AppLanguage.T("اعمال DNS کارت شبکه انجام نشد.", "Failed to apply adapter DNS."));
@@ -237,8 +237,8 @@ public sealed partial class NexusTunConnectionService
                     _killSwitch?.SetTunnel(null);
                     ct.ThrowIfCancellationRequested();
                     onProgress?.Invoke(AppLanguage.T(
-                        $"راه‌اندازی TUN: \u2066{TunAutoPilot.GetLocalizedDisplayName(profile)}\u2069…",
-                        $"Starting TUN: {TunAutoPilot.GetLocalizedDisplayName(profile)}…"));
+                        $"در حال راه‌اندازی \u200ETUN\u200E — {TunAutoPilot.GetLocalizedDisplayName(profile)}\u200F...",
+                        $"Starting TUN — {TunAutoPilot.GetLocalizedDisplayName(profile)}..."));
                     AppendLog($"[TunAutoPilot] Testing TUN profile: {profile.Id} (LegacyProtect={profile.EnableLegacyProtect}, Stack={profile.Stack}, MTU={profile.Mtu})");
 
                     TunAutoPilot.ApplyProfileToConfig(config, useTunKillSwitch ? profile with { AutoRoute = true, StrictRoute = true } : profile);
@@ -298,7 +298,7 @@ public sealed partial class NexusTunConnectionService
                                 ? AppLanguage.T("متصل — تونل اختصاصی (به‌جز انتخابی‌ها)", "Connected — Split Tunnel (Exclude)")
                                 : AppLanguage.T("متصل — تونل اختصاصی برنامه‌ها", "Connected — Split Tunnel (Include)"))
                             : AppLanguage.T(
-                                $"متصل و ایمن — \u2066TUN • {profile.Stack.ToUpperInvariant()}\u2069",
+                                $"متصل و ایمن — \u200ETUN • {profile.Stack.ToUpperInvariant()}\u200E",
                                 $"Connected & Secure — TUN • {profile.Stack.ToUpperInvariant()}");
                         return new ConnectionAttemptResult(true, true, false, tunPing, cleanPort, statusMsg);
                     }
@@ -612,7 +612,7 @@ public sealed partial class NexusTunConnectionService
         var mtu = t.Mtu > 0 ? t.Mtu : 1408;
         return new TunProfile(
             $"cfg_{stack}_{mtu}_{(t.EnableLegacyProtect ? "sbox" : "xray")}",
-            $"{(t.EnableLegacyProtect ? "sing-box" : "Xray")} ({stack} • MTU {mtu})",
+            $"\u200E{(t.EnableLegacyProtect ? "sing-box" : "Xray")} • {stack} • MTU {mtu}\u200E",
             t.EnableLegacyProtect,
             stack,
             mtu,

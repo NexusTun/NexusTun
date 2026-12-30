@@ -935,7 +935,7 @@ public partial class MainWindow : Window
                             ? (_connService.IsSplitIncludeActive
                                 ? Loc.T("متصل • تونل برنامه‌های انتخابی", "Connected • Split Tunnel (Selected)")
                                 : Loc.T("متصل • تونل (به‌جز انتخابی‌ها)", "Connected • Split Tunnel (Exclude)"))
-                            : Loc.T("متصل و ایمن (TUN)", "Connected & Secure (TUN)"))
+                            : Loc.T("متصل و ایمن — \u200ETUN\u200E", "Connected & Secure (TUN)"))
                         : Loc.T($"متصل (حالت Proxy:{_connService.ActiveLocalPort})", $"Connected (Proxy:{_connService.ActiveLocalPort})"))
                 : Loc.T("آماده اتصال", "Ready to Connect");
             HeroStatusDot.Fill = _isConnected ? BrushFromHex("#10B981") : BrushFromHex("#8E88A8");
@@ -1818,7 +1818,7 @@ public partial class MainWindow : Window
                 if (!manual) return;
                 var msg = result is null
                     ? Loc.T("بررسی نسخه جدید انجام نشد. اتصال اینترنت را بررسی کنید.", "Could not check for updates. Please check your internet connection.")
-                    : Loc.T($"شما از آخرین نسخه \u2066NexusTun V{result.CurrentVersion}\u2069 استفاده می‌کنید.", $"You are running the latest version (NexusTun V{result.CurrentVersion}).");
+                    : Loc.T($"شما از آخرین نسخه \u200ENexusTun V{result.CurrentVersion}\u200E استفاده می‌کنید.", $"You are running the latest version (NexusTun V{result.CurrentVersion}).");
                 NexusTunDialogWindow.ShowInfo(this, Loc.T("بررسی به‌روزرسانی", "Check for Updates"), msg);
             }
         }
